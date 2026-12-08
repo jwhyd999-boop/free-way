@@ -3,6 +3,8 @@ import { useApp } from '../store'
 import { useT } from '../ui'
 import { FwIcon } from '../icons'
 import { analytics, ymd } from '../core'
+import { format, parseISO } from 'date-fns'
+import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts'
 
 export function Analytics() {
   const t = useT()
@@ -10,7 +12,11 @@ export function Analytics() {
   const { tasks, sessions, habits, habitLogs, projects } = useApp()
   const [range, setRange] = useState(7)
   const a = useMemo(() => analytics(tasks, sessions, habits, habitLogs, range), [tasks, sessions, habits, habitLogs, range])
-  const max = Math.max(1, ...a.byDay.map(d => d.done))
+  const chart = a.byDay.map(d => ({
+    day: format(parseISO(d.date), 'd/M'),
+    done: d.done,
+    focus: d.focus
+  }))
   const byProject = projects.map(p => {
     const pts = tasks.filter(x => x.projectId === p.id)
     return { p, total: pts.length, done: pts.filter(x => x.status === 'done').length }
@@ -45,8 +51,22 @@ export function Analytics() {
         <>
           <div className="card">
             <div className="h-row"><h3>{t('doneCount')}</h3><span className="pill accent">{a.doneTotal}</span></div>
-            <div className="bars">
-              {a.byDay.map(d => <i key={d.date} className={d.done ? 'on' : ''} style={{ height: Math.max(4, (d.done / max) * 92) }} title={`${d.date}: ${d.done}`} />)}
+            <div style={{ height: 132, marginTop: 4 }} dir="ltr">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={chart} margin={{ top: 6, right: 8, bottom: 0, left: -14 }}>
+                  <defs>
+                    <linearGradient id="fwDone" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.42} />
+                      <stop offset="100%" stopColor="var(--accent)" stopOpacity={0.03} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid stroke="var(--line)" strokeDasharray="3 4" vertical={false} />
+                  <XAxis dataKey="day" tick={{ fontSize: 10, fill: 'var(--muted)' }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
+                  <YAxis tick={{ fontSize: 10, fill: 'var(--muted)' }} axisLine={false} tickLine={false} allowDecimals={false} width={30} />
+                  <Tooltip contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 12, fontSize: 12 }} labelStyle={{ color: 'var(--muted)' }} />
+                  <Area type="monotone" dataKey="done" stroke="var(--accent)" strokeWidth={2.4} fill="url(#fwDone)" dot={false} activeDot={{ r: 4 }} />
+                </AreaChart>
+              </ResponsiveContainer>
             </div>
             <div className="muted" style={{ marginTop: 6 }}>{a.byDay[0]?.date} <FwIcon name="arrowRight" size={12} /> {a.byDay[a.byDay.length - 1]?.date}</div>
           </div>
@@ -62,6 +82,24 @@ export function Analytics() {
               <div className="stat"><b>{a.actual}</b><span>{lang === 'ar' ? 'الفعلي' : 'Actual'}</span></div>
               <div className="stat"><b>{a.habitRate}%</b><span>{t('habits')}</span></div>
             </div>
+            {a.focusTotal > 0 && (
+              <div style={{ height: 110, marginTop: 6 }} dir="ltr">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={chart} margin={{ top: 6, right: 8, bottom: 0, left: -14 }}>
+                    <defs>
+                      <linearGradient id="fwFocus" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="var(--accent-2, #8b5cf6)" stopOpacity={0.38} />
+                        <stop offset="100%" stopColor="var(--accent-2, #8b5cf6)" stopOpacity={0.02} />
+                      </linearGradient>
+                    </defs>
+                    <XAxis dataKey="day" tick={{ fontSize: 10, fill: 'var(--muted)' }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
+                    <Tooltip contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 12, fontSize: 12 }} labelStyle={{ color: 'var(--muted)' }} />
+                    <Area type="monotone" dataKey="focus" stroke="var(--accent-2, #8b5cf6)" strokeWidth={2.2} fill="url(#fwFocus)" dot={false} activeDot={{ r: 4 }} />
+                  </AreaChart>
+                </ResponsiveContainer>
+                <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>{t('focus')} ({t('minutes')})</div>
+              </div>
+            )}
             {a.estimate > 0 && a.actual > 0 && (
               <p className="muted" style={{ marginTop: 10, fontSize: 12 }}>
                 {a.actual > a.estimate
