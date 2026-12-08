@@ -48,7 +48,7 @@ dependencies {
 }
 
 tasks.register('copyWeb', Copy) {
-    from "${rootDir}/../myflow-scaffold/dist"
+    from "${rootDir}/../dist"
     into "src/main/assets/www"
     doFirst { delete "src/main/assets/www" }
 }
@@ -57,7 +57,7 @@ preBuild.dependsOn copyWeb
 // fails the build when the apk would ship web assets that differ from the built dist
 tasks.register('verifyWeb') {
     doLast {
-        def dist = file("${rootDir}/../myflow-scaffold/dist")
+        def dist = file("${rootDir}/../dist")
         def www = file("src/main/assets/www")
         if (!dist.exists()) throw new GradleException("dist is missing: run the web build first")
         def sha = { File f ->
