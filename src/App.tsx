@@ -181,7 +181,10 @@ export default function App() {
     document.documentElement.dir = settings.lang === 'ar' ? 'rtl' : 'ltr'
     document.documentElement.lang = settings.lang
     document.documentElement.dataset.theme = settings.theme
-    document.documentElement.style.setProperty('--accent', settings.accent)
+    // the brand orange is the action colour in every theme; on near-black
+    // backgrounds a brighter tint keeps contrast without turning the app blue
+    const accent = settings.theme === 'graphite' || settings.theme === 'midnight' ? '#FF7A45' : '#F2603C'
+    document.documentElement.style.setProperty('--accent', accent)
   }, [settings.lang, settings.theme, settings.accent])
 
   useEffect(() => {

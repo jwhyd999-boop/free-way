@@ -105,7 +105,7 @@ export function Boards() {
     return (
       <div>
         <EmptyState
-          icon="🗂️"
+          icon="boards"
           title={lang === 'ar' ? 'لسه مفيش لوحة' : 'No board yet'}
           hint={lang === 'ar' ? 'اللوحة بتقسّم شغلك لأعمدة، وتسحب المهمة من عمود للتاني.' : 'A board splits work into columns you drag tasks across.'}
           action={lang === 'ar' ? 'اعمل أول لوحة' : 'Create a board'}

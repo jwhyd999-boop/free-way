@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { label } from './i18n'
 import { useApp } from './store'
+import { FwIcon } from './icons'
 import { taskIsOverdue } from './engine'
 import type { Task, Priority, Status } from './core'
 
@@ -133,7 +134,7 @@ export function EmptyState({ icon, title, hint, action, onAction }: {
 }) {
   return (
     <div className="empty-state">
-      <span className="empty-ic" aria-hidden="true">{icon}</span>
+      <span className="empty-ic" aria-hidden="true"><FwIcon name={icon} size={26} /></span>
       <b>{title}</b>
       {hint && <p>{hint}</p>}
       {action && onAction && <button className="btn primary" onClick={onAction}>{action}</button>}

@@ -140,7 +140,7 @@ export function Notes() {
       ))}
       {list.length === 0 && (
         <EmptyState
-          icon="📝"
+          icon="notes"
           title={lang === 'ar' ? 'لسه مفيش ملاحظات' : 'No notes yet'}
           hint={lang === 'ar' ? 'اكتب أفكارك، يومياتك، أو أي حاجة عايز ترجعلها بعدين.' : 'Write ideas, a journal, anything you want to come back to.'}
           action={lang === 'ar' ? 'اكتب أول ملاحظة' : 'Write your first note'}

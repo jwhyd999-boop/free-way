@@ -105,7 +105,7 @@ export function Today() {
 
       {tasks.length === 0 && (
         <EmptyState
-          icon="🌤️"
+          icon="today"
           title={lang === 'ar' ? 'يومك فاضي — وده حلو' : 'Your day is empty — and that is fine'}
           hint={lang === 'ar'
             ? 'ابدأ بأول مهمة. تقدر تتكلم بدل ما تكتب: «بكرة ٣ العصر اجتماع».'

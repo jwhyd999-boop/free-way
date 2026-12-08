@@ -50,6 +50,7 @@ export function Diagnostics({ open, onClose }: { open: boolean; onClose: () => v
           : L('انت على المتصفح دلوقتي. التشخيص الكامل بيظهر جوه تطبيق أندرويد.', 'You are in the browser. The full check appears inside the Android app.')}
       </p>
       {native && (<div className="diag-list">
+        <Row ok={true} label={L('إصدار الواجهة', 'Web build')} detail={typeof __BUILD_ID__ === 'string' ? __BUILD_ID__ : '—'} />
         <Row ok={native} label={L('قشرة التطبيق', 'App shell')} detail={native ? L('متصل', 'connected') : L('متصفح', 'browser')} />
         <Row ok={native ? (caps.version ? true : null) : null} label={L('الإصدار', 'Version')} detail={caps.version ? 'FREE WAY ' + caps.version : L('ويب', 'web')} />
         <Row ok={native ? !!caps.google : null} label={L('الدخول بجوجل', 'Google sign-in')} detail={native ? (caps.google ? L('متوصل', 'wired') : L('مش متوصل', 'not wired')) : L('متصفح', 'browser')} />
@@ -60,6 +61,7 @@ export function Diagnostics({ open, onClose }: { open: boolean; onClose: () => v
       </div>)}
       {!native && (
         <div className="diag-list">
+          <Row ok={true} label={L('إصدار الواجهة', 'Web build')} detail={typeof __BUILD_ID__ === 'string' ? __BUILD_ID__ : '—'} />
           <Row ok={rawNotif === 'granted' ? true : null} label={L('إشعارات المتصفح', 'Browser notifications')} detail={notif} />
         </div>
       )}

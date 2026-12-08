@@ -307,17 +307,17 @@ html[data-theme='graphite'] .app, html[data-theme='midnight'] .app { background:
   color: #fff;
   box-shadow: 0 18px 32px -16px color-mix(in srgb, var(--accent) 85%, transparent), inset 0 1px 0 rgba(255,255,255,.35);
 }
-.btn:not(.primary) { background: #fff; box-shadow: 0 10px 24px -18px rgba(92,54,34,.6), inset 0 0 0 1px rgba(27,23,20,.06); }
+.btn:not(.primary) { background: var(--surface); box-shadow: 0 10px 24px -18px color-mix(in srgb, var(--text) 45%, transparent), inset 0 0 0 1px var(--line); }
 
 /* chips: soft pills */
 .chip {
-  background: #fff;
+  background: var(--surface);
   border: 0;
   border-radius: 999px;
   padding: 9px 15px;
   font-weight: 700;
   color: var(--text);
-  box-shadow: 0 10px 22px -18px rgba(92,54,34,.65), inset 0 0 0 1px rgba(27,23,20,.05);
+  box-shadow: 0 10px 22px -18px color-mix(in srgb, var(--text) 45%, transparent), inset 0 0 0 1px var(--line);
 }
 .chip.on {
   background: linear-gradient(160deg, #FF8A5B, var(--accent));
@@ -354,7 +354,7 @@ html[data-theme='midnight'] .card.standout {
 
 /* shelf: white glass slab */
 .fw-shelf {
-  background: color-mix(in srgb, #fff 88%, transparent);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
   border: 0;
   box-shadow: 0 30px 60px -30px rgba(92,54,34,.6), inset 0 1px 0 rgba(255,255,255,.7);
 }
@@ -384,7 +384,7 @@ html[data-theme='midnight'] .fw-shelf {
 /* segmented controls read as white pills, not grey blocks */
 .seg { background: transparent; padding: 0; gap: 6px; }
 .seg button {
-  background: #fff;
+  background: var(--surface);
   border-radius: 999px;
   padding: 9px 12px;
   font-size: 13px;
@@ -753,7 +753,7 @@ html[data-theme='midnight'] .fw-shelf {
 
 /* inside a light sheet the white field blocks disappear, so give them an edge */
 .sheet-inner .authv2-field {
-  background: color-mix(in srgb, var(--text) 4%, #fff);
+  background: color-mix(in srgb, var(--text) 5%, var(--surface));
   border: 1px solid var(--fw-hair);
 }
 .sheet-inner .authv2-field:focus-within {
@@ -806,7 +806,7 @@ html[data-theme='midnight'] .fw-shelf {
 .authw-form { display: flex; flex-direction: column; gap: 10px; animation: authIn .35s var(--fw-ease) both; }
 .authw-field {
   display: block; border-radius: 18px; padding: 10px 15px;
-  background: color-mix(in srgb, var(--text) 4%, #fff);
+  background: color-mix(in srgb, var(--text) 5%, var(--surface));
   border: 1px solid var(--fw-hair);
 }
 .authw-field span { display: block; font-size: 10.5px; font-weight: 800; color: var(--muted); }
@@ -856,7 +856,7 @@ html[data-theme='midnight'] .fw-shelf {
 .cap-row { display: flex; align-items: center; gap: 9px; }
 .cap-input {
   flex: 1; min-width: 0; width: 100%;
-  background: color-mix(in srgb, var(--text) 4%, #fff);
+  background: color-mix(in srgb, var(--text) 5%, var(--surface));
   border: 1px solid var(--fw-hair); border-radius: 18px;
   padding: 14px 15px; font-size: 15px; font-weight: 700; color: var(--text);
 }
@@ -876,10 +876,10 @@ html[data-theme='midnight'] .fw-shelf {
   50% { box-shadow: 0 0 0 12px rgba(211,58,30,0); }
 }
 .cap-live { margin-top: 8px; font-size: 12px; font-weight: 800; color: var(--accent); }
-.cap-preview { margin-top: 12px; padding: 12px 14px; border-radius: 18px; background: color-mix(in srgb, var(--text) 4%, #fff); }
+.cap-preview { margin-top: 12px; padding: 12px 14px; border-radius: 18px; background: color-mix(in srgb, var(--text) 5%, var(--surface)); }
 .cap-preview b { display: block; font-size: 15px; font-weight: 900; }
 .cap-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.cap-chip { font-size: 11.5px; font-weight: 800; padding: 5px 10px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px var(--fw-hair); }
+.cap-chip { font-size: 11.5px; font-weight: 800; padding: 5px 10px; border-radius: 999px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--fw-hair); }
 .cap-chip.muted { color: var(--muted); }
 
 /* diagnostics: a plain checklist, one line per capability */
@@ -901,15 +901,34 @@ html[data-theme='midnight'] .fw-shelf {
 .empty-state {
   display: flex; flex-direction: column; align-items: center; text-align: center;
   gap: 10px; padding: 34px 22px;
-  background: #fff; border-radius: 22px;
-  box-shadow: 0 18px 36px -30px rgba(92,54,34,.9), inset 0 0 0 1px var(--fw-hair);
+  background: var(--surface); border-radius: 22px;
+  box-shadow: 0 18px 36px -30px color-mix(in srgb, var(--text) 50%, transparent), inset 0 0 0 1px var(--line);
 }
 .empty-ic {
   display: grid; place-items: center; width: 62px; height: 62px; border-radius: 22px; font-size: 26px;
-  background: color-mix(in srgb, var(--accent) 12%, #fff);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent);
   margin-bottom: 2px;
 }
 .empty-state b { font-size: 16px; font-weight: 900; }
 .empty-state p { font-size: 12.5px; line-height: 1.65; color: var(--muted); max-width: 20em; }
 .empty-state .btn { margin-top: 4px; padding: 12px 22px; }
+
+/* ---------------- motion: pages enter, controls answer the finger ---------------- */
+.screen { animation: fw-page 300ms cubic-bezier(.2, .9, .2, 1) both; }
+@keyframes fw-page {
+  from { opacity: 0; transform: translateY(14px) scale(.994); }
+  to { opacity: 1; transform: none; }
+}
+.btn, .chip, .seg button, .fw-habit, .fw-shelf button, .icon-btn, .task, .theme-card, .fw-row {
+  transition: transform 140ms var(--fw-ease), background-color 180ms var(--fw-ease),
+    box-shadow 180ms var(--fw-ease), color 180ms var(--fw-ease), opacity 180ms var(--fw-ease);
+}
+.btn:active, .chip:active, .seg button:active, .fw-habit:active, .theme-card:active { transform: scale(.96); }
+.fw-shelf button { transition: transform 160ms var(--fw-ease), color 160ms var(--fw-ease); }
+.fw-shelf button.on { transform: translateY(-1px); }
+.fw-row:active { background: color-mix(in srgb, var(--text) 4%, transparent); border-radius: 14px; }
+
+/* the empty state icon carries the accent, in both themes */
+.empty-ic { color: var(--accent); }
+.empty-ic svg { width: 26px; height: 26px; }

@@ -63,7 +63,7 @@ export function Goals() {
       })}
       {!goals.length && (
         <EmptyState
-          icon="🎯"
+          icon="goals"
           title={settings.lang === 'ar' ? 'لسه مفيش هدف' : 'No goals yet'}
           hint={settings.lang === 'ar' ? 'حدد هدف واحد كبير، والتطبيق يقسّمه لمهام ويحسب تقدمك.' : 'Set one bigger goal; the app splits it into tasks and tracks progress.'}
           action={settings.lang === 'ar' ? 'أضف أول هدف' : 'Add your first goal'}

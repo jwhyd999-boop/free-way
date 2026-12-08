@@ -1,7 +1,20 @@
+import { execSync } from 'node:child_process'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-// https://vite.dev/config/
+// stamped into the bundle so the app can tell which build it is running
+function buildId(): string {
+  try {
+    const rev = execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+    const dirty = execSync('git status --porcelain', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() ? '+'
+      : ''
+    return rev + dirty
+  } catch {
+    return 'nogit'
+  }
+}
+
 export default defineConfig({
   plugins: [react()],
+  define: { __BUILD_ID__: JSON.stringify(buildId()) }
 })

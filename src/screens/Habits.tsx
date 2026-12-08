@@ -68,7 +68,7 @@ export function Habits() {
       })}
       {!habits.length && (
         <EmptyState
-          icon="🔁"
+          icon="habits"
           title={settings.lang === 'ar' ? 'لسه مفيش عادة' : 'No habits yet'}
           hint={settings.lang === 'ar' ? 'اختار حاجة صغيرة تعملها كل يوم، والتطبيق يعدّها معاك.' : 'Pick one small thing to repeat daily and the app will keep the streak.'}
           action={settings.lang === 'ar' ? 'أضف أول عادة' : 'Add your first habit'}

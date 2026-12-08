@@ -95,7 +95,7 @@ export function Tasks() {
 
       {tasks.length === 0 && (
         <EmptyState
-          icon="✅"
+          icon="tasks"
           title={settings.lang === 'ar' ? 'لسه مفيش مهام' : 'No tasks yet'}
           hint={settings.lang === 'ar'
             ? 'اتكلم بدل ما تكتب: «بكرة ٣ العصر اجتماع» — أو اضغط + وزوّد أول مهمة.'
