@@ -41,6 +41,29 @@ export interface Task {
   postponeCount: number
 }
 
+export interface Attachment {
+  id: string
+  ownerType: 'task' | 'page'
+  ownerId: string
+  name: string
+  mime: string
+  size: number
+  blob: Blob
+  createdAt: string
+}
+
+export interface Template {
+  id: string
+  name: string
+  title: string
+  description: string
+  priority: Priority
+  estimateMin?: number
+  tags: string[]
+  subtasks: string[]
+  createdAt: string
+}
+
 export interface Project {
   id: string
   name: string
@@ -155,6 +178,8 @@ class FreeWayDB extends Dexie {
   sessions!: Table<FocusSession, string>
   events!: Table<CalEvent, string>
   settings!: Table<Settings, string>
+  attachments!: Table<Attachment, string>
+  templates!: Table<Template, string>
   constructor() {
     super('freeway')
     this.version(1).stores({
@@ -168,6 +193,11 @@ class FreeWayDB extends Dexie {
       sessions: 'id, startedAt',
       events: 'id, startAt',
       settings: 'id'
+    })
+    // files and templates stay on the device; nothing is seeded, ever
+    this.version(2).stores({
+      attachments: 'id, ownerId, createdAt',
+      templates: 'id, createdAt'
     })
   }
 }
@@ -233,49 +263,6 @@ export const defaultSettings: Settings = {
   focusMinutes: 25,
   breakMinutes: 5,
   dailyFocusTarget: 120
-}
-
-/* ============================== SEED ============================== */
-export async function ensureSeed() {
-  const s = await db.settings.get('app')
-  if (!s) await db.settings.put(defaultSettings)
-  const count = await db.tasks.count()
-  if (count > 0) return
-  const t = new Date()
-  const mk = (over: Partial<Task>): Task => ({
-    id: uid(), title: '', description: '', status: 'todo', priority: 'medium', tags: [],
-    subtasks: [], blockedBy: [], createdAt: nowISO(), updatedAt: nowISO(), order: Date.now(), postponeCount: 0, ...over
-  })
-  const p1: Project = { id: uid(), name: 'شغل', emoji: 'briefcase', color: '#F2603C', description: '', archived: false, createdAt: nowISO(), columns: [
-    { id: 'todo', title: 'للعمل', status: 'todo' }, { id: 'doing', title: 'شغّال عليه', status: 'doing' }, { id: 'done', title: 'خلص', status: 'done' }] }
-  const p2: Project = { id: uid(), name: 'شخصي', emoji: 'leaf', color: '#7C6CF0', description: '', archived: false, createdAt: nowISO(), columns: [
-    { id: 'todo', title: 'للعمل', status: 'todo' }, { id: 'doing', title: 'شغّال عليه', status: 'doing' }, { id: 'done', title: 'خلص', status: 'done' }] }
-  await db.projects.bulkPut([p1, p2])
-  const d = new Date(t.getFullYear(), t.getMonth(), t.getDate(), 10, 30)
-  await db.tasks.bulkPut([
-    mk({ title: 'جهّز عرض العميل', priority: 'critical', projectId: p1.id, dueAt: new Date(t.getFullYear(), t.getMonth(), t.getDate(), 14, 0).toISOString(), estimateMin: 45, tags: ['عرض'] }),
-    mk({ title: 'راجع إيميلات الصبح', priority: 'high', projectId: p1.id, dueAt: d.toISOString(), estimateMin: 15, tags: ['إيميل'] }),
-    mk({ title: 'اتمرن ٣٠ دقيقة', priority: 'medium', projectId: p2.id, dueAt: new Date(t.getFullYear(), t.getMonth(), t.getDate(), 14, 20).toISOString(), estimateMin: 30, tags: ['صحة'] }),
-    mk({ title: 'اقرأ ٢٠ صفحة', priority: 'low', projectId: p2.id, estimateMin: 25, tags: ['قراءة'] }),
-    mk({ title: 'اكتب أول صفحة في FREE WAY', status: 'inbox', priority: 'medium', estimateMin: 10, tags: ['تجربة'] })
-  ])
-  const h: Habit[] = [
-    { id: uid(), name: 'قراءة', icon: 'book', targetPerWeek: 5, archived: false, createdAt: nowISO() },
-    { id: uid(), name: 'رياضة', icon: 'run', targetPerWeek: 4, archived: false, createdAt: nowISO() },
-    { id: uid(), name: 'ماء ٨ أكواب', icon: 'water', targetPerWeek: 7, archived: false, createdAt: nowISO() }
-  ]
-  await db.habits.bulkPut(h)
-  await db.pages.put({
-    id: uid(), title: 'أهلاً بيك في FREE WAY', icon: 'wave', blocks: [
-      { id: uid(), type: 'h1', text: 'FREE WAY' },
-      { id: uid(), type: 'text', text: 'مساحة واحدة للمهام والملاحظات والوقت. كل حاجة هنا بتتحفظ على جهازك وبتشتغل من غير إنترنت.' },
-      { id: uid(), type: 'h2', text: 'ابدأ من هنا' },
-      { id: uid(), type: 'bullet', text: 'من «النهاردة» هتلاقي أهم ٣ حاجات المفروض تعملها.' },
-      { id: uid(), type: 'bullet', text: 'من «المهام» ضيف أي حاجة وحدد لها وقت وميعاد.' },
-      { id: uid(), type: 'bullet', text: 'من «المعرفة» اكتب ملاحظاتك واربطها بالمشاريع.' }
-    ], tags: [], createdAt: nowISO(), updatedAt: nowISO()
-  })
-  await db.views.put({ id: uid(), name: 'كل المهام', type: 'table', filters: {}, sort: 'priority', groupBy: 'status' })
 }
 
 /* ============================== PRIORITY ENGINE ============================== */

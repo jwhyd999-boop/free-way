@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import {
-  db, ensureSeed, defaultSettings, uid, nowISO, ymd, today, fromYmd,
+  db, defaultSettings, uid, nowISO, ymd, today, fromYmd,
   type Task, type Project, type Page, type SavedView, type Habit, type HabitLog,
   type Goal, type FocusSession, type CalEvent, type Settings, type Status, type Block
 } from './core'
@@ -54,10 +54,8 @@ export const useApp = create<AppState>((set, get) => ({
   toasts: [],
 
   load: async () => {
-    // a shipped install starts empty; demo content only appears with ?seed=1 in a dev harness
-    const demo = typeof location !== 'undefined' && new URLSearchParams(location.search).get('seed') === '1'
-    if (demo) await ensureSeed()
-    else if (!(await db.settings.get('app'))) await db.settings.put(defaultSettings)
+    // a shipped install starts empty: settings row and nothing else
+    if (!(await db.settings.get('app'))) await db.settings.put(defaultSettings)
     const [tasks, projects, pages, views, habits, habitLogs, goals, sessions, events, settings] = await Promise.all([
       db.tasks.toArray(), db.projects.toArray(), db.pages.toArray(), db.views.toArray(),
       db.habits.toArray(), db.habitLogs.toArray(), db.goals.toArray(), db.sessions.toArray(),

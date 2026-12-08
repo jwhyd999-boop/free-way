@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useApp } from './store'
 import { FwIcon } from './icons'
 import { useNav } from './nav'
 import { Sheet, Field, useT, PRIO_COLOR, Confirm } from './ui'
-import { uid, PRIORITIES, type Task, type Priority, type Status, type Recurrence } from './core'
+import { db, uid, nowISO, PRIORITIES, type Attachment, type Template, type Task, type Priority, type Status, type Recurrence } from './core'
 
 const ESTS = [5, 15, 30, 45, 60, 90, 120]
 
@@ -22,6 +22,9 @@ export function TaskEditor() {
   const [askDelete, setAskDelete] = useState(false)
   const [draft, setDraft] = useState<Task | null>(null)
   const [sub, setSub] = useState('')
+  const [files, setFiles] = useState<Attachment[]>([])
+  const [tpls, setTpls] = useState<Template[]>([])
+  const fileRef = useRef<HTMLInputElement>(null)
 
   const open = newTask || !!taskId
   useEffect(() => {
@@ -37,6 +40,19 @@ export function TaskEditor() {
     }
   }, [taskId, newTask, tasks])
 
+  // attachments and templates live on the device only, so they are read straight from the database
+  useEffect(() => {
+    if (!newTask && !taskId) return
+    let alive = true
+    const id = taskId ?? draft?.id ?? ''
+    db.attachments.where('ownerId').equals(id).toArray()
+      .then(a => { if (alive) setFiles(a.sort((x, y) => x.createdAt.localeCompare(y.createdAt))) })
+      .catch(() => {})
+    db.templates.toArray().then(tp => { if (alive) setTpls(tp) }).catch(() => {})
+    return () => { alive = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [newTask, taskId])
+
   const close = () => { openTask(null); setNewTask(false); setDraft(null) }
   if (!open || !draft) return null
 
@@ -48,6 +64,40 @@ export function TaskEditor() {
     if (isNew) await createTask(draft)
     else await saveTask(draft)
     close()
+  }
+
+  const addFiles = async (list: FileList | null) => {
+    if (!list || !draft) return
+    for (const f of Array.from(list)) {
+      await db.attachments.put({
+        id: uid(), ownerType: 'task', ownerId: draft.id, name: f.name,
+        mime: f.type || 'application/octet-stream', size: f.size, blob: f, createdAt: nowISO()
+      })
+    }
+    setFiles(await db.attachments.where('ownerId').equals(draft.id).toArray())
+  }
+  const dropFile = async (id: string) => {
+    await db.attachments.delete(id)
+    setFiles(f => f.filter(x => x.id !== id))
+  }
+  const openFile = (a: Attachment) => {
+    const url = URL.createObjectURL(a.blob)
+    window.open(url, '_blank')
+    setTimeout(() => URL.revokeObjectURL(url), 20000)
+  }
+  const applyTemplate = (tp: Template) => patch({
+    title: tp.title, description: tp.description, priority: tp.priority, estimateMin: tp.estimateMin,
+    tags: [...tp.tags], subtasks: tp.subtasks.map(x => ({ id: uid(), title: x, done: false }))
+  })
+  const keepAsTemplate = async () => {
+    if (!draft) return
+    const name = window.prompt(t('templateName'), draft.title)
+    if (!name) return
+    await db.templates.put({
+      id: uid(), name, title: draft.title, description: draft.description, priority: draft.priority,
+      estimateMin: draft.estimateMin, tags: [...draft.tags], subtasks: draft.subtasks.map(x => x.title), createdAt: nowISO()
+    })
+    setTpls(await db.templates.toArray())
   }
 
   const setRec = (freq: Recurrence['freq'] | 'none') => {
@@ -142,6 +192,23 @@ export function TaskEditor() {
         </div>
       </Field>
 
+      <Field label={t('attachments')}>
+        <div>
+          {files.length === 0 && <p className="muted" style={{ fontSize: 12.5 }}>{t('noFiles')}</p>}
+          {files.map(a => (
+            <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '6px 0' }}>
+              <FwIcon name="page" size={16} />
+              <button onClick={() => openFile(a)} style={{ flex: 1, textAlign: 'start', background: 'transparent', border: 0, fontSize: 13.5, fontWeight: 700 }}>{a.name}</button>
+              <span className="muted" style={{ fontSize: 11.5 }}>{Math.max(1, Math.round(a.size / 1024))} KB</span>
+              <button className="muted" onClick={() => dropFile(a.id)} aria-label="remove"><FwIcon name="x" size={14} /></button>
+            </div>
+          ))}
+          <input ref={fileRef} type="file" multiple style={{ display: 'none' }}
+            onChange={e => { addFiles(e.target.files); e.currentTarget.value = '' }} />
+          <button className="btn sm" style={{ marginTop: 6 }} onClick={() => fileRef.current?.click()}>+ {t('addFile')}</button>
+        </div>
+      </Field>
+
       <Field label={t('tags')}>
         <input value={draft.tags.join(', ')} placeholder="شغل, دراسة"
           onChange={e => patch({ tags: e.target.value.split(',').map(s => s.trim()).filter(Boolean) })} />
@@ -156,6 +223,16 @@ export function TaskEditor() {
         </div>
       </Field>
 
+      {tpls.length > 0 && (
+        <Field label={t('templates')}>
+          <div className="chips">
+            {tpls.map(tp => (
+              <button key={tp.id} className="chip" onClick={() => applyTemplate(tp)}>{tp.name}</button>
+            ))}
+          </div>
+        </Field>
+      )}
+
       <div style={{ display: 'flex', gap: 9, marginTop: 6, flexWrap: 'wrap' }}>
         <button className="btn primary" style={{ flex: 1 }} onClick={save}>{t('save')}</button>
         <button className="btn" onClick={close}>{t('cancel')}</button>
@@ -163,6 +240,7 @@ export function TaskEditor() {
       {!isNew && (
         <div style={{ display: 'flex', gap: 9, marginTop: 9, flexWrap: 'wrap' }}>
           <button className="btn sm" onClick={() => { duplicateTask(draft.id); close() }}>{t('duplicate')}</button>
+          <button className="btn sm" onClick={keepAsTemplate}>{t('saveAsTemplate')}</button>
           <button className="btn sm" onClick={() => { postponeTask(draft.id); close() }}>{t('postpone')}</button>
           <button className="btn sm" onClick={() => { patch({ status: draft.status === 'archived' ? 'todo' : 'archived' }) }}>{t('archive')}</button>
           <button className="btn sm danger" onClick={() => setAskDelete(true)}>{t('delete')}</button>
