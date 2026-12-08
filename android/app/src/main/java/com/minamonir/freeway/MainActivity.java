@@ -180,6 +180,16 @@ public class MainActivity extends Activity {
 
     /* ---------------- JS bridge ---------------- */
     class Bridge {
+        @android.webkit.JavascriptInterface
+        public void setWidgetSummary(final String line) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    FreeWayWidget.prefs(MainActivity.this).edit().putString("line", line).apply();
+                    FreeWayWidget.update(MainActivity.this);
+                }
+            });
+        }
+
 
         @JavascriptInterface
         public void scheduleReminder(String id, String title, String body, double atMs, String route) {

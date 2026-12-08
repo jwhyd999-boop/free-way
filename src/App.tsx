@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import { useApp } from './store'
+import { syncWidget } from './widget'
 import { useNav, type ScreenName } from './nav'
 import { useT, Sheet, fmtDate } from './ui'
 import { TaskEditor } from './TaskEditor'
@@ -170,6 +171,7 @@ export default function App() {
   useEffect(() => { init() }, [init])
 
   useEffect(() => { load() }, [load])
+  useEffect(() => { syncWidget(tasks, settings.lang) }, [tasks, settings.lang])
   useEffect(() => {
     const on = () => setOnline(true), off = () => setOnline(false)
     window.addEventListener('online', on); window.addEventListener('offline', off)
