@@ -191,15 +191,19 @@ export function Today() {
       </section>
 
       </>)}
-      <section className="fw-card" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <span className="ic" style={{ color: 'var(--accent)' }}><FwIcon name="gift" size={18} /></span>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <b style={{ fontSize: 14 }}>{lang === 'ar' ? 'عرض الإطلاق' : 'Launch offer'}</b>
-          <div className="sub">{lang === 'ar' ? `أول ١٠ مشتركين سنة مجاناً · فاضل ${left} من 10` : `First 10 members get a free year · ${left} of 10 left`}</div>
+      <section className="fw-card">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span className="ic" style={{ color: 'var(--accent)' }}><FwIcon name="gift" size={18} /></span>
+          <b style={{ fontSize: 14, flex: 1, minWidth: 0 }}>{lang === 'ar' ? 'عرض الإطلاق' : 'Launch offer'}</b>
+          <button className="fw-btn ghost" style={{ padding: '8px 12px', fontSize: 'var(--fw-meta)' }} onClick={() => setOfferOpen(true)}>
+            {lang === 'ar' ? 'شوف العرض' : 'See offer'}
+          </button>
         </div>
-        <button className="fw-btn ghost" style={{ padding: '8px 12px', fontSize: 'var(--fw-meta)' }} onClick={() => setOfferOpen(true)}>
-          {lang === 'ar' ? 'شوف العرض' : 'See offer'}
-        </button>
+        <div className="sub" style={{ marginTop: 6, whiteSpace: 'nowrap' }}>
+          {lang === 'ar'
+            ? `أول ١٠ مشتركين سنة مجاناً · فاضل ${left} من 10`
+            : `First 10 members get a free year · ${left} of 10 left`}
+        </div>
       </section>
 
       <section className="fw-card">
@@ -228,7 +232,7 @@ export function Today() {
         <div style={{ marginTop: 'var(--fw-2)' }}>
           {events.filter(e => sameDay(e.startAt, dayKey)).slice(0, 3).map(e => (
             <div className="fw-row" key={e.id}>
-              <div className="idx" style={{ fontSize: 10 }}>
+              <div className="idx time">
                 {new Date(e.startAt).toLocaleTimeString(lang === 'ar' ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit' })}
               </div>
               <div style={{ flex: 1 }}><div className="t">{e.title}</div></div>

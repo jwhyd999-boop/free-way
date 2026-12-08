@@ -149,6 +149,11 @@
   background: color-mix(in srgb, var(--accent) 12%, transparent);
   color: var(--accent);
 }
+.fw-row .idx.time {
+  width: max-content; min-width: 26px; height: 26px; padding: 0 8px;
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  white-space: nowrap; font-size: 12px; font-variant-numeric: tabular-nums;
+}
 .fw-row .t { font-size: var(--fw-body); font-weight: 700; letter-spacing: -.2px; }
 .fw-row .m { font-size: var(--fw-micro); color: var(--muted); margin-top: var(--sp-1); }
 
@@ -156,6 +161,7 @@
 .fw-strip { display: flex; gap: var(--fw-2); overflow-x: auto; padding-bottom: var(--sp-1); }
 .fw-habit {
   flex: 0 0 auto; padding: var(--sp-5) var(--sp-7); border-radius: var(--fw-r-pill);
+  white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; line-height: 1.1;
   background: var(--fw-glass-strong); border: 1px solid var(--fw-hair);
   font-size: var(--fw-meta); font-weight: 700; box-shadow: var(--fw-inner);
   transition: transform var(--fw-fast) var(--fw-ease);

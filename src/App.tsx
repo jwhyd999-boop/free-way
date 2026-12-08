@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { screenVariants } from './motion'
+import { screenFade } from './motion'
 import { FwIcon, iconName } from './icons'
 import { haptic } from './SuccessCheck'
 import { useApp } from './store'
@@ -325,12 +325,14 @@ export default function App() {
           <motion.div
             className="screen"
             key={screen}
-            variants={screenVariants}
+            variants={screenFade}
             initial="initial"
             animate="animate"
             exit="exit"
           >
-            {screens[screen] ?? <Dashboard />}
+            {/* the rise lives on this inner div: a transform left on .screen would
+                make it the containing block for every position:fixed sheet */}
+            <div className="screen-in">{screens[screen] ?? <Dashboard />}</div>
           </motion.div>
         </AnimatePresence>
       </main>

@@ -142,6 +142,7 @@
   --r: var(--r-md);
   --fw-r-card: var(--r-lg);
   --fw-r-sheet: var(--r-xl);
+  --fw-r-pill: 999px;
 
   /* ---------- type ---------- */
   --font-ui: 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;

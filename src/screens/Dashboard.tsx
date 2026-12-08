@@ -4,7 +4,7 @@ import { useAuth, displayName } from '../auth'
 import { useNav } from '../nav'
 import { FwIcon } from '../icons'
 import { iconName } from '../icons'
-import { useT, Ring, TaskRow, fmtDate, Stagger, StaggerItem } from '../ui'
+import { useT, Ring, TaskRow, fmtDate, Stagger, StaggerItem, Sheet } from '../ui'
 import { analytics, buildDayPlan, recommend, sameDay, today, ymd } from '../core'
 
 export function Dashboard() {
@@ -230,28 +230,22 @@ export function Dashboard() {
 
       {widgets.filter(w => !w.hidden).map(w => <div key={w.id}>{W[w.id] ?? null}</div>)}
 
-      {planOpen && (
-        <div className="sheet" onClick={e => { if (e.target === e.currentTarget) setPlanOpen(false) }}>
-          <div className="sheet-inner">
-            <div className="grip" />
-            <h2>{t('planProposal')}</h2>
-            {proposal.map(b => (
-              <div key={b.taskId} className="agenda-item">
-                <span className="tm">{b.start.toLocaleTimeString(lang === 'ar' ? 'ar-EG' : 'en-US', { hour: 'numeric', minute: '2-digit' })}</span>
-                <span style={{ flex: 1 }}>
-                  {tasks.find(x => x.id === b.taskId)?.title}
-                  <div className="why">{b.reason}</div>
-                </span>
-              </div>
-            ))}
-            <p className="muted" style={{ margin: '10px 0' }}>{lang === 'ar' ? 'الخطة بتتضاف كبلوكات في التقويم، وتقدر تعدلها أو تمسحها في أي وقت.' : 'The plan is added as calendar blocks you can edit or delete anytime.'}</p>
-            <div style={{ display: 'flex', gap: 9 }}>
-              <button className="btn primary" style={{ flex: 1 }} onClick={applyPlan}>{t('applyPlan')}</button>
-              <button className="btn" onClick={() => setPlanOpen(false)}>{t('cancel')}</button>
-            </div>
+      <Sheet open={planOpen} onClose={() => setPlanOpen(false)} title={t('planProposal')}>
+        {proposal.map(b => (
+          <div key={b.taskId} className="agenda-item">
+            <span className="tm">{b.start.toLocaleTimeString(lang === 'ar' ? 'ar-EG' : 'en-US', { hour: 'numeric', minute: '2-digit' })}</span>
+            <span style={{ flex: 1 }}>
+              {tasks.find(x => x.id === b.taskId)?.title}
+              <div className="why">{b.reason}</div>
+            </span>
           </div>
+        ))}
+        <p className="muted" style={{ margin: '10px 0' }}>{lang === 'ar' ? 'الخطة بتتضاف كبلوكات في التقويم، وتقدر تعدلها أو تمسحها في أي وقت.' : 'The plan is added as calendar blocks you can edit or delete anytime.'}</p>
+        <div style={{ display: 'flex', gap: 9 }}>
+          <button className="btn primary" style={{ flex: 1 }} onClick={applyPlan}>{t('applyPlan')}</button>
+          <button className="btn" onClick={() => setPlanOpen(false)}>{t('cancel')}</button>
         </div>
-      )}
+      </Sheet>
     </div>
   )
 }

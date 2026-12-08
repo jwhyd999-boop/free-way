@@ -13,6 +13,12 @@ export const screenVariants: Variants = {
   exit: { opacity: 0, y: -8, scale: .995, transition: { duration: .18, ease: EASE } },
 }
 
+export const screenFade: Variants = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1, transition: { duration: .24, ease: EASE } },
+  exit: { opacity: 0, transition: { duration: .16, ease: EASE } },
+}
+
 export const listParent: Variants = {
   initial: {},
   animate: { transition: { staggerChildren: .045, delayChildren: .03 } },

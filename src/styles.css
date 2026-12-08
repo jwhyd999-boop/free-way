@@ -33,7 +33,11 @@ h1,h2,h3,h4,p{margin:0}
 }
 .icon-btn:active{transform:scale(.95)}
 .main{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:0 var(--sp-8) calc(104px + env(safe-area-inset-bottom))}
-.screen{max-width:720px;margin:0 auto;padding-top:var(--sp-3);animation:fade .28s var(--ease)}
+/* framer leaves an inline identity matrix here; any transform would make .screen
+   the containing block for position:fixed children, so keep it off entirely */
+.screen{max-width:720px;margin:0 auto;padding-top:var(--sp-3);transform:none !important}
+.screen-in{animation:rise .3s var(--ease)}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
 /* ---------- nav ---------- */
@@ -168,7 +172,7 @@ h1,h2,h3,h4,p{margin:0}
 .cal-day.sel .dot{background:var(--c-white)}
 .agenda-item{display:flex;gap:11px;padding:11px 0;border-top:1px solid var(--line)}
 .agenda-item:first-child{border-top:0}
-.agenda-item .tm{font-size:var(--fs-11-5);font-weight:800;color:var(--accent);min-width:58px}
+.agenda-item .tm{font-size:var(--fs-11-5);font-weight:800;color:var(--accent);min-width:58px;white-space:nowrap;flex:0 0 auto}
 
 /* ---------- sheets & modals ---------- */
 .sheet{position:fixed;inset:0;z-index:80;background:var(--scrim);display:flex;align-items:flex-end;animation:fade .18s}
