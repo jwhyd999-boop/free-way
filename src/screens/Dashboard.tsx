@@ -4,7 +4,7 @@ import { useAuth, displayName } from '../auth'
 import { useNav } from '../nav'
 import { FwIcon } from '../icons'
 import { iconName } from '../icons'
-import { useT, Ring, TaskRow, fmtDate } from '../ui'
+import { useT, Ring, TaskRow, fmtDate, Stagger, StaggerItem } from '../ui'
 import { analytics, buildDayPlan, recommend, sameDay, today, ymd } from '../core'
 
 export function Dashboard() {
@@ -123,13 +123,15 @@ export function Dashboard() {
       <div className="card" key="agenda">
         <div className="h-row"><h3>{t('agenda')}</h3><button className="pill" onClick={() => setScreen('calendar')}>{t('calendar')}</button></div>
         {agenda.length === 0 && <div className="empty">{t('empty')}</div>}
+        <Stagger>
         {agenda.slice(0, 6).map(item => (
-          <div className="agenda-item" key={item.kind + item.id}>
+          <StaggerItem className="agenda-item" key={item.kind + item.id}>
             <span className="tm">{new Date(item.at).toLocaleTimeString(lang === 'ar' ? 'ar-EG' : 'en-US', { hour: 'numeric', minute: '2-digit' })}</span>
             <span style={{ flex: 1 }}>{item.title}</span>
             <span className="pill">{item.kind === 'event' ? t('calendar') : t('tasks')}</span>
-          </div>
+          </StaggerItem>
         ))}
+        </Stagger>
         {settings.autoPlan && proposal.length > 0 && (
           <button className="btn block" style={{ marginTop: 10 }} onClick={() => setPlanOpen(true)}><FwIcon name="sparkles" size={16} /> {t('planProposal')}</button>
         )}

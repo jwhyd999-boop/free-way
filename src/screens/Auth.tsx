@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useAuth, isGmail, passwordStrength, looksLikeEmail, GOOGLE_CLIENT_ID } from '../auth'
+import { useAuth, isGmail, passwordStrength, looksLikeEmail } from '../auth'
 import { checkInvite, isValidCode } from '../cloud'
-import { setGoogleError } from '../googleDebug'
 import { useApp } from '../store'
 
 type Mode = 'in' | 'up'
@@ -13,29 +12,18 @@ const Mark = () => (
   </svg>
 )
 
-const GoogleG = () => (
-  <svg viewBox="0 0 48 48" aria-hidden="true">
-    <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.5 30.2 0 24 0 14.6 0 6.4 5.4 2.5 13.2l7.8 6.1C12.2 13.3 17.6 9.5 24 9.5z" />
-    <path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-2.8-.4-4.1H24v8.4h12.5c-.3 2.1-1.6 5.2-4.7 7.3l7.6 5.9c4.5-4.2 6.7-10.3 6.7-17.5z" />
-    <path fill="#FBBC05" d="M10.3 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.8-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.5 10.8l7.8-6.1z" />
-    <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2 1.4-4.7 2.4-8.3 2.4-6.4 0-11.8-3.8-13.7-9.9l-7.8 6.1C6.4 42.6 14.6 48 24 48z" />
-  </svg>
-)
-
 export function AuthScreen() {
   const lang = useApp(s => s.settings.lang)
   const L = (ar: string, en: string) => (lang === 'ar' ? ar : en)
-  const { signIn, signUp, resetPassword, signInWithGoogle } = useAuth()
+  const { signIn, signUp, resetPassword } = useAuth()
 
   const [mode, setMode] = useState<Mode>('in')
-  const [showEmail, setShowEmail] = useState(false)
   const [email, setEmail] = useState('')
   const [pw, setPw] = useState('')
   const [pw2, setPw2] = useState('')
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  const [note, setNote] = useState('')
   const [forgot, setForgot] = useState(false)
   const [copied, setCopied] = useState(false)
   const [reset, setReset] = useState<{ password: string; delivered: boolean } | null>(null)
@@ -105,37 +93,11 @@ export function AuthScreen() {
     try { await navigator.clipboard.writeText(reset.password); setCopied(true); setTimeout(() => setCopied(false), 1800) } catch { /* ignore */ }
   }
 
-  const google = async () => {
-    const bridge = (window as any).FreeWayNative
-    const inApp = !!(bridge || /;\s*wv\)/.test(navigator.userAgent))
-    setGoogleError('step: button pressed')
-    if (inApp && !bridge?.signInWithGoogle) {
-      setGoogleError('bridge missing: FreeWayNative.signInWithGoogle is undefined')
-      setNote(L('الجسر مش موجود في النسخة دي — استخدم الإيميل دلوقتي وهنصلّحه.', 'The native bridge is missing in this build — use email for now.'))
-      return
-    }
-    if (!GOOGLE_CLIENT_ID) {
-      setNote(L('الدخول بجوجل بيتفعّل بعد ربط عميل Google — استخدم الإيميل دلوقتي.', 'Google sign-in switches on once the Google client is connected — use email for now.'))
-      return
-    }
-    setNote(L('بنجهّز الدخول بجوجل…', 'Opening Google…'))
-    const r = await signInWithGoogle()
-    if (!r.ok) {
-      const code = r.error || ''
-      const known = code && code !== 'access_denied' ? errText(code) : undefined
-      const base = known || L('الدخول بجوجل مكملش، جرب تاني', 'Google sign-in did not finish, try again')
-      // the raw code stays visible so a device failure can be diagnosed, not guessed
-      setGoogleError('step: failed ' + code)
-      setNote(code && !known ? base + ' · ' + code.slice(0, 90) : base)
-    }
-    else setNote('')
-  }
-
   const strength = passwordStrength(pw)
-  const switchMode = (m: Mode) => { setMode(m); setErr(''); setNote(''); setForgot(false); setReset(null) }
+  const switchMode = (m: Mode) => { setMode(m); setErr(''); setForgot(false); setReset(null) }
 
   return (
-    <div className={'authw' + (showEmail ? ' compact' : '')}>
+    <div className="authw compact">
       <div className="authw-top">
         <span className="authw-logo"><Mark /></span>
         <span className="authw-word">FREE WAY</span>
@@ -153,24 +115,13 @@ export function AuthScreen() {
       </div>
 
       <div className="authw-sheet">
-        {!showEmail && (
-          <div className="authw-toggle">
-            <button className={mode === 'in' ? 'on' : ''} onClick={() => switchMode('in')}>{L('دخول', 'Sign in')}</button>
-            <button className={mode === 'up' ? 'on' : ''} onClick={() => switchMode('up')}>{L('حساب جديد', 'Create account')}</button>
-          </div>
-        )}
+        <div className="authw-toggle">
+          <button className={mode === 'in' ? 'on' : ''} onClick={() => switchMode('in')}>{L('دخول', 'Sign in')}</button>
+          <button className={mode === 'up' ? 'on' : ''} onClick={() => switchMode('up')}>{L('حساب جديد', 'Create account')}</button>
+        </div>
 
-        <button className="authw-google" onClick={google}>
-          <span className="authw-g"><GoogleG /></span>
-          {mode === 'up' ? L('اعمل حساب بجوجل', 'Continue with Google') : L('الدخول بجوجل', 'Continue with Google')}
-        </button>
 
-        {!showEmail ? (
-          <button className="authw-mail" onClick={() => { setShowEmail(true); setErr('') }}>
-            {L('الدخول بالإيميل', 'Use email instead')}
-          </button>
-        ) : (
-          <div className="authw-form">
+        <div className="authw-form">
             <label className="authw-field">
               <span>{L('الإيميل', 'Email')}</span>
               <input type="email" inputMode="email" autoCapitalize="none" autoCorrect="off"
@@ -226,7 +177,7 @@ export function AuthScreen() {
                 {busy ? L('لحظة…', 'One moment…')
                   : forgot ? L('ابعت باسورد جديد', 'Send a new password')
                     : mode === 'up' ? L('اعمل الحساب', 'Create the account')
-                      : L('دخول', 'Sign in')}
+                      : L('ادخل', 'Sign in')}
               </button>
             )}
 
@@ -240,14 +191,8 @@ export function AuthScreen() {
                   {mode === 'in' ? L('معنديش حساب', 'No account yet') : L('عندي حساب', 'I have an account')}
                 </button>
               )}
-              <button onClick={() => { setShowEmail(false); setErr(''); setNote(''); setForgot(false) }}>
-                {L('استخدم جوجل', 'Use Google')}
-              </button>
             </div>
-          </div>
-        )}
-
-        {note && <p className="authw-hint">{note}</p>}
+        </div>
       </div>
     </div>
   )

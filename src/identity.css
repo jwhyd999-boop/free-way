@@ -800,10 +800,6 @@ html[data-theme='midnight'] .fw-shelf {
 .authw-sheet { padding-bottom: calc(var(--sp-14) + env(safe-area-inset-bottom, 0px)); }
 
 /* Google is the one primary here; the email path is a quieter dark button */
-.authw-submit {
-  background: var(--art-7); color: var(--c-white);
-  box-shadow: 0 16px 30px -22px color-mix(in srgb, var(--brand-700) 90%, transparent), inset 0 1px 0 var(--paper-2);
-}
 .authw-sheet { padding-bottom: calc(var(--sp-17) + env(safe-area-inset-bottom, 0px)); }
 
 /* quick capture: the text field and the mic sit on one line */

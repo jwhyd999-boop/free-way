@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useApp } from '../store'
 import { FwIcon } from '../icons'
-import { useT, Sheet, Field, EmptyState } from '../ui'
+import { useT, Sheet, Field, EmptyState, Stagger, StaggerItem } from '../ui'
 import { uid, type Goal } from '../core'
 
 export function Goals() {
@@ -33,10 +33,11 @@ export function Goals() {
         <p>{settings.lang === 'ar' ? 'التقدم محسوب من المهام والمحطات الحقيقية' : 'Progress is computed from real tasks and milestones'}</p>
       </div>
 
+      <Stagger>
       {goals.map(g => {
         const p = progress(g)
         return (
-          <div key={g.id} className="card">
+          <StaggerItem key={g.id} className="card">
             <div className="h-row">
               <h3>{g.title}</h3>
               <span className="pill accent">{p.pct}%</span>
@@ -59,9 +60,10 @@ export function Goals() {
                   if (name) saveGoal({ ...g, milestones: [...g.milestones, { id: uid(), title: name, done: false }] })
                 }}>+ {t('milestones')}</button>
             </div>
-          </div>
+          </StaggerItem>
         )
       })}
+      </Stagger>
       {!goals.length && (
         <EmptyState
           icon="goals"

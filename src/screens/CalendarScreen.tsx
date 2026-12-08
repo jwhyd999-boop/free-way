@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useApp } from '../store'
 import { useNav } from '../nav'
-import { useT, Sheet, Field, Confirm } from '../ui'
+import { useT, Sheet, Field, Confirm, Stagger, StaggerItem } from '../ui'
 import { addDays, findConflicts, sameDay, startOfDay, uid, ymd, type CalEvent } from '../core'
 import { TimeGrid } from './TimeGrid'
 import { FwIcon } from '../icons'
@@ -148,14 +148,16 @@ export function CalendarScreen() {
       <div className="card">
         <div className="h-row"><h3>{new Date(selected).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long' })}</h3></div>
         {dayItems(selected).length === 0 && <div className="empty">{t('empty')}</div>}
+        <Stagger>
         {dayItems(selected).map(it => (
-          <div key={it.kind + it.id} className="agenda-item">
+          <StaggerItem key={it.kind + it.id} className="agenda-item">
             <span className="tm">{fmt(it.at)}</span>
             <span style={{ flex: 1 }}>{it.title}</span>
             {it.kind === 'task' ? <button className="pill" onClick={() => openTask(it.id)}>{t('edit')}</button>
               : <button className="pill" onClick={() => setAskDelete(it.id)} aria-label="delete"><FwIcon name="x" size={13} /></button>}
-          </div>
+          </StaggerItem>
         ))}
+        </Stagger>
       </div>
 
       )}

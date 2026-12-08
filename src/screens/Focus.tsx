@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../store'
-import { useT, Ring } from '../ui'
+import { useT, Ring, Stagger, StaggerItem } from '../ui'
 import { uid, sameDay, ymd } from '../core'
 
 const KEY = 'freeway.focus'
@@ -167,13 +167,15 @@ export function Focus() {
       <div className="card">
         <div className="h-row"><h3>{t('sessions')}</h3><span className="muted">{todaySessions.length}</span></div>
         {todaySessions.length === 0 && <div className="empty">{t('empty')}</div>}
+        <Stagger>
         {todaySessions.slice().reverse().map(s => (
-          <div key={s.id} className="agenda-item">
+          <StaggerItem key={s.id} className="agenda-item">
             <span className="tm">{new Date(s.startedAt).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' })}</span>
             <span style={{ flex: 1 }}>{tasks.find(x => x.id === s.taskId)?.title ?? t('focusTimer')}</span>
             <span className="pill">{s.minutes} {t('minutes')}</span>
-          </div>
+          </StaggerItem>
         ))}
+        </Stagger>
       </div>
     </div>
   )

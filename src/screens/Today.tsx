@@ -92,6 +92,9 @@ export function Today() {
           <button className="fw-btn ghost" style={{ padding: '8px 10px' }} aria-label="search" onClick={() => setPalette(true)}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
           </button>
+          <button className="fw-btn ghost" style={{ padding: '8px 10px' }} aria-label={lang === 'ar' ? 'المزيد' : 'More'} onClick={() => setScreen('more')}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="4" y="4" width="7" height="7" rx="1.6" /><rect x="13" y="4" width="7" height="7" rx="1.6" /><rect x="4" y="13" width="7" height="7" rx="1.6" /><rect x="13" y="13" width="7" height="7" rx="1.6" /></svg>
+          </button>
           <button className="fw-btn ghost" style={{ padding: '8px 10px' }} aria-label="settings" onClick={() => setScreen('settings')}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="3" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2" /></svg>
           </button>

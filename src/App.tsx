@@ -290,6 +290,9 @@ export default function App() {
             </button>
           )}
           {!online && <span className="pill">{t('offline')}</span>}
+          <button className="icon-btn" aria-label={t('more')} onClick={() => setScreen('more')}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="4" y="4" width="7" height="7" rx="1.6" /><rect x="13" y="4" width="7" height="7" rx="1.6" /><rect x="4" y="13" width="7" height="7" rx="1.6" /><rect x="13" y="13" width="7" height="7" rx="1.6" /></svg>
+          </button>
           <button className="icon-btn" aria-label={t('search')} onClick={() => setPalette(true)}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
           </button>
@@ -328,7 +331,7 @@ export default function App() {
         <button className={screen === 'boards' ? 'on' : ''} onClick={() => setScreen('boards')}>
           <Icon d="M4 4h5v16H4zM10.5 4h5v10h-5zM17 4h3v7h-3z" /><span>{t('boards')}</span>
         </button>
-        <button className={screen === 'notes' || screen === 'more' ? 'on' : ''} onClick={() => setScreen('notes')}>
+        <button className={screen === 'notes' ? 'on' : ''} onClick={() => setScreen('notes')}>
           <Icon d="M5 4h9l5 5v11H5z" /><span>{t('notes')}</span>
         </button>
       </nav>

@@ -66,10 +66,14 @@ export function OfferSheet({ open, onClose, full }: {
       <div className="offer-done">
         <SuccessCheck />
         <h3>{L('العرض اتحصّل', 'Your spot is taken')}</h3>
-        <p className="offer-note muted">{L('أنت المشترك رقم', 'You are member number')}</p>
-        <p className="offer-count-line">
-          <b>{N(counted)}</b> <span>{L('من', 'of')} {N(total)}</span>
-        </p>
+        {used > 0 && (
+          <>
+            <p className="offer-note muted">{L('أنت المشترك رقم', 'You are member number')}</p>
+            <p className="offer-count-line">
+              <b>{N(counted)}</b> <span>{L('من', 'of')} {N(total)}</span>
+            </p>
+          </>
+        )}
         <SpotMeter left={left} delay={220} rtl={lang === 'ar'} />
         <p className="offer-note">
           {left === null
