@@ -1,0 +1,261 @@
+/* ============================================================
+   FREE WAY — product identity layer
+   Tokens and primitives. See design/IDENTITY.md for the reasoning.
+   ============================================================ */
+
+:root {
+  /* spacing rhythm: 4 base */
+  --fw-1: 4px;
+  --fw-2: 8px;
+  --fw-3: 12px;
+  --fw-4: 16px;
+  --fw-6: 24px;
+  --fw-8: 32px;
+  --fw-12: 48px;
+
+  /* type scale */
+  --fw-display: 34px;
+  --fw-title: 22px;
+  --fw-lead: 17px;
+  --fw-body: 15px;
+  --fw-meta: 13px;
+  --fw-micro: 11.5px;
+
+  /* corner language: one folded corner per card */
+  --fw-r-card: 22px;
+  --fw-r-fold: 6px;
+  --fw-r-sheet: 28px;
+  --fw-r-pill: 999px;
+
+  /* glass */
+  --fw-glass: color-mix(in srgb, var(--surface) 84%, transparent);
+  --fw-glass-strong: color-mix(in srgb, var(--surface) 94%, transparent);
+  --fw-hair: color-mix(in srgb, var(--text) 9%, transparent);
+  --fw-hair-light: rgba(255, 255, 255, .55);
+  --fw-inner: inset 0 1px 0 var(--fw-hair-light);
+
+  /* glow */
+  --fw-glow: 0 20px 44px -14px color-mix(in srgb, var(--accent) 58%, transparent);
+  --fw-glow-soft: 0 10px 30px -10px color-mix(in srgb, var(--accent) 38%, transparent);
+
+  /* motion */
+  --fw-ease: cubic-bezier(.2, .9, .2, 1);
+  --fw-fast: 160ms;
+  --fw-base: 240ms;
+  --fw-slow: 320ms;
+}
+
+html[data-theme='dark'] {
+  --fw-glass: color-mix(in srgb, var(--surface) 80%, transparent);
+  --fw-hair-light: rgba(255, 255, 255, .12);
+}
+
+/* ---------------- mark ---------------- */
+.fw-mark {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--accent);
+  background:
+    radial-gradient(120% 120% at 20% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+    var(--surface);
+  border: 1px solid var(--fw-hair);
+  box-shadow: var(--fw-inner), var(--fw-glow-soft);
+}
+.fw-mark svg { width: 22px; height: 22px; }
+.fw-mark.lg { width: 56px; height: 56px; border-radius: 18px; }
+.fw-mark.lg svg { width: 34px; height: 34px; }
+
+/* ---------------- hero ---------------- */
+.fw-hero { position: relative; padding: var(--fw-2) 0 var(--fw-4); }
+.fw-hero .row { display: flex; align-items: center; gap: var(--fw-3); }
+.fw-hero .word { font-size: var(--fw-micro); letter-spacing: 2.4px; font-weight: 800; color: var(--muted); text-transform: uppercase; }
+.fw-hero h1 {
+  font-size: var(--fw-display);
+  line-height: 1.12;
+  letter-spacing: -1.1px;
+  font-weight: 800;
+  margin-top: var(--fw-4);
+}
+.fw-hero .date { color: var(--muted); font-size: var(--fw-meta); margin-top: 2px; }
+
+/* day scrubber: the day itself as the anchor of the screen */
+.fw-scrub { margin-top: var(--fw-4); }
+.fw-scrub .track {
+  height: 6px; border-radius: 999px; position: relative; overflow: hidden;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+.fw-scrub .fill {
+  position: absolute; inset-inline-start: 0; top: 0; bottom: 0; border-radius: 999px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, transparent), var(--accent));
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.fw-scrub .labels { display: flex; justify-content: space-between; margin-top: 6px; font-size: var(--fw-micro); color: var(--muted); font-weight: 700; }
+
+/* ---------------- cards ---------------- */
+.fw-card {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--fw-hair);
+  border-radius: var(--fw-r-card) var(--fw-r-card) var(--fw-r-fold) var(--fw-r-card);
+  padding: var(--fw-4);
+  margin-bottom: var(--fw-3);
+  box-shadow: var(--fw-inner), 0 1px 2px rgba(20, 16, 12, .04), 0 14px 30px -18px rgba(20, 16, 12, .35);
+  animation: fw-rise var(--fw-base) var(--fw-ease) both;
+}
+.fw-card.glass {
+  background: var(--fw-glass);
+  backdrop-filter: blur(22px) saturate(1.25);
+  -webkit-backdrop-filter: blur(22px) saturate(1.25);
+  border-color: color-mix(in srgb, var(--text) 7%, transparent);
+}
+.fw-card.hero {
+  border-radius: var(--fw-r-card) var(--fw-r-card) var(--fw-r-card) var(--fw-r-fold);
+  padding: var(--fw-6) var(--fw-4) var(--fw-4);
+}
+.fw-card h3 { font-size: var(--fw-lead); letter-spacing: -.3px; font-weight: 800; }
+.fw-card .sub { color: var(--muted); font-size: var(--fw-meta); margin-top: 2px; }
+
+@keyframes fw-rise {
+  from { opacity: 0; transform: translateY(10px) scale(.994); }
+  to { opacity: 1; transform: none; }
+}
+.fw-stagger > *:nth-child(1) { animation-delay: 0ms; }
+.fw-stagger > *:nth-child(2) { animation-delay: 24ms; }
+.fw-stagger > *:nth-child(3) { animation-delay: 48ms; }
+.fw-stagger > *:nth-child(4) { animation-delay: 72ms; }
+.fw-stagger > *:nth-child(5) { animation-delay: 96ms; }
+
+/* ---------------- focus card ---------------- */
+.fw-focus { overflow: hidden; }
+.fw-focus::before {
+  content: '';
+  position: absolute; inset-inline-end: -30%; top: -60%;
+  width: 240px; height: 240px; border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 34%, transparent), transparent 68%);
+  filter: blur(6px);
+  pointer-events: none;
+}
+.fw-focus .eyebrow {
+  font-size: var(--fw-micro); font-weight: 800; letter-spacing: 1.6px;
+  color: var(--accent); text-transform: uppercase;
+}
+.fw-focus .title { font-size: var(--fw-title); line-height: 1.25; letter-spacing: -.6px; font-weight: 800; margin-top: var(--fw-2); }
+.fw-focus .why { color: var(--muted); font-size: var(--fw-meta); margin-top: 6px; }
+.fw-focus .actions { display: flex; gap: var(--fw-2); margin-top: var(--fw-4); }
+
+.fw-btn {
+  border-radius: 16px;
+  padding: 13px 18px;
+  font-weight: 800;
+  font-size: var(--fw-body);
+  transition: transform var(--fw-fast) var(--fw-ease), box-shadow var(--fw-fast) var(--fw-ease);
+}
+.fw-btn:active { transform: scale(.97); }
+.fw-btn.primary {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 92%, #fff), var(--accent));
+  color: #fff;
+  box-shadow: var(--fw-glow), inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+.fw-btn.ghost {
+  background: var(--fw-glass-strong);
+  border: 1px solid var(--fw-hair);
+  color: var(--text);
+  box-shadow: var(--fw-inner);
+}
+
+/* ---------------- stats ---------------- */
+.fw-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--fw-2); margin-top: var(--fw-4); }
+.fw-stat {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  border-radius: 16px 16px 16px 6px;
+  padding: var(--fw-3);
+  text-align: start;
+}
+.fw-stat b { display: block; font-size: var(--fw-title); font-variant-numeric: tabular-nums; letter-spacing: -.5px; }
+.fw-stat span { font-size: var(--fw-micro); color: var(--muted); font-weight: 700; }
+
+/* ---------------- ring ---------------- */
+.fw-ringwrap { display: flex; align-items: center; gap: var(--fw-4); }
+.fw-ringwrap .ring { position: relative; filter: drop-shadow(0 0 18px color-mix(in srgb, var(--accent) 40%, transparent)); }
+.fw-ringwrap .num { font-variant-numeric: tabular-nums; }
+
+/* ---------------- list rows ---------------- */
+.fw-row {
+  display: flex; align-items: center; gap: var(--fw-3);
+  padding: var(--fw-3) 0;
+  border-bottom: 1px solid var(--fw-hair);
+}
+.fw-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.fw-row .idx {
+  width: 26px; height: 26px; border-radius: 9px 9px 9px 3px;
+  display: grid; place-items: center; font-size: var(--fw-meta); font-weight: 800;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+}
+.fw-row .t { font-size: var(--fw-body); font-weight: 700; letter-spacing: -.2px; }
+.fw-row .m { font-size: var(--fw-micro); color: var(--muted); margin-top: 2px; }
+
+/* ---------------- habits strip ---------------- */
+.fw-strip { display: flex; gap: var(--fw-2); overflow-x: auto; padding-bottom: 2px; }
+.fw-habit {
+  flex: 0 0 auto; padding: 10px 14px; border-radius: var(--fw-r-pill);
+  background: var(--fw-glass-strong); border: 1px solid var(--fw-hair);
+  font-size: var(--fw-meta); font-weight: 700; box-shadow: var(--fw-inner);
+  transition: transform var(--fw-fast) var(--fw-ease);
+}
+.fw-habit:active { transform: scale(.96); }
+.fw-habit.on {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 32%, transparent);
+  color: var(--accent);
+  box-shadow: var(--fw-glow-soft);
+}
+
+/* ---------------- bottom shelf ---------------- */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .fw-shelf, .fw-card.glass { background: color-mix(in srgb, var(--surface) 97%, transparent); }
+}
+
+.fw-shelf {
+  position: fixed; inset-inline: 12px; bottom: calc(env(safe-area-inset-bottom) + 10px);
+  height: 72px; padding: 8px 10px 10px;
+  z-index: 40;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: 26px;
+  background: var(--fw-glass);
+  backdrop-filter: blur(26px) saturate(1.4);
+  -webkit-backdrop-filter: blur(26px) saturate(1.4);
+  border: 1px solid var(--fw-hair);
+  box-shadow: var(--fw-inner), 0 18px 40px -18px rgba(20, 16, 12, .5);
+}
+.fw-shelf button {
+  flex: 1; height: 54px; justify-content: center; padding-top: 10px; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  color: var(--muted); font-size: 10.5px; font-weight: 800;
+  transition: color var(--fw-fast) var(--fw-ease), transform var(--fw-fast) var(--fw-ease);
+}
+.fw-shelf button:active { transform: scale(.94); }
+.fw-shelf button.on { color: var(--accent); }
+.fw-shelf button.on svg { filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 60%, transparent)); }
+.fw-shelf svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.fw-shelf .cmd {
+  flex: 0 0 auto; width: 56px; height: 56px; margin-top: -26px;
+  border-radius: 20px;
+  display: grid; place-items: center;
+  color: #fff;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 90%, #fff), var(--accent));
+  box-shadow: var(--fw-glow), inset 0 1px 0 rgba(255, 255, 255, .4);
+  border: 4px solid var(--bg);
+}
+.fw-shelf .cmd svg { width: 24px; height: 24px; stroke-width: 2.4; }
+
+/* the shelf needs room under the content */
+.fw-main-pad { padding-bottom: 132px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fw-card, .fw-stagger > *, .fw-btn, .fw-habit, .fw-shelf button { animation: none !important; transition: none !important; }
+  .fw-card::before, .fw-shelf .cmd, .fw-btn.primary { box-shadow: none !important; }
+}
