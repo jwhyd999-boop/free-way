@@ -23,7 +23,7 @@ const GoogleG = () => (
 export function AuthScreen() {
   const lang = useApp(s => s.settings.lang)
   const L = (ar: string, en: string) => (lang === 'ar' ? ar : en)
-  const { signIn, signUp, resetPassword } = useAuth()
+  const { signIn, signUp, resetPassword, signInWithGoogle } = useAuth()
 
   const [mode, setMode] = useState<Mode>('in')
   const [showEmail, setShowEmail] = useState(false)
@@ -80,11 +80,15 @@ export function AuthScreen() {
     try { await navigator.clipboard.writeText(reset.password); setCopied(true); setTimeout(() => setCopied(false), 1800) } catch { /* ignore */ }
   }
 
-  // Google sign-in needs a Google OAuth client; until one is connected the button says so instead of failing silently.
-  const google = () => {
-    setNote(GOOGLE_CLIENT_ID
-      ? L('بنجهّز الدخول بجوجل…', 'Opening Google…')
-      : L('الدخول بجوجل بيتفعّل بعد ربط عميل Google — استخدم الإيميل دلوقتي.', 'Google sign-in switches on once the Google client is connected — use email for now.'))
+  const google = async () => {
+    if (!GOOGLE_CLIENT_ID) {
+      setNote(L('الدخول بجوجل بيتفعّل بعد ربط عميل Google — استخدم الإيميل دلوقتي.', 'Google sign-in switches on once the Google client is connected — use email for now.'))
+      return
+    }
+    setNote(L('بنجهّز الدخول بجوجل…', 'Opening Google…'))
+    const r = await signInWithGoogle()
+    if (!r.ok) setNote(errText(r.error === 'access_denied' ? undefined : r.error) || L('الدخول بجوجل مكملش، جرب تاني', 'Google sign-in did not finish, try again'))
+    else setNote('')
   }
 
   const strength = passwordStrength(pw)

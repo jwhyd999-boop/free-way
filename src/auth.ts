@@ -51,7 +51,50 @@ async function hash(text: string): Promise<string> {
 }
 
 /** Google OAuth client id; sign-in with Google switches on once this is set. */
-export const GOOGLE_CLIENT_ID = ''
+export const GOOGLE_CLIENT_ID = '64423646122-03h2ak9ea5dhe0617qjm2ps23bitjm6k.apps.googleusercontent.com'
+
+const GIS_SRC = 'https://accounts.google.com/gsi/client'
+
+function loadGis(): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const w = window as unknown as { google?: { accounts?: unknown } }
+    if (w.google?.accounts) return resolve()
+    const el = document.createElement('script')
+    el.src = GIS_SRC
+    el.async = true
+    el.defer = true
+    el.onload = () => resolve()
+    el.onerror = () => reject(new Error('gis-load'))
+    document.head.appendChild(el)
+  })
+}
+
+/** Opens Google's own account chooser and returns the signed-in address. */
+export async function googleAccount(): Promise<{ ok: boolean; email?: string; error?: string }> {
+  if (!GOOGLE_CLIENT_ID) return { ok: false, error: 'no-client' }
+  try { await loadGis() } catch { return { ok: false, error: 'network' } }
+  const g = (window as unknown as { google?: any }).google
+  return new Promise(resolve => {
+    try {
+      const client = g.accounts.oauth2.initTokenClient({
+        client_id: GOOGLE_CLIENT_ID,
+        scope: 'openid email profile',
+        callback: async (resp: { error?: string; access_token?: string }) => {
+          if (resp.error || !resp.access_token) return resolve({ ok: false, error: resp.error || 'no-token' })
+          try {
+            const r = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
+              headers: { Authorization: `Bearer ${resp.access_token}` }
+            })
+            const me = (await r.json()) as { email?: string }
+            if (!me.email) return resolve({ ok: false, error: 'no-email' })
+            resolve({ ok: true, email: me.email })
+          } catch { resolve({ ok: false, error: 'network' }) }
+        }
+      })
+      client.requestAccessToken()
+    } catch { resolve({ ok: false, error: 'gis' }) }
+  })
+}
 
 export const isGmail = (email: string) => /^[a-z0-9._%+-]+@gmail\.com$/i.test(email.trim())
 export const looksLikeEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
@@ -111,6 +154,7 @@ interface AuthState {
   init: () => Promise<void>
   signUp: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>
   signIn: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>
+  signInWithGoogle: () => Promise<{ ok: boolean; error?: string }>
   signOut: () => void
   saveProfile: (patch: Partial<Profile>) => Promise<void>
   changePassword: (current: string, next: string) => Promise<{ ok: boolean; error?: string }>
@@ -154,6 +198,29 @@ export const useAuth = create<AuthState>((set, get) => ({
     if (u.hash !== await hash(u.salt + password)) return { ok: false, error: 'bad-password' }
     localStorage.setItem(SESSION_KEY, u.id)
     set({ user: u })
+    return { ok: true }
+  },
+
+  signInWithGoogle: async () => {
+    const r = await googleAccount()
+    if (!r.ok || !r.email) return { ok: false, error: r.error ?? 'google' }
+    const mail = r.email.trim().toLowerCase()
+    if (!isGmail(mail)) return { ok: false, error: 'gmail-only' }
+    const existing = await authDb.users.where('email').equals(mail).first()
+    if (existing) {
+      localStorage.setItem(SESSION_KEY, existing.id)
+      set({ user: existing })
+      return { ok: true }
+    }
+    const salt = rid()
+    const user: User = {
+      id: 'usr-' + rid(), email: mail, salt, hash: await hash(salt + rid()),
+      profile: { ...emptyProfile, name: mail.split('@')[0] },
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
+    }
+    await authDb.users.put(user)
+    localStorage.setItem(SESSION_KEY, user.id)
+    set({ user })
     return { ok: true }
   },
 
