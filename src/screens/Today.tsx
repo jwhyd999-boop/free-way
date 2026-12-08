@@ -3,6 +3,7 @@ import { useApp } from '../store'
 import { useNav } from '../nav'
 import { useT, Ring, fmtDate } from '../ui'
 import { recommend, sameDay, ymd } from '../core'
+import { availableMinutes, conflictTaskIds, overdueTaskIds } from '../engine'
 
 const Mark = ({ size }: { size?: 'lg' }) => (
   <span className={'fw-mark' + (size === 'lg' ? ' lg' : '')}>
@@ -23,18 +24,23 @@ export function Today() {
   const dayKey = ymd(now)
   const doneToday = tasks.filter(x => x.completedAt && sameDay(x.completedAt, dayKey))
   const openToday = tasks.filter(x => x.status !== 'done' && x.status !== 'archived' && x.dueAt && sameDay(x.dueAt, dayKey))
-  const overdue = tasks.filter(x => x.status !== 'done' && x.status !== 'archived' && x.dueAt && new Date(x.dueAt) < now && !sameDay(x.dueAt, dayKey))
+  const overdueIds = overdueTaskIds(tasks, now)
+  const overdue = tasks.filter(x => overdueIds.has(x.id))
   const denom = doneToday.length + openToday.length + overdue.length
   const pct = denom ? Math.round((doneToday.length / denom) * 100) : 0
 
   const freeMinutes = useMemo(() => {
+    // capacity comes from the ported Super Productivity work-hours rule; what is
+    // left of today is capacity minus the hours already gone and today's meetings.
+    const capacity = availableMinutes(settings, dayKey)
     const [sh, sm] = settings.workStart.split(':').map(Number)
-    const [eh, em] = settings.workEnd.split(':').map(Number)
-    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), sh, sm)
-    const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), eh, em)
+    const startMs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), sh, sm).getTime()
+    const elapsed = Math.max(0, (now.getTime() - startMs) / 60000)
     const busy = events.filter(e => sameDay(e.startAt, dayKey)).reduce((a, e) => a + (new Date(e.endAt).getTime() - new Date(e.startAt).getTime()) / 60000, 0)
-    return Math.max(30, Math.round((end.getTime() - Math.max(start.getTime(), now.getTime())) / 60000 - busy))
-  }, [events, settings.workStart, settings.workEnd, dayKey])
+    return Math.max(0, Math.round(Math.min(capacity, capacity - elapsed) - busy))
+  }, [events, settings, dayKey])
+
+  const planConflicts = useMemo(() => conflictTaskIds(tasks, now), [tasks])
 
   const plan = useMemo(() => recommend(tasks, { now, freeMinutesToday: freeMinutes, weights: settings.weights }), [tasks, freeMinutes, settings.weights])
   const top = plan[0]
@@ -66,7 +72,9 @@ export function Today() {
           <div>
             <div className="word">FREE WAY</div>
             <div style={{ fontSize: 'var(--fw-micro)', color: 'var(--muted)', fontWeight: 700 }}>
-              {freeMinutes} {lang === 'ar' ? 'دقيقة فاضلة النهاردة' : 'free minutes today'}
+              {freeMinutes > 0
+                ? `${freeMinutes} ${lang === 'ar' ? 'دقيقة فاضلة النهاردة' : 'free minutes today'}`
+                : (lang === 'ar' ? 'وقت الشغل خلص النهاردة' : 'work hours are done')}
             </div>
           </div>
         </div>
@@ -131,6 +139,11 @@ export function Today() {
             {t('allTasks')}
           </button>
         </div>
+        {plan.some(s => planConflicts.has(s.task.id)) && (
+          <div className="pill pink" style={{ display: 'inline-block', marginTop: 10 }}>
+            ⚡ {t('conflict')} · {plan.filter(s => planConflicts.has(s.task.id)).length}
+          </div>
+        )}
         <div style={{ marginTop: 'var(--fw-2)' }}>
           {plan.slice(0, 4).map((s, i) => (
             <div className="fw-row" key={s.task.id}>

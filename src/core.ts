@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie'
+import type { ReminderOption } from './engine/sp/reminder'
 
 /* ============================== TYPES ============================== */
 export type Lang = 'ar' | 'en'
@@ -121,6 +122,7 @@ export interface Settings {
   weekStart: 0 | 6
   workStart: string
   workEnd: string
+  reminderLead?: ReminderOption
   notifications: boolean
   notifTasks: boolean
   notifEvents: boolean
@@ -189,6 +191,7 @@ export const defaultSettings: Settings = {
   weekStart: 6,
   workStart: '09:00',
   workEnd: '17:00',
+  reminderLead: 'm10',
   notifications: true,
   notifTasks: true,
   notifEvents: true,
@@ -232,7 +235,7 @@ export async function ensureSeed() {
   await db.tasks.bulkPut([
     mk({ title: 'جهّز عرض العميل', priority: 'critical', projectId: p1.id, dueAt: new Date(t.getFullYear(), t.getMonth(), t.getDate(), 14, 0).toISOString(), estimateMin: 45, tags: ['عرض'] }),
     mk({ title: 'راجع إيميلات الصبح', priority: 'high', projectId: p1.id, dueAt: d.toISOString(), estimateMin: 15, tags: ['إيميل'] }),
-    mk({ title: 'اتمرن ٣٠ دقيقة', priority: 'medium', projectId: p2.id, estimateMin: 30, tags: ['صحة'] }),
+    mk({ title: 'اتمرن ٣٠ دقيقة', priority: 'medium', projectId: p2.id, dueAt: new Date(t.getFullYear(), t.getMonth(), t.getDate(), 14, 20).toISOString(), estimateMin: 30, tags: ['صحة'] }),
     mk({ title: 'اقرأ ٢٠ صفحة', priority: 'low', projectId: p2.id, estimateMin: 25, tags: ['قراءة'] }),
     mk({ title: 'اكتب أول صفحة في FREE WAY', status: 'inbox', priority: 'medium', estimateMin: 10, tags: ['تجربة'] })
   ])

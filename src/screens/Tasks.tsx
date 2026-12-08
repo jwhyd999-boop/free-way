@@ -3,6 +3,7 @@ import { useApp } from '../store'
 import { useNav } from '../nav'
 import { useT, TaskRow } from '../ui'
 import { PRIORITIES, STATUSES, recommend, type Priority, type Status, type Task } from '../core'
+import { conflictTaskIds } from '../engine'
 
 type Sort = 'priority' | 'due' | 'created' | 'title'
 const sortCycle: Sort[] = ['priority', 'due', 'created', 'title']
@@ -50,6 +51,8 @@ export function Tasks() {
     })
     return [...map.entries()].map(([key, items]) => ({ key, label: groupBy === 'project' ? key : t(key), items }))
   }, [filtered, groupBy, projects, t])
+
+  const conflicts = useMemo(() => conflictTaskIds(tasks), [tasks])
 
   const toggleSel = (id: string) => setSelected(s => s.includes(id) ? s.filter(x => x !== id) : [...s, id])
 
@@ -104,7 +107,7 @@ export function Tasks() {
                 </button>
               )}
               <div style={{ flex: 1, minWidth: 0 }}>
-                <TaskRow task={x} onOpen={openTask} hot={x.dueAt ? new Date(x.dueAt) < new Date() && x.status !== 'done' : false} />
+                <TaskRow task={x} onOpen={openTask} conflict={conflicts.has(x.id)} hot={x.dueAt ? new Date(x.dueAt) < new Date() && x.status !== 'done' : false} />
               </div>
             </div>
           ))}

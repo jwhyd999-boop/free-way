@@ -1,4 +1,5 @@
 import type { CalEvent, Habit, Settings, Task } from './core'
+import { reminderAtFor } from './engine'
 
 export interface NativeBridge {
   scheduleReminder: (id: string, title: string, body: string, atMs: number, route: string) => void
@@ -49,8 +50,10 @@ export function syncNativeReminders(opts: { tasks: Task[]; events: CalEvent[]; h
   if (opts.settings.notifTasks) {
     for (const t of opts.tasks) {
       if (t.status === 'done' || t.status === 'archived') continue
-      const at = t.reminderAt ? new Date(t.reminderAt).getTime() : NaN
-      if (!isNaN(at)) add('task-' + t.id, t.title, 'ميعاد المهمة دلوقتي', at, 'task:' + t.id)
+      const at = t.reminderAt
+        ? new Date(t.reminderAt).getTime()
+        : reminderAtFor(t.dueAt, opts.settings.reminderLead ?? 'm10')
+      if (typeof at === 'number' && !isNaN(at)) add('task-' + t.id, t.title, 'ميعاد المهمة دلوقتي', at, 'task:' + t.id)
     }
   }
 

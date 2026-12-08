@@ -19,9 +19,20 @@ Filled in as the integration lands.
 
 | Module in FREE WAY | Upstream | Licence | Upstream files | Commit |
 |---|---|---|---|---|
-| (pending) task + time-tracking model | super-productivity/super-productivity | MIT | to be recorded | to be recorded |
-| (pending) day planner | super-productivity/super-productivity | MIT | to be recorded | to be recorded |
-| (pending) day composition + habits | krelltunez/dayGLANCE | MIT | to be recorded | to be recorded |
+| `src/engine/sp/overdue.ts` | super-productivity/super-productivity | MIT | `src/app/features/tasks/util/is-task-overdue.ts` | `365f72f` |
+| `src/engine/sp/deadline.ts` | super-productivity/super-productivity | MIT | `is-deadline-approaching.ts`, `is-deadline-overdue.ts` | `365f72f` |
+| `src/engine/sp/schedule.ts` | super-productivity/super-productivity | MIT | `get-scheduled-task-interval.ts`, `get-time-conflict-task-ids.ts`, `is-task-outside-work-hours.ts`, `planner/util/calculate-available-hours.ts`, `planner/util/build-day-window.ts` | `365f72f` |
+| `src/engine/sp/progress.ts` | super-productivity/super-productivity | MIT | `get-sub-task-progress.ts`, `sum-sub-task-time-left.ts`, `calc-total-time-spent.ts` | `365f72f` |
+| `src/engine/sp/reminder.ts` | super-productivity/super-productivity | MIT | `remind-option-to-milliseconds.ts` | `365f72f` |
+| `src/engine/sp/date.ts` | super-productivity/super-productivity | MIT | re-implemented to match `src/app/util/get-db-date-str.ts`, `date-str-to-utc-date.ts`, `get-date-time-from-clock-string.ts` | `365f72f` |
+| `src/engine/sp/task.ts` | super-productivity/super-productivity | MIT | type shapes read from `tasks/task.model.ts` (no code copied) | `365f72f` |
+| day composition + habits | krelltunez/dayGLANCE | MIT | not ported yet | — |
+
+### super-productivity — MIT
+
+Copyright holder: Johannes Millan. The upstream MIT licence text is shipped
+verbatim at `THIRD_PARTY_LICENSES/super-productivity-MIT.txt` (fetched from the
+project's LICENSE file) and applies to every file listed above.
 
 ## Not used
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { label } from './i18n'
 import { useApp } from './store'
+import { taskIsOverdue } from './engine'
 import type { Task, Priority, Status } from './core'
 
 export const useT = () => {
@@ -79,12 +80,12 @@ export function fmtDate(iso: string | undefined, lang: 'ar' | 'en') {
   return d.toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { day: 'numeric', month: 'short' }) + ' · ' + time
 }
 
-export function TaskRow({ task, onOpen, hot }: { task: Task; onOpen: (id: string) => void; hot?: boolean }) {
+export function TaskRow({ task, onOpen, hot, conflict }: { task: Task; onOpen: (id: string) => void; hot?: boolean; conflict?: boolean }) {
   const { toggleDone } = useApp()
   const lang = useApp(s => s.settings.lang)
   const t = useT()
   const done = task.status === 'done'
-  const overdue = task.dueAt && new Date(task.dueAt) < new Date() && !done
+  const overdue = !done && taskIsOverdue(task)
   const subDone = task.subtasks.filter(s => s.done).length
   return (
     <div className={'task' + (done ? ' done' : '') + (hot ? ' hot' : '')}>
@@ -99,6 +100,7 @@ export function TaskRow({ task, onOpen, hot }: { task: Task; onOpen: (id: string
           {task.estimateMin ? <span className="pill">{task.estimateMin} {t('minutes')}</span> : null}
           {task.subtasks.length > 0 && <span className="pill">{subDone}/{task.subtasks.length}</span>}
           <span className={'pill ' + PRIO_PILL[task.priority]}>{t(task.priority)}</span>
+          {conflict && <span className="pill pink">⚡ {t('conflict')}</span>}
           {task.tags.map(tag => <span key={tag} className="pill">#{tag}</span>)}
         </div>
       </div>

@@ -102,6 +102,7 @@ export const t: Dict = {
   w_goal: { ar: 'الهدف', en: 'Goal' },
   w_context: { ar: 'السياق', en: 'Context' },
   resetWeights: { ar: 'إرجاع', en: 'Reset' },
+  reminderLead: { ar: 'التنبيه قبل الميعاد', en: 'Remind me before' },
   focusTimer: { ar: 'مؤقت التركيز', en: 'Focus timer' },
   breakTime: { ar: 'وقت راحة', en: 'Break' },
   sessionDone: { ar: 'خلصت جلسة', en: 'Session complete' },

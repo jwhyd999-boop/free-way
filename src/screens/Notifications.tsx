@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useApp } from '../store'
 import { Toggle } from '../ui'
+import { REMINDER_LEADS } from '../engine'
 
 type Kind = 'notifTasks' | 'notifEvents' | 'notifFocus' | 'notifHabits'
 
@@ -48,6 +49,22 @@ export function Notifications() {
       <div className="hello" style={{ marginBottom: 12 }}>
         <h1>{L('الإشعارات', 'Notifications')}</h1>
         <p>{L('توصلك حتى لو التطبيق مقفول', 'They reach you even with the app closed')}</p>
+      </div>
+
+      <div className="card tight">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 8 }}>
+          <b style={{ fontSize: 14 }}>{L('التنبيه قبل ميعاد المهمة', 'Remind me before a task')}</b>
+          <span className="muted">{L('بيتحسب من ميعاد المهمة', 'Counted back from the due time')}</span>
+        </div>
+        <div className="fw-filters">
+          {REMINDER_LEADS.map(o => (
+            <button key={o.id}
+              className={'chip' + ((settings.reminderLead ?? 'm10') === o.id ? ' on' : '')}
+              onClick={() => saveSettings({ reminderLead: o.id })}>
+              {lang === 'ar' ? o.ar : o.en}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="card tight">

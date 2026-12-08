@@ -48,3 +48,28 @@ Each ported module gets a header naming the upstream file and licence, and a row
 - Read `planner-day` and `planner-group-drop.service.ts` in full to port the placement maths.
 - Read `planner-repeat-projection` for the recurrence rules.
 - Same file-level read for dayGLANCE's day composition and habit streaks.
+
+
+## Integration landed (2026-12-08)
+
+The port is real code in the app, not a plan. `src/engine/sp/` holds the ported
+Super Productivity rules (MIT, upstream commit `365f72f`), each file carrying the
+upstream filename in its header. `src/engine/index.ts` adapts FREE WAY's own
+`Task` model to them, so the app runs the upstream rules instead of lookalikes.
+
+What the app now does through the port:
+
+| Behaviour in FREE WAY | Ported rule | Where it shows |
+|---|---|---|
+| A task counts as late only once its logical day has passed (string-safe date compare plus a timed compare against the shifted start of today) | `isTaskOverdue`, `isTaskOverdueByThreshold`, `getLogicalTodayStartMs` | Today's progress card and overdue count, task rows |
+| A task with a passed deadline and no plan date is flagged separately from a late plan date | `isTaskDeadlineMissedUnplanned` | overdue set in Today |
+| Deadlines two days out read as approaching, passed ones as overdue | `isDeadlineApproaching`, `isDeadlineOverdue` | `deadlineState()` in the engine, reserved for the deadline UI |
+| Two scheduled tasks whose slots overlap are flagged | `getScheduledTaskInterval`, `getTimeConflictTaskIds` | the "فيه تعارض في المواعيد" pill on Today's plan and on task rows in Tasks |
+| Free working time for a day is work hours minus lunch | `calculateAvailableHours` | Today's "دقيقة فاضلة النهاردة" and the ranking's capacity input |
+| Subtask progress and remaining work (overrun clamps at zero) | `getSubTaskProgress`, `sumSubTaskTimeLeft` | `subTaskProgress()`, `remainingMinutes()` |
+| Reminder lead times (5 min to 1 week) | `remindOptionToMilliseconds`, `millisecondsDiffToRemindOption` | Notifications screen lead chips, Android alarm scheduling |
+
+Not ported yet: `planner-repeat-projection` (recurrence projection) and dayGLANCE's
+day composition and habit streaks. The task/time model in `src/core.ts` still keeps
+its own field names (`dueAt`, `estimateMin`, `actualMin`, `status`); the adapter maps
+them onto the upstream shapes rather than rewriting the store.
