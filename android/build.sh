@@ -12,7 +12,7 @@ cp -r $WEB/* assets/www/
 $BT/aapt2 compile --dir res -o build/res.zip
 $BT/aapt2 link -o build/app-unsigned.apk -I $AJ --manifest AndroidManifest.xml -R build/res.zip \
   --auto-add-overlay -A assets --java build/gen \
-  --min-sdk-version 23 --target-sdk-version 34 --version-code 1 --version-name 1.0
+  --min-sdk-version 23 --target-sdk-version 34 --version-code 4 --version-name 1.3
 java -jar ~/yawmi/ecj.jar -nowarn -source 8 -target 8 -bootclasspath $AJ -cp $AJ \
   -d build/classes $(find java build/gen -name '*.java')
 $BT/d8 --lib $AJ --min-api 23 --output build/dex $(find build/classes -name '*.class')
