@@ -27,7 +27,9 @@ export function CalendarScreen() {
     const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1)
     const offset = settings.weekStart === 6 ? (first.getDay() + 1) % 7 : first.getDay()
     const begin = addDays(first, -offset)
-    return Array.from({ length: 42 }, (_, i) => addDays(begin, i))
+    const daysInMonth = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0).getDate()
+    const cells = Math.ceil((offset + daysInMonth) / 7) * 7
+    return Array.from({ length: cells }, (_, i) => addDays(begin, i))
   }, [cursor, settings.weekStart])
 
   const weekDays = useMemo(() => {
@@ -115,7 +117,7 @@ export function CalendarScreen() {
               return (
                 <button key={key} className={'cal-day' + (d.getMonth() !== cursor.getMonth() ? ' out' : '') + (key === selected ? ' sel' : '') + (key === ymd(new Date()) ? ' today' : '')}
                   onClick={() => setSelected(key)}>
-                  {d.getDate()}
+                  {d.getDate().toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US')}
                   {items.length > 0 && <span className="dot" />}
                 </button>
               )

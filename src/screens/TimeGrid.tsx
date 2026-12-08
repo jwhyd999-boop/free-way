@@ -73,7 +73,7 @@ export function TimeGrid({
   }
 
   const hours = Array.from({ length: HOUR_END - HOUR_START + 1 }, (_, i) => HOUR_START + i)
-  const height = (HOUR_END - HOUR_START) * ROW
+  const height = hours.length * ROW
   const fmtHour = (h: number) => new Date(2020, 0, 1, h).toLocaleTimeString(lang === 'ar' ? 'ar-EG' : 'en-US', { hour: 'numeric' })
 
   return (
