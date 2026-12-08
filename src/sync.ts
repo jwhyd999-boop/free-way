@@ -111,7 +111,7 @@ export function noteRow(p: Page): Row {
     id: p.id,
     title: p.title,
     // the blocks keep their types through a JSON body, plain text stays readable in the table
-    body: JSON.stringify({ icon: p.icon, parentId: p.parentId ?? null, projectId: p.projectId ?? null, tags: p.tags, journalDate: p.journalDate ?? null, blocks: p.blocks }),
+    body: JSON.stringify({ icon: p.icon, parentId: p.parentId ?? null, projectId: p.projectId ?? null, tags: p.tags, journalDate: p.journalDate ?? null, blocks: p.blocks, html: p.html ?? null }),
     color: p.tags?.[0] ?? null,
     pinned: false,
     created_at: p.createdAt,
@@ -134,6 +134,7 @@ export function noteFromRow(r: Row): Page {
     parentId: (body.parentId as string) ?? undefined,
     projectId: (body.projectId as string) ?? undefined,
     blocks: (body.blocks as Page['blocks']) ?? [],
+    html: (body.html as string) ?? undefined,
     tags: (body.tags as string[]) ?? [],
     journalDate: (body.journalDate as string) ?? undefined,
     createdAt: String(r.created_at ?? new Date().toISOString()),

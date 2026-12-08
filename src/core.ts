@@ -87,6 +87,8 @@ export interface Page {
   parentId?: string
   projectId?: string
   blocks: Block[]
+  /** the note body as one HTML document; blocks are the old shape and are migrated on open */
+  html?: string
   tags: string[]
   journalDate?: string
   createdAt: string
