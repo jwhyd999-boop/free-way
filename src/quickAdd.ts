@@ -118,6 +118,16 @@ export function listenOnce(
   onEnd: () => void,
   lang = 'ar-EG',
 ): (() => void) | null {
+  const bridge = (window as unknown as { FreeWayNative?: { speakOnce?: () => void } }).FreeWayNative
+  if (bridge?.speakOnce) {
+    // native RecognizerIntent in the app shell; the browser path below stays as the fallback
+    const w2 = window as unknown as { __fwSpeech?: ((t: string) => void) | null; __fwSpeechError?: ((e: string) => void) | null }
+    w2.__fwSpeech = (text: string) => { onResult(text); onEnd() }
+    w2.__fwSpeechError = () => onEnd()
+    bridge.speakOnce()
+    return () => { w2.__fwSpeech = null; w2.__fwSpeechError = null }
+  }
+
   const w = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown }
   const Ctor = (w.SpeechRecognition ?? w.webkitSpeechRecognition) as
     | (new () => {

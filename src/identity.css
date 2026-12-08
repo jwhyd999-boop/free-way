@@ -881,3 +881,18 @@ html[data-theme='midnight'] .fw-shelf {
 .cap-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .cap-chip { font-size: 11.5px; font-weight: 800; padding: 5px 10px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px var(--fw-hair); }
 .cap-chip.muted { color: var(--muted); }
+
+/* diagnostics: a plain checklist, one line per capability */
+.diag-lead { font-size: 12.5px; line-height: 1.65; color: var(--muted); margin-bottom: 12px; }
+.diag-list { display: flex; flex-direction: column; gap: 2px; border-radius: 18px; background: color-mix(in srgb, var(--text) 3%, #fff); padding: 6px 4px; }
+.diag-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+.diag-row + .diag-row { border-top: 1px solid var(--fw-hair); }
+.diag-mark {
+  width: 22px; height: 22px; border-radius: 999px; display: grid; place-items: center;
+  font-size: 13px; font-weight: 900; color: #fff;
+}
+.diag-mark.ok { background: #2E9E7B; }
+.diag-mark.bad { background: #D2543C; }
+.diag-mark.idle { background: color-mix(in srgb, var(--text) 22%, transparent); }
+.diag-label { flex: 1; font-size: 13.5px; font-weight: 800; }
+.diag-detail { font-size: 11.5px; font-weight: 700; color: var(--muted); }

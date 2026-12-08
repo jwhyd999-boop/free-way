@@ -4,6 +4,7 @@ import { useT, Toggle, Modal } from '../ui'
 import { defaultSettings, type Lang } from '../core'
 import { useNav } from '../nav'
 import { OfferSheet } from './OfferSheet'
+import { Diagnostics } from './Diagnostics'
 
 const ACCENTS = ['#F2603C', '#7C6CF0', '#2E9E7B', '#2C6FA8', '#D9A03C', '#D2547B']
 
@@ -13,6 +14,7 @@ export function SettingsScreen() {
   const setScreen = useNav(s => s.setScreen)
   const fileRef = useRef<HTMLInputElement>(null)
   const [offer, setOffer] = useState(false)
+  const [diag, setDiag] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
 
   const exportJson = () => {
@@ -39,6 +41,7 @@ export function SettingsScreen() {
   return (
     <div>
       <OfferSheet open={offer} onClose={() => setOffer(false)} />
+      <Diagnostics open={diag} onClose={() => setDiag(false)} />
       <div className="hello" style={{ marginBottom: 12 }}>
         <h1>{t('settings')}</h1>
         <p>{t('designedBy')}</p>
@@ -57,6 +60,14 @@ export function SettingsScreen() {
         <button className="settings-row" onClick={() => setScreen('themes')}>
           <span className="ic">🎨</span>
           <span className="lb"><b>{t('theme')}</b><span>{t('themes')}</span></span>
+          <span className="muted">›</span>
+        </button>
+        <button className="settings-row" onClick={() => setDiag(true)}>
+          <span className="ic">🩺</span>
+          <span className="lb">
+            <b>{settings.lang === 'ar' ? 'تشخيص التطبيق' : 'App diagnostics'}</b>
+            <span>{settings.lang === 'ar' ? 'جوجل · الصوت · المؤقت' : 'Google · voice · timer'}</span>
+          </span>
           <span className="muted">›</span>
         </button>
         <button className="settings-row" onClick={() => setScreen('notifications')}>
