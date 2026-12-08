@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../store'
 import { useNav } from '../nav'
-import { useT, fmtDate } from '../ui'
+import { useT, fmtDate, EmptyState } from '../ui'
 import { uid, type Project, type Task } from '../core'
 
 export function Boards() {
@@ -93,7 +93,26 @@ export function Boards() {
     }
   }, [tasks, openTask, saveTask])
 
-  if (!active) return <div className="empty">{t('empty')}</div>
+  if (!active) {
+    const firstBoard = async () => {
+      const p: Project = {
+        id: uid(), name: lang === 'ar' ? 'خطتي' : 'My plan', emoji: '🗂️', color: 'var(--accent)', description: '', archived: false,
+        createdAt: new Date().toISOString(),
+        columns: [{ id: 'todo', title: t('todo'), status: 'todo' }, { id: 'doing', title: t('doing'), status: 'doing' }, { id: 'done', title: t('done'), status: 'done' }]
+      }
+      await saveProject(p); setBoardProject(p.id)
+    }
+    return (
+      <div>
+        <EmptyState
+          icon="🗂️"
+          title={lang === 'ar' ? 'لسه مفيش لوحة' : 'No board yet'}
+          hint={lang === 'ar' ? 'اللوحة بتقسّم شغلك لأعمدة، وتسحب المهمة من عمود للتاني.' : 'A board splits work into columns you drag tasks across.'}
+          action={lang === 'ar' ? 'اعمل أول لوحة' : 'Create a board'}
+          onAction={firstBoard} />
+      </div>
+    )
+  }
 
   const addColumn = async () => {
     const name = window.prompt(lang === 'ar' ? 'اسم العمود' : 'Column name')

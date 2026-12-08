@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useApp } from '../store'
 import { useNav } from '../nav'
-import { useT, Ring, fmtDate } from '../ui'
+import { useT, Ring, fmtDate, EmptyState } from '../ui'
 import { recommend, sameDay, ymd } from '../core'
 import { availableMinutes, conflictTaskIds, overdueTaskIds } from '../engine'
 
@@ -18,7 +18,7 @@ export function Today() {
   const t = useT()
   const lang = useApp(s => s.settings.lang)
   const { tasks, habits, habitLogs, events, sessions, settings, toggleHabit } = useApp()
-  const { openTask, setScreen, setPalette } = useNav()
+  const { openTask, setScreen, setPalette, setNewTask } = useNav()
 
   const now = new Date()
   const dayKey = ymd(now)
@@ -72,9 +72,11 @@ export function Today() {
           <div>
             <div className="word">FREE WAY</div>
             <div style={{ fontSize: 'var(--fw-micro)', color: 'var(--muted)', fontWeight: 700 }}>
-              {freeMinutes > 0
-                ? `${freeMinutes} ${lang === 'ar' ? 'دقيقة فاضلة النهاردة' : 'free minutes today'}`
-                : (lang === 'ar' ? 'وقت الشغل خلص النهاردة' : 'work hours are done')}
+              {tasks.length === 0
+                ? (lang === 'ar' ? 'صفحة بيضا — ابدأ اللي انت عايزه' : 'a blank page — start anywhere')
+                : freeMinutes > 0
+                  ? `${freeMinutes} ${lang === 'ar' ? 'دقيقة فاضلة النهاردة' : 'free minutes today'}`
+                  : (lang === 'ar' ? 'وقت الشغل خلص النهاردة' : 'work hours are done')}
             </div>
           </div>
         </div>
@@ -89,16 +91,30 @@ export function Today() {
         <h1>{greeting}</h1>
         <div className="date">{dateLabel}</div>
 
-        <div className="fw-scrub">
-          <div className="track"><div className="fill" style={{ width: dayPct + '%' }} /></div>
-          <div className="labels">
-            <span>{settings.workStart}</span>
-            <span>{lang === 'ar' ? `اليوم مشي ${dayPct}%` : `${dayPct}% of the day gone`}</span>
-            <span>{settings.workEnd}</span>
+        {tasks.length > 0 && (
+          <div className="fw-scrub">
+            <div className="track"><div className="fill" style={{ width: dayPct + '%' }} /></div>
+            <div className="labels">
+              <span>{settings.workStart}</span>
+              <span>{lang === 'ar' ? `اليوم مشي ${dayPct}%` : `${dayPct}% of the day gone`}</span>
+              <span>{settings.workEnd}</span>
+            </div>
           </div>
-        </div>
+        )}
       </header>
 
+      {tasks.length === 0 && (
+        <EmptyState
+          icon="🌤️"
+          title={lang === 'ar' ? 'يومك فاضي — وده حلو' : 'Your day is empty — and that is fine'}
+          hint={lang === 'ar'
+            ? 'ابدأ بأول مهمة. تقدر تتكلم بدل ما تكتب: «بكرة ٣ العصر اجتماع».'
+            : 'Start with your first task. You can speak instead of typing: "tomorrow 3pm meeting".'}
+          action={lang === 'ar' ? 'أضف أول مهمة' : 'Add your first task'}
+          onAction={() => setNewTask(true)} />
+      )}
+
+      {tasks.length > 0 && (<>
       {top ? (
         <section className="fw-card hero fw-focus">
           <div className="eyebrow">{lang === 'ar' ? 'أهم حاجة دلوقتي' : 'the one thing now'}</div>
@@ -163,9 +179,15 @@ export function Today() {
         </div>
       </section>
 
+      </>)}
       <section className="fw-card">
         <h3>{t('habitsToday')}</h3>
         <div className="fw-strip" style={{ marginTop: 'var(--fw-3)' }}>
+          {!todayHabits.length && (
+            <button className="fw-btn ghost" style={{ padding: '9px 14px', fontSize: 'var(--fw-meta)' }} onClick={() => setScreen('habits')}>
+              {lang === 'ar' ? '+ أضف أول عادة' : '+ Add your first habit'}
+            </button>
+          )}
           {todayHabits.map(h => (
             <button key={h.id} className={'fw-habit' + (isDone(h.id) ? ' on' : '')} onClick={() => toggleHabit(h.id)}>
               {h.icon} {h.name} {isDone(h.id) ? '✓' : ''}

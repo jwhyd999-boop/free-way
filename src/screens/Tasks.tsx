@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useApp } from '../store'
 import { useNav } from '../nav'
-import { useT, TaskRow } from '../ui'
+import { useT, TaskRow, EmptyState } from '../ui'
 import { PRIORITIES, STATUSES, recommend, type Priority, type Status, type Task } from '../core'
 import { conflictTaskIds } from '../engine'
 
@@ -93,6 +93,16 @@ export function Tasks() {
         </div>
       )}
 
+      {tasks.length === 0 && (
+        <EmptyState
+          icon="✅"
+          title={settings.lang === 'ar' ? 'لسه مفيش مهام' : 'No tasks yet'}
+          hint={settings.lang === 'ar'
+            ? 'اتكلم بدل ما تكتب: «بكرة ٣ العصر اجتماع» — أو اضغط + وزوّد أول مهمة.'
+            : 'Speak instead of typing: "tomorrow 3pm meeting" — or tap + to add your first task.'}
+          action={settings.lang === 'ar' ? 'أضف أول مهمة' : 'Add your first task'}
+          onAction={() => setNewTask(true)} />
+      )}
       {groups.map(g => (
         <div key={g.key}>
           {groupBy !== 'none' && <div className="section-title">{g.label} · {g.items.length}</div>}
@@ -111,7 +121,7 @@ export function Tasks() {
               </div>
             </div>
           ))}
-          {g.items.length === 0 && <div className="empty">{t('emptyTasks')}</div>}
+          {g.items.length === 0 && tasks.length > 0 && <div className="empty">{t('emptyTasks')}</div>}
         </div>
       ))}
     </div>

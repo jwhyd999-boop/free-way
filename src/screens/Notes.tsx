@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useApp, newBlock } from '../store'
 import { useNav } from '../nav'
-import { useT } from '../ui'
+import { useT, EmptyState } from '../ui'
 import { uid, today, type Block, type Page } from '../core'
 
 const BLOCK_TYPES: { k: Block['type']; label: string }[] = [
@@ -138,7 +138,14 @@ export function Notes() {
           {p.projectId && <span className="pill">{projects.find(x => x.id === p.projectId)?.name}</span>}
         </button>
       ))}
-      {list.length === 0 && <div className="empty">{t('empty')}</div>}
+      {list.length === 0 && (
+        <EmptyState
+          icon="📝"
+          title={lang === 'ar' ? 'لسه مفيش ملاحظات' : 'No notes yet'}
+          hint={lang === 'ar' ? 'اكتب أفكارك، يومياتك، أو أي حاجة عايز ترجعلها بعدين.' : 'Write ideas, a journal, anything you want to come back to.'}
+          action={lang === 'ar' ? 'اكتب أول ملاحظة' : 'Write your first note'}
+          onAction={() => createPage()} />
+      )}
     </div>
   )
 }

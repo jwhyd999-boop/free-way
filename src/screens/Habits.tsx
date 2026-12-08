@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useApp } from '../store'
-import { useT, Sheet, Field } from '../ui'
+import { useT, Sheet, Field, EmptyState } from '../ui'
 import { uid, ymd } from '../core'
 
 export function Habits() {
@@ -66,9 +66,15 @@ export function Habits() {
           </div>
         )
       })}
-      {!habits.length && <div className="empty">{t('empty')}</div>}
-
-      <button className="btn primary block" onClick={() => setOpen(true)}>+ {t('addHabit')}</button>
+      {!habits.length && (
+        <EmptyState
+          icon="🔁"
+          title={settings.lang === 'ar' ? 'لسه مفيش عادة' : 'No habits yet'}
+          hint={settings.lang === 'ar' ? 'اختار حاجة صغيرة تعملها كل يوم، والتطبيق يعدّها معاك.' : 'Pick one small thing to repeat daily and the app will keep the streak.'}
+          action={settings.lang === 'ar' ? 'أضف أول عادة' : 'Add your first habit'}
+          onAction={() => setOpen(true)} />
+      )}
+      {habits.length > 0 && <button className="btn primary block" onClick={() => setOpen(true)}>+ {t('addHabit')}</button>}
 
       <Sheet open={open} onClose={() => setOpen(false)} title={t('addHabit')}>
         <Field label={t('title')}><input value={name} onChange={e => setName(e.target.value)} autoFocus /></Field>

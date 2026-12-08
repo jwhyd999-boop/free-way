@@ -123,3 +123,20 @@ export function useDebounced<T>(value: T, ms = 250) {
   }, [value, ms])
   return v
 }
+
+export function EmptyState({ icon, title, hint, action, onAction }: {
+  icon: string
+  title: string
+  hint?: string
+  action?: string
+  onAction?: () => void
+}) {
+  return (
+    <div className="empty-state">
+      <span className="empty-ic" aria-hidden="true">{icon}</span>
+      <b>{title}</b>
+      {hint && <p>{hint}</p>}
+      {action && onAction && <button className="btn primary" onClick={onAction}>{action}</button>}
+    </div>
+  )
+}

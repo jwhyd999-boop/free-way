@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useApp } from '../store'
-import { useT, Sheet, Field } from '../ui'
+import { useT, Sheet, Field, EmptyState } from '../ui'
 import { uid, type Goal } from '../core'
 
 export function Goals() {
@@ -61,8 +61,15 @@ export function Goals() {
           </div>
         )
       })}
-      {!goals.length && <div className="empty">{t('empty')}</div>}
-      <button className="btn primary block" onClick={() => setOpen(true)}>+ {t('addGoal')}</button>
+      {!goals.length && (
+        <EmptyState
+          icon="🎯"
+          title={settings.lang === 'ar' ? 'لسه مفيش هدف' : 'No goals yet'}
+          hint={settings.lang === 'ar' ? 'حدد هدف واحد كبير، والتطبيق يقسّمه لمهام ويحسب تقدمك.' : 'Set one bigger goal; the app splits it into tasks and tracks progress.'}
+          action={settings.lang === 'ar' ? 'أضف أول هدف' : 'Add your first goal'}
+          onAction={() => setOpen(true)} />
+      )}
+      {goals.length > 0 && <button className="btn primary block" onClick={() => setOpen(true)}>+ {t('addGoal')}</button>}
 
       <Sheet open={open} onClose={() => setOpen(false)} title={t('addGoal')}>
         <Field label={t('title')}><input value={title} onChange={e => setTitle(e.target.value)} autoFocus /></Field>
