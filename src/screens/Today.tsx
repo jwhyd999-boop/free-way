@@ -144,7 +144,7 @@ export function Today() {
 
       <section className="fw-card">
         <div className="fw-ringwrap">
-          <div className="ring"><Ring value={pct} size={92} stroke={10} /></div>
+          <div className="fw-ring"><Ring value={pct} size={92} stroke={10} /></div>
           <div style={{ flex: 1 }}>
             <h3>{t('progress')}</h3>
             <div className="sub">

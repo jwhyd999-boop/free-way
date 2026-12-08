@@ -119,9 +119,9 @@ h1,h2,h3,h4,p{margin:0}
 .hello h1{font-size:var(--fs-27);font-weight:800;letter-spacing:-.6px;line-height:1.2}
 .hello p{color:var(--muted);font-size:var(--fs-13);margin-top:3px}
 .ring-card{display:flex;align-items:center;gap:var(--sp-8)}
-.ring{position:relative;width:86px;height:86px;flex:0 0 auto}
-.ring svg{transform:rotate(-90deg)}
-.ring .val{position:absolute;inset:0;display:grid;place-items:center;font-size:var(--fs-18);font-weight:900}
+.fw-ring{position:relative;width:86px;height:86px;flex:0 0 auto}
+.fw-ring svg{transform:rotate(-90deg)}
+.fw-ring .val{position:absolute;inset:0;display:grid;place-items:center;font-size:var(--fs-18);font-weight:900}
 .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:var(--sp-6)}
 .stat{background:var(--surface-2);border-radius:var(--r-16);padding:var(--sp-5) var(--sp-4);text-align:center}
 .stat b{display:block;font-size:var(--fs-17);font-weight:900}

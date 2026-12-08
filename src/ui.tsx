@@ -111,7 +111,7 @@ export function Ring({ value, size = 86, stroke = 9, color = 'var(--accent)' }: 
   const c = 2 * Math.PI * r
   const v = Math.max(0, Math.min(100, value))
   return (
-    <div className="ring" style={{ width: size, height: size }}>
+    <div className="fw-ring" style={{ width: size, height: size }}>
       <svg width={size} height={size}>
         <circle cx={size / 2} cy={size / 2} r={r} stroke="var(--surface-2)" strokeWidth={stroke} fill="none" />
         <circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={stroke} fill="none"
