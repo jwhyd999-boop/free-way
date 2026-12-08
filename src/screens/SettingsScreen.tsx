@@ -93,9 +93,9 @@ export function SettingsScreen() {
           <span className="ic"><FwIcon name="clock" size={18} /></span>
           <span className="lb"><b>{t('workHours')}</b><span>{settings.workStart} → {settings.workEnd}</span></span>
           <div style={{ display: 'flex', gap: 6 }}>
-            <input type="time" value={settings.workStart} onChange={e => saveSettings({ workStart: e.target.value })}
+            <input type="time" lang="en-GB" value={settings.workStart} onChange={e => saveSettings({ workStart: e.target.value })}
               style={{ width: 96, background: 'var(--surface-2)', border: '1px solid var(--line)', borderRadius: 10, padding: '6px 8px', fontSize: 12.5 }} />
-            <input type="time" value={settings.workEnd} onChange={e => saveSettings({ workEnd: e.target.value })}
+            <input type="time" lang="en-GB" value={settings.workEnd} onChange={e => saveSettings({ workEnd: e.target.value })}
               style={{ width: 96, background: 'var(--surface-2)', border: '1px solid var(--line)', borderRadius: 10, padding: '6px 8px', fontSize: 12.5 }} />
           </div>
         </div>
