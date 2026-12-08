@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState, type ReactElement } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import { useApp } from './store'
 import { useNav, type ScreenName } from './nav'
 import { useT, Sheet, fmtDate } from './ui'
 import { TaskEditor } from './TaskEditor'
-import { parseQuick, recommend, today, ymd } from './core'
+import { recommend, today, ymd } from './core'
+import { listenOnce, parseQuickAdd } from './quickAdd'
 import { Dashboard } from './screens/Dashboard'
 import { Today } from './screens/Today'
 import { Tasks } from './screens/Tasks'
@@ -33,41 +34,69 @@ function QuickCapture() {
   const createTask = useApp(s => s.createTask)
   const notify = useApp(s => s.notify)
   const [text, setText] = useState('')
-  const parsed = useMemo(() => (text.trim() ? parseQuick(text, lang) : null), [text, lang])
+  const [listening, setListening] = useState(false)
+  const stopRef = useRef<(() => void) | null>(null)
+  const parsed = useMemo(() => (text.trim() ? parseQuickAdd(text) : null), [text])
 
   const save = async () => {
     if (!parsed) return
-    await createTask(parsed)
+    await createTask({ title: parsed.title, dueAt: parsed.dueAt, estimateMin: parsed.estimateMin, priority: 'medium' })
     notify(lang === 'ar' ? 'اتضافت للمهام' : 'Added to tasks')
     setText('')
     setCapture(false)
   }
+
+  const voice = () => {
+    if (listening) { stopRef.current?.(); setListening(false); return }
+    const stop = listenOnce(
+      spoken => setText(spoken),
+      () => setListening(false),
+      lang === 'ar' ? 'ar-EG' : 'en-US'
+    )
+    if (!stop) {
+      notify(lang === 'ar' ? 'الميكروفون مش متاح هنا — اكتبها' : 'Voice is not available here — type it')
+      return
+    }
+    stopRef.current = stop
+    setListening(true)
+  }
+
+  const close = () => { stopRef.current?.(); setListening(false); setCapture(false) }
+
   if (!capture) return null
   return (
-    <Sheet open onClose={() => setCapture(false)} title={t('quickAdd')}>
-      <input
-        autoFocus value={text} onChange={e => setText(e.target.value)}
-        onKeyDown={e => { if (e.key === 'Enter') save() }}
-        placeholder={t('quickCapture')}
-        style={{ width: '100%', background: 'var(--surface-2)', border: '1px solid var(--line)', borderRadius: 16, padding: '14px 15px', fontSize: 15 }}
-      />
+    <Sheet open onClose={close} title={t('quickAdd')}>
+      <div className="cap-row">
+        <input
+          autoFocus value={text} onChange={e => setText(e.target.value)}
+          onKeyDown={e => { if (e.key === 'Enter') save() }}
+          placeholder={lang === 'ar' ? 'بكرة ٣ العصر اجتماع' : 'Tomorrow 3pm meeting'}
+          className="cap-input"
+        />
+        <button className={'cap-mic' + (listening ? ' on' : '')} onClick={voice} aria-label={lang === 'ar' ? 'إدخال بالصوت' : 'Speak'}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
+            <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+          </svg>
+        </button>
+      </div>
+      {listening && <p className="cap-live">{lang === 'ar' ? 'بسمعك… اتكلم' : 'Listening…'}</p>}
       {parsed && (
-        <div className="card" style={{ marginTop: 12, boxShadow: 'none' }}>
-          <div className="h-row" style={{ marginBottom: 6 }}><h3>{parsed.title}</h3></div>
-          <div className="meta" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            <span className="pill accent">{t(parsed.priority || 'medium')}</span>
-            {parsed.dueAt && <span className="pill">{fmtDate(parsed.dueAt, lang)}</span>}
-            {parsed.estimateMin && <span className="pill">{parsed.estimateMin} {t('minutes')}</span>}
-            {parsed.tags?.map(tag => <span key={tag} className="pill">#{tag}</span>)}
+        <div className="cap-preview">
+          <b>{parsed.title}</b>
+          <div className="cap-chips">
+            {parsed.dueAt && <span className="cap-chip">{fmtDate(parsed.dueAt, lang)}</span>}
+            {parsed.estimateMin ? <span className="cap-chip">{parsed.estimateMin} {t('minutes')}</span> : null}
+            {!parsed.dueAt && !parsed.estimateMin && <span className="cap-chip muted">{lang === 'ar' ? 'من غير ميعاد' : 'No date'}</span>}
           </div>
         </div>
       )}
       <div style={{ display: 'flex', gap: 9, marginTop: 12 }}>
         <button className="btn primary" style={{ flex: 1 }} onClick={save}>{t('save')}</button>
-        <button className="btn" onClick={() => setCapture(false)}>{t('cancel')}</button>
+        <button className="btn" onClick={close}>{t('cancel')}</button>
       </div>
       <p className="muted" style={{ marginTop: 10, fontSize: 12 }}>
-        {lang === 'ar' ? 'جرب: «راجع التقرير بكرة 10:30 30د #شغل !1»' : 'Try: "Review report tomorrow 10:30 30m #work !1"'}
+        {lang === 'ar' ? 'قول أو اكتب: «بكرة ٣ العصر اجتماع لمدة ٤٥ دقيقة»' : 'Say or type: "tomorrow 3pm meeting for 45 minutes"'}
       </p>
     </Sheet>
   )

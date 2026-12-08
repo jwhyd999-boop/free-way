@@ -25,7 +25,7 @@ const PART_OF_DAY: { re: RegExp; hour: number }[] = [
   { re: /(بالليل|الليل|المسا|مساء|evening|tonight)/i, hour: 20 },
 ]
 
-const DURATION = /(?:لمدة|مدة|for)?\s*(\d{1,3})\s*(دقيقة|دقايق|دقائق|min|mins|minutes|ساعة|ساعات|hour|hours|h)\b/i
+const DURATION = /(?:لمدة|مدة|for)?\s*(\d{1,3})\s*(دقيقة|دقايق|دقائق|min|mins|minutes|ساعة|ساعات|hour|hours|h)/i
 
 export interface QuickAdd {
   title: string
@@ -103,6 +103,8 @@ export function parseQuickAdd(raw: string, now: Date = new Date()): QuickAdd {
   }
 
   const title = text
+    .replace(/(لمدة|لمده|for)\s*\d+\s*(دقيقة|دقايق|دقيقه|ساعة|ساعات|ساعتين|min|mins|minutes|hours)/gi, ' ')
+    .replace(/\d+\s*(دقيقة|دقايق|دقيقه|ساعة|ساعات|ساعتين|min|mins|minutes|hours)/gi, ' ')
     .replace(/\s+/g, ' ')
     .replace(/^[\s،,.-]+|[\s،,.-]+$/g, '')
     .trim()
