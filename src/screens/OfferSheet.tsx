@@ -29,7 +29,14 @@ function SpotMeter({ left, delay = 0, rtl }: { left: number | null; delay?: numb
   )
 }
 
-export function OfferSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function OfferSheet({ open, onClose, full, onSkip, onClaimed }: {
+  open: boolean
+  onClose: () => void
+  /** full screen after sign-in; the bottom sheet version opens from settings and the today card */
+  full?: boolean
+  onSkip?: () => void
+  onClaimed?: () => void
+}) {
   const lang = useApp(s => s.settings.lang)
   const L = (ar: string, en: string) => (lang === 'ar' ? ar : en)
   // Latin digits read cleaner than Arabic-Indic at display sizes in this typeface
@@ -54,6 +61,7 @@ export function OfferSheet({ open, onClose }: { open: boolean; onClose: () => vo
     const r = await claimSpot(code)
     if (r.ok) {
       setSpot(r.spot); setLeft(r.left); setPhase('done')
+      onClaimed?.()
       haptic([14, 40, 18])
       setNote(r.provisional ? L('محجوز على جهازك لحد ما السيرفر يأكد', 'Held on your device until the server confirms') : '')
     } else if (r.reason === 'full') {
@@ -66,9 +74,7 @@ export function OfferSheet({ open, onClose }: { open: boolean; onClose: () => vo
     }
   }
 
-  return (
-    <Sheet open={open} onClose={onClose} title={L('عرض الإطلاق', 'Launch offer')}>
-      {phase === 'done' ? (
+  const content = phase === 'done' ? (
         <div className="offer-done">
           <div className="offer-done-badge">
             <SuccessCheck />
@@ -146,7 +152,22 @@ export function OfferSheet({ open, onClose }: { open: boolean; onClose: () => vo
             </>
           )}
         </div>
-      )}
+      )
+
+  if (!open) return null
+  if (full) {
+    return (
+      <div className="offer-full" role="dialog" aria-modal="true" aria-label={L('عرض الإطلاق', 'Launch offer')}>
+        <div className="offer-full-inner">
+          {content}
+          <button className="offer-skip" onClick={onSkip}>{L('مش دلوقتي', 'Not now')}</button>
+        </div>
+      </div>
+    )
+  }
+  return (
+    <Sheet open={open} onClose={onClose} title={L('عرض الإطلاق', 'Launch offer')}>
+      {content}
     </Sheet>
   )
 }

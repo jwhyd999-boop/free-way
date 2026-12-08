@@ -1,6 +1,6 @@
 import { FwIcon } from '../icons'
 import { useState } from 'react'
-import { useAuth } from '../auth'
+import { useAuth, firstName } from '../auth'
 import { useApp } from '../store'
 import { useNav } from '../nav'
 
@@ -25,7 +25,9 @@ export function Account() {
   const [pwErr, setPwErr] = useState('')
 
   if (!user) return null
-  const initial = (user.profile.name || user.email)[0]?.toUpperCase() ?? 'M'
+  const displayName = user.profile.name || user.email.split('@')[0]
+  const nick = firstName(user.profile.name === user.email.split('@')[0] ? '' : user.profile.name)
+  const initial = (displayName || user.email)[0]?.toUpperCase() ?? 'M'
 
   const saveEdits = async () => {
     await saveProfile({ name: name.trim() || user.profile.name, age: age ? Number(age) : null, job: job.trim(), hobbies })
@@ -57,7 +59,7 @@ export function Account() {
         <div className="profile-head">
           <div className="avatar">{initial}</div>
           <div style={{ flex: 1 }}>
-            <b style={{ fontSize: 17 }}>{user.profile.name || user.email.split('@')[0]}</b>
+            <b style={{ fontSize: 17 }}>{nick ? L(`أهلاً ${nick}`, `Welcome, ${nick}`) : displayName}</b>
             <p className="muted" style={{ fontSize: 13 }}>{user.email}</p>
           </div>
           <button className="btn sm" onClick={() => setEditing(v => !v)}>{editing ? L('إلغاء', 'Cancel') : L('تعديل', 'Edit')}</button>

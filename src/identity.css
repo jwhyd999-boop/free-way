@@ -533,7 +533,7 @@ html[data-theme='midnight'] .fw-shelf {
 .authv2-switch button:active { transform: scale(.97); }
 
 .authv2-fields { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; animation: authIn .55s var(--fw-ease) .12s both; }
-.authv2-field { display: block; border-radius: 18px; padding: 10px 14px; background: color-mix(in srgb, #fff 82%, transparent); border: 1px solid rgba(255, 255, 255, .8); }
+.authv2-field { display: block; border-radius: 18px; padding: 10px 14px; background: color-mix(in srgb, var(--surface) 82%, transparent); border: 1px solid color-mix(in srgb, var(--line) 80%, transparent); }
 .authv2-field span { display: block; font-size: 10.5px; font-weight: 800; letter-spacing: .2px; color: var(--muted); }
 .authv2-field input { width: 100%; border: 0; background: transparent; font-size: 16px; font-weight: 700; color: var(--text); padding: 2px 0 0; }
 .authv2-field input::placeholder { color: color-mix(in srgb, var(--muted) 70%, transparent); font-weight: 600; }
@@ -632,7 +632,7 @@ html[data-theme='midnight'] .fw-shelf {
 .offer-perk {
   display: inline-flex; align-items: center; gap: 6px;
   font-size: 11.5px; font-weight: 800; color: var(--text);
-  background: #fff; border-radius: 999px; padding: 6px 11px 6px 8px;
+  background: var(--surface); border-radius: 999px; padding: 6px 11px 6px 8px;
   box-shadow: 0 8px 18px -16px rgba(92,54,34,.8), inset 0 0 0 1px var(--fw-hair);
 }
 .offer-perk i {
@@ -930,3 +930,54 @@ html[data-theme='midnight'] .fw-shelf {
 /* the empty state icon carries the accent, in both themes */
 .empty-ic { color: var(--accent); }
 .empty-ic svg { width: 26px; height: 26px; }
+
+/* the launch offer as a full screen after sign-in: one thing to read, one thing to press */
+.offer-full {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: var(--bg);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  animation: offerScreenIn .32s var(--fw-ease) both;
+}
+@keyframes offerScreenIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.offer-full-inner {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  padding: calc(env(safe-area-inset-top, 0px) + 26px) 20px calc(env(safe-area-inset-bottom, 0px) + 76px);
+  max-width: 520px;
+  margin: 0 auto;
+  position: relative;
+}
+.offer-full-eyebrow {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.offer-full .offer-hero { padding: 26px 22px 24px; }
+.offer-full .offer-body { flex: 0 0 auto; }
+.offer-full .offer-hero h3 { font-size: 30px; }
+.offer-full .offer-hero p { font-size: 13.5px; }
+.offer-full .offer-cta { margin-top: 4px; padding: 17px 20px; font-size: 16.5px; }
+.offer-skip {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  background: none;
+  border: 0;
+  padding: 12px 14px;
+  font-family: inherit;
+  font-size: 12.5px;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}

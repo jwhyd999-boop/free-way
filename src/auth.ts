@@ -8,6 +8,8 @@ export interface Profile {
   job: string
   hobbies: string[]
   onboarded: boolean
+  /** the name Google sent, kept so a typed name can override it */
+  googleName?: string
 }
 
 export interface User {
@@ -31,6 +33,9 @@ export const authDb = new AuthDB()
 
 const SESSION_KEY = 'freeway.auth.session'
 const MAIL_KEY = 'freeway.mail.config'
+
+/** First word of a full name, for greetings: "Mina Moneer" -> "Mina". */
+export const firstName = (full?: string) => (full || '').trim().split(/\s+/)[0] || ''
 
 export const emptyProfile: Profile = { name: '', age: null, job: '', hobbies: [], onboarded: false }
 
@@ -71,7 +76,7 @@ function loadGis(): Promise<void> {
 }
 
 /** Opens Google's own account chooser and returns the signed-in address. */
-export async function googleAccount(): Promise<{ ok: boolean; email?: string; error?: string }> {
+export async function googleAccount(): Promise<{ ok: boolean; email?: string; name?: string; error?: string }> {
   // inside the app WebView Google blocks its own sign-in page, so the native
   // account picker (Credential Manager) answers instead
   if ((window as any).FreeWayNative?.signInWithGoogle) return nativeGoogleAccount()
@@ -89,9 +94,9 @@ export async function googleAccount(): Promise<{ ok: boolean; email?: string; er
             const r = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
               headers: { Authorization: `Bearer ${resp.access_token}` }
             })
-            const me = (await r.json()) as { email?: string }
+            const me = (await r.json()) as { email?: string; given_name?: string; name?: string }
             if (!me.email) return resolve({ ok: false, error: 'no-email' })
-            resolve({ ok: true, email: me.email })
+            resolve({ ok: true, email: me.email, name: firstName(me.given_name || me.name || '') })
           } catch { resolve({ ok: false, error: 'network' }) }
         }
       })
@@ -100,12 +105,12 @@ export async function googleAccount(): Promise<{ ok: boolean; email?: string; er
   })
 }
 
-function nativeGoogleAccount(): Promise<{ ok: boolean; email?: string; error?: string }> {
+function nativeGoogleAccount(): Promise<{ ok: boolean; email?: string; name?: string; error?: string }> {
   const w = window as any
   return new Promise(resolve => {
     let done = false
     let timer: number | undefined
-    const finish = (r: { ok: boolean; email?: string; error?: string }) => {
+    const finish = (r: { ok: boolean; email?: string; name?: string; error?: string }) => {
       if (done) return
       done = true
       if (r.ok) clearGoogleError()
@@ -116,12 +121,16 @@ function nativeGoogleAccount(): Promise<{ ok: boolean; email?: string; error?: s
       resolve(r)
     }
     w.__fwGoogle = (payload: string) => {
-      const email = String(payload || '').split('|')[0].trim()
-      finish(email ? { ok: true, email } : { ok: false, error: 'no-email' })
+      const parts = String(payload || '').split('|')
+      const email = (parts[0] || '').trim()
+      const full = (parts[1] || '').trim()
+      setGoogleError('step: native returned ' + email + ' / ' + full)
+      finish(email ? { ok: true, email, name: firstName(full) } : { ok: false, error: 'no-email' })
     }
     w.__fwGoogleError = (msg: string) => finish({ ok: false, error: String(msg || 'google') })
     timer = window.setTimeout(() => finish({ ok: false, error: 'timeout' }), 120000)
-    try { w.FreeWayNative.signInWithGoogle() } catch { finish({ ok: false, error: 'bridge' }) }
+    setGoogleError('step: bridge call')
+    try { w.FreeWayNative.signInWithGoogle() } catch (e) { finish({ ok: false, error: 'bridge: ' + String(e) }) }
   })
 }
 
@@ -236,15 +245,30 @@ export const useAuth = create<AuthState>((set, get) => ({
     const mail = r.email.trim().toLowerCase()
     if (!isGmail(mail)) return { ok: false, error: 'gmail-only' }
     const existing = await authDb.users.where('email').equals(mail).first()
+    const gName = (r.name || '').trim()
     if (existing) {
-      localStorage.setItem(SESSION_KEY, existing.id)
-      set({ user: existing })
+      // a typed name always wins; Google only fills a blank or the email placeholder
+      const placeholder = !existing.profile.name || existing.profile.name === mail.split('@')[0]
+      const next: User = {
+        ...existing,
+        profile: {
+          ...existing.profile,
+          name: gName && placeholder ? gName : existing.profile.name,
+          googleName: gName || existing.profile.googleName
+        },
+        updatedAt: new Date().toISOString()
+      }
+      if (next.profile.name !== existing.profile.name || next.profile.googleName !== existing.profile.googleName) {
+        await authDb.users.put(next)
+      }
+      localStorage.setItem(SESSION_KEY, next.id)
+      set({ user: next })
       return { ok: true }
     }
     const salt = rid()
     const user: User = {
       id: 'usr-' + rid(), email: mail, salt, hash: await hash(salt + rid()),
-      profile: { ...emptyProfile, name: mail.split('@')[0] },
+      profile: { ...emptyProfile, name: gName || mail.split('@')[0], googleName: gName },
       createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
     }
     await authDb.users.put(user)

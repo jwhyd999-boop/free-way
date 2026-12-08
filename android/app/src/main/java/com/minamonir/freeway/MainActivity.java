@@ -165,12 +165,16 @@ public class MainActivity extends ComponentActivity {
     }
 
     private void jsCall(final String fn, final String arg) {
-        if (web == null) return;
+        if (web == null) {
+            android.util.Log.e("FREE WAY", "jsCall " + fn + " skipped: no WebView");
+            return;
+        }
         web.post(new Runnable() {
             public void run() {
                 try {
                     web.evaluateJavascript("window." + fn + " && window." + fn + "(" + JSONObject.quote(arg) + ")", null);
-                } catch (Exception ignored) {
+                } catch (Exception e) {
+                    android.util.Log.e("FREE WAY", "jsCall " + fn + " failed: " + e);
                 }
             }
         });
@@ -192,6 +196,7 @@ public class MainActivity extends ComponentActivity {
     /* ---------------- JS bridge ---------------- */
     /** Google account picker through Credential Manager: the WebView cannot run Google's own sign-in page. */
     private void googleSignIn() {
+        android.util.Log.i("FREE WAY", "google: credential manager request");
         try {
             CredentialManager cm = CredentialManager.create(this);
             GetGoogleIdOption option = new GetGoogleIdOption.Builder()
@@ -212,22 +217,24 @@ public class MainActivity extends ComponentActivity {
                                         && GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(c.getType())) {
                                     GoogleIdTokenCredential g = GoogleIdTokenCredential.createFrom(c.getData());
                                     String name = g.getDisplayName() == null ? "" : g.getDisplayName();
+                                    android.util.Log.i("FREE WAY", "google: signed in " + g.getId());
                                     jsCall("__fwGoogle", g.getId() + "|" + name);
                                 } else {
-                                    jsCall("__fwGoogleError", "unexpected_credential");
+                                    jsCall("__fwGoogleError", "unexpected_credential: " + c.getType());
                                 }
                             } catch (Exception e) {
-                                jsCall("__fwGoogleError", String.valueOf(e.getMessage()));
+                                jsCall("__fwGoogleError", "callback " + e.getClass().getSimpleName() + ": " + e.getMessage());
                             }
                         }
 
                         @Override
                         public void onError(GetCredentialException e) {
-                            jsCall("__fwGoogleError", String.valueOf(e.getMessage()));
+                            android.util.Log.e("FREE WAY", "google: " + e.getType() + " | " + e.getMessage());
+                            jsCall("__fwGoogleError", e.getType() + " | " + e.getMessage());
                         }
                     });
         } catch (Exception e) {
-            jsCall("__fwGoogleError", String.valueOf(e.getMessage()));
+            jsCall("__fwGoogleError", "request " + e.getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
 

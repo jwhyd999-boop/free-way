@@ -173,12 +173,14 @@ export default function App() {
   useEffect(() => { init() }, [init])
 
   useEffect(() => { load() }, [load])
-  // the launch offer shows itself once, after the first sign-in, and then lives in settings
+  // the launch offer opens full screen after sign-in; two skips and it stops asking
+  const [offerFull, setOfferFull] = useState(false)
+  const offerSkips = settings.offerSkips ?? 0
   useEffect(() => {
-    if (!loaded || !user || settings.offerSeen) return
-    const t = window.setTimeout(() => setOfferOpen(true), 900)
+    if (!loaded || !user || settings.offerClaimed || offerSkips >= 2) return
+    const t = window.setTimeout(() => { setOfferFull(true); setOfferOpen(true) }, 900)
     return () => window.clearTimeout(t)
-  }, [loaded, user, settings.offerSeen, setOfferOpen])
+  }, [loaded, user, settings.offerClaimed, offerSkips, setOfferOpen])
   useEffect(() => { syncWidget(tasks, settings.lang) }, [tasks, settings.lang])
   useEffect(() => {
     const on = () => setOnline(true), off = () => setOnline(false)
@@ -310,7 +312,16 @@ export default function App() {
       <TaskEditor />
       <QuickCapture />
       <Palette />
-      <OfferSheet open={offerOpen} onClose={() => { setOfferOpen(false); saveSettings({ offerSeen: true }) }} />
+      <OfferSheet
+        open={offerOpen}
+        full={offerFull}
+        onClose={() => { setOfferFull(false); setOfferOpen(false); saveSettings({ offerSeen: true }) }}
+        onSkip={() => {
+          setOfferFull(false); setOfferOpen(false)
+          saveSettings({ offerSeen: true, offerSkips: (settings.offerSkips ?? 0) + 1 })
+        }}
+        onClaimed={() => saveSettings({ offerClaimed: true })}
+      />
       <Toasts />
     </div>
   )

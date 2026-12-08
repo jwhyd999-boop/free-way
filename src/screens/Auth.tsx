@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useAuth, isGmail, passwordStrength, looksLikeEmail, GOOGLE_CLIENT_ID } from '../auth'
+import { setGoogleError } from '../googleDebug'
 import { useApp } from '../store'
 
 type Mode = 'in' | 'up'
@@ -81,6 +82,14 @@ export function AuthScreen() {
   }
 
   const google = async () => {
+    const bridge = (window as any).FreeWayNative
+    const inApp = !!(bridge || /;\s*wv\)/.test(navigator.userAgent))
+    setGoogleError('step: button pressed')
+    if (inApp && !bridge?.signInWithGoogle) {
+      setGoogleError('bridge missing: FreeWayNative.signInWithGoogle is undefined')
+      setNote(L('الجسر مش موجود في النسخة دي — استخدم الإيميل دلوقتي وهنصلّحه.', 'The native bridge is missing in this build — use email for now.'))
+      return
+    }
     if (!GOOGLE_CLIENT_ID) {
       setNote(L('الدخول بجوجل بيتفعّل بعد ربط عميل Google — استخدم الإيميل دلوقتي.', 'Google sign-in switches on once the Google client is connected — use email for now.'))
       return
@@ -92,6 +101,7 @@ export function AuthScreen() {
       const known = code && code !== 'access_denied' ? errText(code) : undefined
       const base = known || L('الدخول بجوجل مكملش، جرب تاني', 'Google sign-in did not finish, try again')
       // the raw code stays visible so a device failure can be diagnosed, not guessed
+      setGoogleError('step: failed ' + code)
       setNote(code && !known ? base + ' · ' + code.slice(0, 90) : base)
     }
     else setNote('')

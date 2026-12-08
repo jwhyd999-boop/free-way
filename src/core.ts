@@ -119,6 +119,10 @@ export interface Settings {
   lang: Lang
   theme: Theme
   offerSeen: boolean
+  /** how many times the full-screen offer was skipped; after two it stops asking */
+  offerSkips: number
+  /** true once a spot was claimed, so the offer stops appearing */
+  offerClaimed: boolean
   accent: string
   weekStart: 0 | 6
   workStart: string
@@ -189,6 +193,8 @@ export const defaultSettings: Settings = {
   lang: 'ar',
   theme: 'light',
   offerSeen: false,
+  offerSkips: 0,
+  offerClaimed: false,
   accent: '#F2603C',
   weekStart: 6,
   workStart: '09:00',

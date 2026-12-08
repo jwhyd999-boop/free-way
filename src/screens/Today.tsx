@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { FwIcon } from '../icons'
 import { useApp } from '../store'
+import { useAuth, firstName } from '../auth'
 import { useNav } from '../nav'
 import { useT, Ring, fmtDate, EmptyState } from '../ui'
 import { recommend, sameDay, ymd } from '../core'
@@ -20,13 +21,7 @@ export function Today() {
   const lang = useApp(s => s.settings.lang)
   const { tasks, habits, habitLogs, events, sessions, settings, toggleHabit } = useApp()
   const { openTask, setScreen, setPalette, setNewTask, setOfferOpen } = useNav()
-
-  const firstWeek = useMemo(() => {
-    const k = 'fw.firstLaunch'
-    let v = localStorage.getItem(k)
-    if (!v) { v = new Date().toISOString(); localStorage.setItem(k, v) }
-    return Date.now() - new Date(v).getTime() < 7 * 864e5
-  }, [])
+  const { user } = useAuth()
 
   const now = new Date()
   const dayKey = ymd(now)
@@ -62,11 +57,13 @@ export function Today() {
     return Math.min(100, Math.max(0, Math.round(((now.getTime() - start) / (end - start)) * 100)))
   }, [settings.workStart, settings.workEnd])
 
-  const greeting = now.getHours() < 12
+  const nick = firstName(user?.profile.name === user?.email.split('@')[0] ? '' : user?.profile.name)
+  const base = now.getHours() < 12
     ? (lang === 'ar' ? 'صباح الخير' : 'Good morning')
     : now.getHours() < 18
       ? (lang === 'ar' ? 'مساء الخير' : 'Good afternoon')
       : (lang === 'ar' ? 'مساء الخير' : 'Good evening')
+  const greeting = nick ? (lang === 'ar' ? `${base} يا ${nick}` : `${base}, ${nick}`) : base
   const dateLabel = now.toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long' })
   const todayHabits = habits.filter(h => !h.archived)
   const isDone = (id: string) => habitLogs.some(l => l.habitId === id && l.date === dayKey)
@@ -188,7 +185,7 @@ export function Today() {
       </section>
 
       </>)}
-      {firstWeek && (
+      {!settings.offerClaimed && (
         <section className="fw-card" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <span className="ic" style={{ color: 'var(--accent)' }}><FwIcon name="gift" size={18} /></span>
           <div style={{ flex: 1, minWidth: 0 }}>

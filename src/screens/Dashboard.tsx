@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactElement } from 'react'
 import { useApp } from '../store'
+import { useAuth, firstName } from '../auth'
 import { useNav } from '../nav'
 import { FwIcon } from '../icons'
 import { useT, Ring, TaskRow, fmtDate } from '../ui'
@@ -10,6 +11,7 @@ export function Dashboard() {
   const lang = useApp(s => s.settings.lang)
   const { tasks, projects, habits, habitLogs, sessions, events, settings, saveSettings, toggleHabit, saveEvent } = useApp()
   const { openTask, setScreen } = useNav()
+  const { user } = useAuth()
   const [editWidgets, setEditWidgets] = useState(false)
   const [planOpen, setPlanOpen] = useState(false)
 
@@ -40,7 +42,9 @@ export function Dashboard() {
   const todayFocus = sessions.filter(s => s.mode === 'focus' && sameDay(s.startedAt, dayKey)).reduce((x, s) => x + s.minutes, 0)
   const proposal = useMemo(() => buildDayPlan(tasks, events, settings, now), [tasks, events, settings, now])
 
-  const greeting = now.getHours() < 12 ? (lang === 'ar' ? 'صباح الخير' : 'Good morning') : now.getHours() < 18 ? (lang === 'ar' ? 'مساء الخير' : 'Good afternoon') : (lang === 'ar' ? 'مساء الخير' : 'Good evening')
+  const nick = firstName(user?.profile.name === user?.email.split('@')[0] ? '' : user?.profile.name)
+  const base = now.getHours() < 12 ? (lang === 'ar' ? 'صباح الخير' : 'Good morning') : now.getHours() < 18 ? (lang === 'ar' ? 'مساء الخير' : 'Good afternoon') : (lang === 'ar' ? 'مساء الخير' : 'Good evening')
+  const greeting = nick ? (lang === 'ar' ? `${base} يا ${nick}` : `${base}, ${nick}`) : base
   const dateLabel = now.toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long' })
 
   const widgets = settings.widgets
