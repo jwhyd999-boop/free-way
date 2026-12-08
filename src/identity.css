@@ -434,3 +434,51 @@ html[data-theme='midnight'] .fw-shelf {
 /* settings rows can never poke out of their card */
 .settings-row { min-width: 0; }
 .settings-row .seg, .settings-row .toggle { flex: 0 0 auto; }
+
+/* ---- calendar time grid ---- */
+.tg { display: grid; gap: 0; align-items: start; }
+.tg-day { text-align: center; padding: 4px 0 8px; font-size: 11px; color: var(--muted); font-weight: 800; }
+.tg-day span { display: block; font-size: 15px; color: var(--text); }
+.tg-day.today span { color: var(--accent); }
+.tg-hours { display: flex; flex-direction: column; }
+.tg-hour { font-size: 10px; color: var(--muted); text-align: end; padding-inline-end: 6px; transform: translateY(-6px); }
+.tg-col { position: relative; border-inline-start: 1px solid var(--fw-hair, rgba(27,23,20,.08)); }
+.tg-slot { display: block; width: 100%; border: 0; background: transparent; border-top: 1px solid var(--fw-hair, rgba(27,23,20,.07)); cursor: pointer; }
+.tg-slot:active { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.tg-item {
+  position: absolute; inset-inline: 3px; border-radius: 12px; padding: 5px 7px;
+  font-size: 11px; line-height: 1.25; overflow: hidden; touch-action: none;
+  box-shadow: 0 10px 20px -16px rgba(60,30,15,.7), inset 0 0 0 1px rgba(27,23,20,.05);
+  transition: box-shadow .18s var(--fw-ease), transform .18s var(--fw-ease);
+}
+.tg-item b { display: block; font-size: 11.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tg-item span { font-size: 10px; opacity: .8; }
+.tg-item.task { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--text); }
+.tg-item.event { background: color-mix(in srgb, #7C6CF0 18%, var(--surface)); }
+.tg-item.dragging { transform: scale(1.02); z-index: 5; box-shadow: 0 18px 34px -16px rgba(60,30,15,.55); }
+
+/* ---- glass layer: real backdrop blur, hairline light border, soft shadow ---- */
+.sheet-inner {
+  background: color-mix(in srgb, var(--surface) 74%, transparent);
+  backdrop-filter: blur(26px) saturate(1.6);
+  -webkit-backdrop-filter: blur(26px) saturate(1.6);
+  border: 1px solid rgba(255, 255, 255, .5);
+  box-shadow: 0 -18px 50px -22px rgba(40, 20, 10, .45), inset 0 1px 0 rgba(255, 255, 255, .45);
+}
+.fw-card.glass, .card.glass {
+  background: color-mix(in srgb, var(--surface) 68%, transparent);
+  backdrop-filter: blur(20px) saturate(1.5);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  border: 1px solid rgba(255, 255, 255, .55);
+}
+.fw-shelf {
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(30px) saturate(1.6);
+  -webkit-backdrop-filter: blur(30px) saturate(1.6);
+  border: 1px solid rgba(255, 255, 255, .58);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .sheet-inner, .fw-card.glass, .card.glass, .fw-shelf { background: var(--surface); }
+}
+.tg-scroll { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.tg-scroll::-webkit-scrollbar { display: none; }

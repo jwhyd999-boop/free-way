@@ -3,6 +3,7 @@ import { useApp } from '../store'
 import { useNav } from '../nav'
 import { useT, Sheet, Field } from '../ui'
 import { addDays, findConflicts, sameDay, startOfDay, uid, ymd, type CalEvent } from '../core'
+import { TimeGrid } from './TimeGrid'
 
 const AR_DOW = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س']
 const EN_DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
@@ -10,7 +11,7 @@ const EN_DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 export function CalendarScreen() {
   const t = useT()
   const lang = useApp(s => s.settings.lang)
-  const { tasks, events, saveEvent, removeEvent, settings } = useApp()
+  const { tasks, events, saveEvent, removeEvent, settings, saveTask } = useApp()
   const { openTask } = useNav()
   const [cursor, setCursor] = useState(() => startOfDay(new Date()))
   const [selected, setSelected] = useState(() => ymd(new Date()))
@@ -39,6 +40,29 @@ export function CalendarScreen() {
     const evs = events.filter(e => sameDay(e.startAt, key)).map(e => ({ id: e.id, title: e.title, at: e.startAt, end: e.endAt, kind: 'event' as const }))
     const ts = tasks.filter(x => x.dueAt && sameDay(x.dueAt, key) && x.status !== 'archived').map(x => ({ id: x.id, title: x.title, at: x.dueAt!, end: x.dueAt!, kind: 'task' as const }))
     return [...evs, ...ts].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime())
+  }
+
+
+  const localInput = (d: Date) => `${ymd(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+
+  const moveTask = (id: string, startMs: number) => {
+    const task = tasks.find(x => x.id === id)
+    if (task) saveTask({ ...task, dueAt: new Date(startMs).toISOString() })
+  }
+
+  const moveEvent = (id: string, startMs: number) => {
+    const ev = events.find(x => x.id === id)
+    if (!ev) return
+    const dur = new Date(ev.endAt).getTime() - new Date(ev.startAt).getTime()
+    saveEvent({ ...ev, startAt: new Date(startMs).toISOString(), endAt: new Date(startMs + dur).toISOString() })
+  }
+
+  const openAt = (key: string, hour: number) => {
+    const d = new Date(key + 'T00:00:00')
+    d.setHours(hour, 0, 0, 0)
+    setStart(localInput(d))
+    setEnd(localInput(new Date(d.getTime() + 3600000)))
+    setOpen(true)
   }
 
   const addEvent = async () => {
@@ -99,32 +123,24 @@ export function CalendarScreen() {
           </div>
         </div>
       ) : (
-        <div className="card">
-          {weekDays.map(d => {
-            const key = ymd(d)
-            const items = view === 'day' ? dayItems(ymd(cursor)) : dayItems(key)
-            if (view === 'day' && key !== ymd(cursor)) return null
-            return (
-              <div key={key} style={{ padding: '8px 0', borderTop: '1px solid var(--line)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                  <b style={{ fontSize: 13 }}>{d.toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { weekday: 'long', day: 'numeric' })}</b>
-                  {key === ymd(new Date()) && <span className="pill accent">{t('today')}</span>}
-                </div>
-                {items.length === 0 && <div className="muted" style={{ fontSize: 12 }}>—</div>}
-                {items.map(it => (
-                  <div key={it.kind + it.id} className="agenda-item" style={{ padding: '6px 0', borderTop: 0 }}>
-                    <span className="tm">{fmt(it.at)}</span>
-                    <span style={{ flex: 1 }}>{it.title}</span>
-                    {it.kind === 'task' && <button className="pill" onClick={() => openTask(it.id)}>{t('edit')}</button>}
-                    {it.kind === 'event' && <button className="pill" onClick={() => removeEvent(it.id)}>✕</button>}
-                  </div>
-                ))}
-              </div>
-            )
-          })}
+        <div className="card" style={{ padding: '12px 8px 14px' }}>
+          <div className="tg-scroll">
+          <TimeGrid
+            days={view === 'week' ? weekDays : [cursor]}
+            events={events}
+            tasks={tasks}
+            lang={lang}
+            onOpenTask={openTask}
+            onCreate={openAt}
+            onMoveTask={moveTask}
+            onMoveEvent={moveEvent}
+            minCol={view === 'week' ? 62 : 0}
+          />
+          </div>
         </div>
       )}
 
+      {view === 'month' && (
       <div className="card">
         <div className="h-row"><h3>{new Date(selected).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long' })}</h3></div>
         {dayItems(selected).length === 0 && <div className="empty">{t('empty')}</div>}
@@ -137,6 +153,8 @@ export function CalendarScreen() {
           </div>
         ))}
       </div>
+
+      )}
 
       <Sheet open={open} onClose={() => setOpen(false)} title={t('calendar')}>
         <Field label={t('title')}><input value={title} onChange={e => setTitle(e.target.value)} autoFocus /></Field>
