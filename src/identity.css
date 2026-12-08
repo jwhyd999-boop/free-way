@@ -571,3 +571,43 @@ html[data-theme='midnight'] .fw-shelf {
   .authv2-head, .authv2-card, .authv2-fields, .authv2-cta, .authv2-foot { animation: none; }
   .authv2-glow { animation: none; }
 }
+
+/* ---- claim animation ---- */
+.scheck { display: inline-grid; place-items: center; }
+.scheck svg { width: 100%; height: 100%; }
+.scheck .ring {
+  fill: color-mix(in srgb, var(--accent) 12%, transparent);
+  stroke: var(--accent); stroke-width: 2.5;
+  stroke-dasharray: 145; stroke-dashoffset: 145;
+  animation: drawRing .5s var(--fw-ease) forwards;
+}
+.scheck .tick {
+  fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 42; stroke-dashoffset: 42;
+  animation: drawTick .38s var(--fw-ease) .28s forwards;
+}
+@keyframes drawRing { to { stroke-dashoffset: 0; } }
+@keyframes drawTick { to { stroke-dashoffset: 0; } }
+.offer-done { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; animation: authIn .4s var(--fw-ease) both; }
+.offer-done h3 { font-size: 19px; font-weight: 900; }
+.offer-big { display: flex; align-items: baseline; gap: 6px; }
+.offer-big b { font-size: 46px; font-weight: 900; letter-spacing: -2px; color: var(--accent); }
+.offer-big span { font-size: 13px; font-weight: 800; color: var(--muted); }
+.offer-note { font-size: 12.5px; line-height: 1.6; color: var(--text); }
+.offer-note.muted { color: var(--muted); }
+.offer-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.offer-head p { font-size: 12.5px; line-height: 1.6; color: var(--muted); }
+.offer-pill {
+  flex: 0 0 auto; font-size: 13px; font-weight: 900; color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-radius: 999px; padding: 7px 12px;
+}
+
+/* sheets read as glass but never let the page behind compete with the content */
+.sheet-inner {
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  max-height: 88dvh;
+  overflow-y: auto;
+  border-radius: 28px 28px 0 0;
+}
+.sheet-inner { background: var(--surface); }

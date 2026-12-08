@@ -103,6 +103,8 @@ export const t: Dict = {
   w_context: { ar: 'السياق', en: 'Context' },
   resetWeights: { ar: 'إرجاع', en: 'Reset' },
   reminderLead: { ar: 'التنبيه قبل الميعاد', en: 'Remind me before' },
+  offer: { ar: 'عرض الإطلاق', en: 'Launch offer' },
+  offerSub: { ar: 'أول ١٠ مشتركين سنة مجانية', en: 'First 10 members get a free year' },
   focusTimer: { ar: 'مؤقت التركيز', en: 'Focus timer' },
   breakTime: { ar: 'وقت راحة', en: 'Break' },
   sessionDone: { ar: 'خلصت جلسة', en: 'Session complete' },

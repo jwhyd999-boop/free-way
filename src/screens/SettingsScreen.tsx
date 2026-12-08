@@ -3,6 +3,7 @@ import { useApp } from '../store'
 import { useT, Toggle, Modal } from '../ui'
 import { defaultSettings, type Lang } from '../core'
 import { useNav } from '../nav'
+import { OfferSheet } from './OfferSheet'
 
 const ACCENTS = ['#F2603C', '#7C6CF0', '#2E9E7B', '#2C6FA8', '#D9A03C', '#D2547B']
 
@@ -11,6 +12,7 @@ export function SettingsScreen() {
   const { settings, saveSettings, importData, resetAll, notify, tasks, pages, projects, habits, habitLogs, goals, sessions, events, views } = useApp()
   const setScreen = useNav(s => s.setScreen)
   const fileRef = useRef<HTMLInputElement>(null)
+  const [offer, setOffer] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
 
   const exportJson = () => {
@@ -36,6 +38,7 @@ export function SettingsScreen() {
 
   return (
     <div>
+      <OfferSheet open={offer} onClose={() => setOffer(false)} />
       <div className="hello" style={{ marginBottom: 12 }}>
         <h1>{t('settings')}</h1>
         <p>{t('designedBy')}</p>
@@ -59,6 +62,11 @@ export function SettingsScreen() {
         <button className="settings-row" onClick={() => setScreen('notifications')}>
           <span className="ic">🔔</span>
           <span className="lb"><b>{t('notifications')}</b><span>{settings.notifications ? t('on') : t('off')}</span></span>
+          <span className="muted">›</span>
+        </button>
+        <button className="settings-row" onClick={() => setOffer(true)}>
+          <span className="ic">🎁</span>
+          <span className="lb"><b>{t('offer')}</b><span>{t('offerSub')}</span></span>
           <span className="muted">›</span>
         </button>
         <button className="settings-row" onClick={() => setScreen('account')}>
