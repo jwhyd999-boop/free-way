@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { FwIcon } from '../icons'
 import { useApp } from '../store'
 import { useNav } from '../nav'
 import { useT, Ring, fmtDate, EmptyState } from '../ui'
@@ -18,7 +19,14 @@ export function Today() {
   const t = useT()
   const lang = useApp(s => s.settings.lang)
   const { tasks, habits, habitLogs, events, sessions, settings, toggleHabit } = useApp()
-  const { openTask, setScreen, setPalette, setNewTask } = useNav()
+  const { openTask, setScreen, setPalette, setNewTask, setOfferOpen } = useNav()
+
+  const firstWeek = useMemo(() => {
+    const k = 'fw.firstLaunch'
+    let v = localStorage.getItem(k)
+    if (!v) { v = new Date().toISOString(); localStorage.setItem(k, v) }
+    return Date.now() - new Date(v).getTime() < 7 * 864e5
+  }, [])
 
   const now = new Date()
   const dayKey = ymd(now)
@@ -180,6 +188,19 @@ export function Today() {
       </section>
 
       </>)}
+      {firstWeek && (
+        <section className="fw-card" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span className="ic" style={{ color: 'var(--accent)' }}><FwIcon name="gift" size={18} /></span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <b style={{ fontSize: 14 }}>{lang === 'ar' ? 'عرض الإطلاق' : 'Launch offer'}</b>
+            <div className="sub">{lang === 'ar' ? 'أول ١٠ مشتركين سنة مجاناً' : 'First 10 members get a free year'}</div>
+          </div>
+          <button className="fw-btn ghost" style={{ padding: '8px 12px', fontSize: 'var(--fw-meta)' }} onClick={() => setOfferOpen(true)}>
+            {lang === 'ar' ? 'شوف العرض' : 'See offer'}
+          </button>
+        </section>
+      )}
+
       <section className="fw-card">
         <h3>{t('habitsToday')}</h3>
         <div className="fw-strip" style={{ marginTop: 'var(--fw-3)' }}>

@@ -118,6 +118,7 @@ export interface Settings {
   id: 'app'
   lang: Lang
   theme: Theme
+  offerSeen: boolean
   accent: string
   weekStart: 0 | 6
   workStart: string
@@ -187,6 +188,7 @@ export const defaultSettings: Settings = {
   id: 'app',
   lang: 'ar',
   theme: 'light',
+  offerSeen: false,
   accent: '#F2603C',
   weekStart: 6,
   workStart: '09:00',

@@ -139,6 +139,9 @@ export function OfferSheet({ open, onClose }: { open: boolean; onClose: () => vo
               >
                 {phase === 'busy' ? L('لحظة…', 'One moment…') : L('تحصيل العرض', 'Claim the offer')}
               </button>
+              <p className="offer-note muted" style={{ fontSize: 11.5 }}>
+                {L('الحجز محلي على جهازك لحد ما يتأكد من السيرفر.', 'The claim is kept on your device until the server confirms it.')}
+              </p>
               {note && <p className="offer-note offer-shake">{note}</p>}
             </>
           )}

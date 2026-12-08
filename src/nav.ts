@@ -1,11 +1,13 @@
 import { create } from 'zustand'
 
-export type ScreenName = 'home' | 'tasks' | 'boards' | 'notes' | 'more' | 'calendar' | 'habits' | 'focus' | 'analytics' | 'settings' | 'goals' | 'account' | 'themes' | 'notifications'
+export type ScreenName = 'home' | 'tasks' | 'boards' | 'notes' | 'more' | 'calendar' | 'habits' | 'focus' | 'analytics' | 'settings' | 'goals' | 'account' | 'themes' | 'notifications' | 'about'
 
 interface NavState {
   screen: ScreenName
   setScreen: (s: ScreenName) => void
   taskId: string | null
+  offerOpen: boolean
+  setOfferOpen: (v: boolean) => void
   openTask: (id: string | null) => void
   newTask: boolean
   setNewTask: (v: boolean) => void
@@ -32,6 +34,8 @@ export const useNav = create<NavState>(set => ({
   openTask: id => set({ taskId: id }),
   newTask: false,
   setNewTask: v => set({ newTask: v }),
+  offerOpen: false,
+  setOfferOpen: v => set({ offerOpen: v }),
   capture: false,
   setCapture: v => set({ capture: v }),
   palette: false,

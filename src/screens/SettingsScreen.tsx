@@ -4,7 +4,6 @@ import { FwIcon } from '../icons'
 import { useT, Toggle, Modal } from '../ui'
 import { defaultSettings, type Lang } from '../core'
 import { useNav } from '../nav'
-import { OfferSheet } from './OfferSheet'
 import { Diagnostics } from './Diagnostics'
 
 const ACCENTS = ['#F2603C', '#7C6CF0', '#2E9E7B', '#2C6FA8', '#D9A03C', '#D2547B']
@@ -13,8 +12,8 @@ export function SettingsScreen() {
   const t = useT()
   const { settings, saveSettings, importData, resetAll, notify, tasks, pages, projects, habits, habitLogs, goals, sessions, events, views } = useApp()
   const setScreen = useNav(s => s.setScreen)
+  const setOfferOpen = useNav(s => s.setOfferOpen)
   const fileRef = useRef<HTMLInputElement>(null)
-  const [offer, setOffer] = useState(false)
   const [diag, setDiag] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
 
@@ -41,7 +40,6 @@ export function SettingsScreen() {
 
   return (
     <div>
-      <OfferSheet open={offer} onClose={() => setOffer(false)} />
       <Diagnostics open={diag} onClose={() => setDiag(false)} />
       <div className="hello" style={{ marginBottom: 12 }}>
         <h1>{t('settings')}</h1>
@@ -76,9 +74,14 @@ export function SettingsScreen() {
           <span className="lb"><b>{t('notifications')}</b><span>{settings.notifications ? t('on') : t('off')}</span></span>
           <span className="muted">›</span>
         </button>
-        <button className="settings-row" onClick={() => setOffer(true)}>
+        <button className="settings-row" onClick={() => setOfferOpen(true)}>
           <span className="ic"><FwIcon name="gift" size={18} /></span>
           <span className="lb"><b>{t('offer')}</b><span>{t('offerSub')}</span></span>
+          <span className="muted">›</span>
+        </button>
+        <button className="settings-row" onClick={() => setScreen('about')}>
+          <span className="ic"><FwIcon name="sparkles" size={18} /></span>
+          <span className="lb"><b>{t('about')}</b><span>{t('aboutSub')}</span></span>
           <span className="muted">›</span>
         </button>
         <button className="settings-row" onClick={() => setScreen('account')}>

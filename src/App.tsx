@@ -22,6 +22,8 @@ import { AuthScreen } from './screens/Auth'
 import { ProfileStep } from './screens/ProfileStep'
 import { Account } from './screens/Account'
 import { Themes } from './screens/Themes'
+import { About as AboutScreen } from './screens/About'
+import { OfferSheet } from './screens/OfferSheet'
 import { Notifications } from './screens/Notifications'
 import { useAuth } from './auth'
 import { syncNativeReminders } from './native'
@@ -164,13 +166,19 @@ function Toasts() {
 
 export default function App() {
   const t = useT()
-  const { loaded, load, settings, tasks, events, habits } = useApp()
-  const { screen, setScreen, setCapture, setPalette, newTask, setNewTask, capture, palette, taskId, openTask } = useNav()
+  const { loaded, load, settings, tasks, events, habits, saveSettings } = useApp()
+  const { screen, setScreen, setCapture, setPalette, newTask, setNewTask, capture, palette, taskId, openTask, offerOpen, setOfferOpen } = useNav()
   const { user, ready, init } = useAuth()
   const [online, setOnline] = useState(navigator.onLine)
   useEffect(() => { init() }, [init])
 
   useEffect(() => { load() }, [load])
+  // the launch offer shows itself once, after the first sign-in, and then lives in settings
+  useEffect(() => {
+    if (!loaded || !user || settings.offerSeen) return
+    const t = window.setTimeout(() => setOfferOpen(true), 900)
+    return () => window.clearTimeout(t)
+  }, [loaded, user, settings.offerSeen, setOfferOpen])
   useEffect(() => { syncWidget(tasks, settings.lang) }, [tasks, settings.lang])
   useEffect(() => {
     const on = () => setOnline(true), off = () => setOnline(false)
@@ -250,7 +258,7 @@ export default function App() {
     home: <Today />, tasks: <Tasks />, boards: <Boards />, notes: <Notes />, more: <More />,
     calendar: <CalendarScreen />, habits: <Habits />, focus: <Focus />, analytics: <Analytics />,
     settings: <SettingsScreen />, goals: <Goals />, account: <Account />, themes: <Themes />,
-    notifications: <Notifications />
+    notifications: <Notifications />, about: <AboutScreen />
   }
 
   return (
@@ -261,7 +269,7 @@ export default function App() {
           <div><b>FREE WAY</b><span>{t('tagline')}</span></div>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          {(['account', 'themes', 'notifications'] as ScreenName[]).includes(screen) && (
+          {(['account', 'themes', 'notifications', 'about'] as ScreenName[]).includes(screen) && (
             <button className="icon-btn" aria-label="back" onClick={() => setScreen('settings')}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 6l6 6-6 6" /></svg>
             </button>
@@ -302,6 +310,7 @@ export default function App() {
       <TaskEditor />
       <QuickCapture />
       <Palette />
+      <OfferSheet open={offerOpen} onClose={() => { setOfferOpen(false); saveSettings({ offerSeen: true }) }} />
       <Toasts />
     </div>
   )

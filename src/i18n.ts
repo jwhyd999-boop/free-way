@@ -86,6 +86,8 @@ export const t: Dict = {
   light: { ar: 'فاتح', en: 'Light' },
   dark: { ar: 'غامق', en: 'Dark' },
   accent: { ar: 'اللون الأساسي', en: 'Accent color' },
+  about: { ar: 'عن التطبيق', en: 'About' },
+  aboutSub: { ar: 'الملكية والترخيص', en: 'Ownership and licence' },
   workHours: { ar: 'ساعات العمل', en: 'Working hours' },
   weekStart: { ar: 'بداية الأسبوع', en: 'Week starts' },
   notifications: { ar: 'التذكيرات', en: 'Notifications' },
