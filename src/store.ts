@@ -4,6 +4,7 @@ import {
   type Task, type Project, type Page, type SavedView, type Habit, type HabitLog,
   type Goal, type FocusSession, type CalEvent, type Settings, type Status, type Block
 } from './core'
+import { pushTask, pushNote, pushEvent, pushHabit, pushHabitLog, pushSettings, pushDelete, startSync, pullAll } from './sync'
 
 export interface Toast { id: string; text: string; undo?: () => void }
 
@@ -79,12 +80,14 @@ export const useApp = create<AppState>((set, get) => ({
     const settings = { ...get().settings, ...patch }
     set({ settings })
     await db.settings.put(settings)
+    pushSettings(settings)
   },
 
   saveTask: async task => {
     const updated = { ...task, updatedAt: nowISO() }
     set(s => ({ tasks: s.tasks.map(t => (t.id === task.id ? updated : t)) }))
     await db.tasks.put(updated)
+    pushTask(updated)
   },
 
   createTask: async patch => {
@@ -95,6 +98,7 @@ export const useApp = create<AppState>((set, get) => ({
     }
     set(s => ({ tasks: [task, ...s.tasks] }))
     await db.tasks.put(task)
+    pushTask(task)
     return task
   },
 
@@ -102,9 +106,11 @@ export const useApp = create<AppState>((set, get) => ({
     const task = get().tasks.find(t => t.id === id)
     set(s => ({ tasks: s.tasks.filter(t => t.id !== id) }))
     await db.tasks.delete(id)
+    pushDelete('tasks', id)
     if (task) get().notify('اتحذفت', async () => {
       set(s => ({ tasks: [task, ...s.tasks] }))
       await db.tasks.put(task)
+      pushTask(task)
     })
   },
 
@@ -118,9 +124,11 @@ export const useApp = create<AppState>((set, get) => ({
     }
     set(s => ({ tasks: s.tasks.map(x => (x.id === id ? updated : x)) }))
     await db.tasks.put(updated)
+    pushTask(updated)
     get().notify(done ? 'خلصت' : 'رجعت للمهام', async () => {
       set(s => ({ tasks: s.tasks.map(x => (x.id === id ? t : x)) }))
       await db.tasks.put(t)
+      pushTask(t)
     })
   },
 
@@ -139,6 +147,7 @@ export const useApp = create<AppState>((set, get) => ({
     const updated = { ...t, dueAt: base.toISOString(), postponeCount: (t.postponeCount || 0) + 1, updatedAt: nowISO() }
     set(s => ({ tasks: s.tasks.map(x => (x.id === id ? updated : x)) }))
     await db.tasks.put(updated)
+    pushTask(updated)
     get().notify('اتأجلت لبكرة')
   },
 
@@ -157,17 +166,20 @@ export const useApp = create<AppState>((set, get) => ({
     const page = { ...p, updatedAt: nowISO() }
     set(s => ({ pages: s.pages.some(x => x.id === page.id) ? s.pages.map(x => (x.id === page.id ? page : x)) : [page, ...s.pages] }))
     await db.pages.put(page)
+    pushNote(page)
   },
 
   removePage: async id => {
     set(s => ({ pages: s.pages.filter(p => p.id !== id) }))
     await db.pages.delete(id)
+    pushDelete('notes', id)
     get().notify('اتحذفت')
   },
 
   saveHabit: async h => {
     set(s => ({ habits: s.habits.some(x => x.id === h.id) ? s.habits.map(x => (x.id === h.id ? h : x)) : [...s.habits, h] }))
     await db.habits.put(h)
+    pushHabit(h)
   },
 
   toggleHabit: async (habitId, date) => {
@@ -180,6 +192,7 @@ export const useApp = create<AppState>((set, get) => ({
       const log: HabitLog = { id: uid(), habitId, date: day }
       set(s => ({ habitLogs: [...s.habitLogs, log] }))
       await db.habitLogs.put(log)
+      pushHabitLog(log)
     }
   },
 
@@ -191,10 +204,12 @@ export const useApp = create<AppState>((set, get) => ({
   saveEvent: async e => {
     set(s => ({ events: s.events.some(x => x.id === e.id) ? s.events.map(x => (x.id === e.id ? e : x)) : [...s.events, e] }))
     await db.events.put(e)
+    pushEvent(e)
   },
   removeEvent: async id => {
     set(s => ({ events: s.events.filter(e => e.id !== id) }))
     await db.events.delete(id)
+    pushDelete('calendar_events', id)
   },
 
   addSession: async s => {
@@ -220,6 +235,7 @@ export const useApp = create<AppState>((set, get) => ({
       await db.habits.bulkPut(habits); await db.habitLogs.bulkPut(habitLogs); await db.goals.bulkPut(goals)
       await db.sessions.bulkPut(sessions); await db.events.bulkPut(events); await db.views.bulkPut(views)
       await db.settings.put(settings)
+      pushSettings(settings)
     })
     set({ tasks, projects, pages, habits, habitLogs, goals, sessions, events, views, settings })
     get().notify('البيانات اترجعت')

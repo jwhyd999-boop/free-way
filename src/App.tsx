@@ -340,7 +340,6 @@ export default function App() {
         open={offerOpen}
         full={offerFull}
         onClose={() => { setOfferFull(false); setOfferOpen(false); saveSettings({ offerSeen: true }) }}
-        onClaimed={() => saveSettings({ offerClaimed: true })}
       />
       <Toasts />
     </div>

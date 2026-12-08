@@ -2,9 +2,7 @@ import { useEffect, useState } from 'react'
 import { useApp } from '../store'
 import { Sheet } from '../ui'
 import { SuccessCheck, haptic, useCountUp } from '../SuccessCheck'
-import { isValidCode, TOTAL_SPOTS, WHATSAPP_URL, claimSpot, spotsLeft } from '../entitlement'
-
-type Phase = 'idle' | 'busy' | 'done' | 'full' | 'error'
+import { TOTAL_SPOTS, WHATSAPP_URL, spots } from '../entitlement'
 
 function Tick() {
   return (
@@ -29,143 +27,118 @@ function SpotMeter({ left, delay = 0, rtl }: { left: number | null; delay?: numb
   )
 }
 
-export function OfferSheet({ open, onClose, full, onClaimed }: {
+/**
+ * The launch offer screen. The spot was taken on the server when the account was
+ * created with an invite code, so this screen reports it: the place is reserved,
+ * and the counter is the server's count. It cannot be skipped.
+ */
+export function OfferSheet({ open, onClose, full }: {
   open: boolean
   onClose: () => void
   /** full screen after sign-in; the bottom sheet version opens from settings and the today card */
   full?: boolean
-  onClaimed?: () => void
 }) {
   const lang = useApp(s => s.settings.lang)
   const L = (ar: string, en: string) => (lang === 'ar' ? ar : en)
   // Latin digits read cleaner than Arabic-Indic at display sizes in this typeface
   const N = (v: number | string) => String(v)
-  const [code, setCode] = useState('')
-  const [phase, setPhase] = useState<Phase>('idle')
   const [left, setLeft] = useState<number | null>(null)
-  const [spot, setSpot] = useState(0)
-  const [note, setNote] = useState('')
-  const counted = useCountUp(spot)
+  const [used, setUsed] = useState(0)
+  const [total, setTotal] = useState(TOTAL_SPOTS)
+  const [live, setLive] = useState(true)
+  const counted = useCountUp(used)
   const shownLeft = useCountUp(left ?? 0, 500)
 
   useEffect(() => {
     if (!open) return
-    setPhase('idle'); setNote(''); setCode('')
-    spotsLeft().then(setLeft).catch(() => setLeft(null))
+    let alive = true
+    spots().then(s => {
+      if (!alive) return
+      setLeft(s.left); setUsed(s.used); setTotal(s.total || TOTAL_SPOTS); setLive(s.live)
+    }).catch(() => { if (alive) setLive(false) })
+    return () => { alive = false }
   }, [open])
 
-  const claim = async () => {
-    haptic(10)
-    setPhase('busy')
-    const r = await claimSpot(code)
-    if (r.ok) {
-      setSpot(r.spot); setLeft(r.left); setPhase('done')
-      onClaimed?.()
-      haptic([14, 40, 18])
-    } else if (r.reason === 'full') {
-      setPhase('full')
-      haptic([20, 60, 20])
-    } else {
-      setPhase('error')
-      haptic([18, 50, 18])
-      setNote(
-        r.reason === 'used' ? L('الكود ده اتستخدم خلاص', 'That code has already been used')
-          : r.reason === 'offline' ? L('مفيش اتصال — جرب تاني', 'No connection, try again')
-            : L('الكود مش موجود', 'That code does not exist')
-      )
-    }
-  }
+  useEffect(() => { if (open) haptic(8) }, [open])
 
-  const content = phase === 'done' ? (
-        <div className="offer-done">
-          <div className="offer-done-badge">
-            <SuccessCheck />
-          </div>
-          <h3>{L('العرض اتحصّل', 'Offer claimed')}</h3>
-          <p className="offer-done-label">{L('أنت المشترك رقم', 'You are member number')}</p>
-          <p className="offer-big">
-            <b>{N(counted)}</b>
-            <span>{L('من', 'of')} {N(TOTAL_SPOTS)}</span>
-          </p>
-          <SpotMeter left={left} delay={220} rtl={lang === 'ar'} />
-          <p className="offer-note">
-            {L(`فاضل ${N(left ?? 0)} من ${N(TOTAL_SPOTS)}`, `${left ?? 0} of ${TOTAL_SPOTS} spots left`)}
-          </p>
-          {note && <p className="offer-note muted">{note}</p>}
-          <button className="btn primary block" onClick={onClose}>{L('تمام', 'Done')}</button>
-        </div>
+  const done = (
+    <div className="offer-body">
+      <div className="offer-done">
+        <SuccessCheck />
+        <h3>{L('العرض اتحصّل', 'Your spot is taken')}</h3>
+        <p className="offer-note muted">{L('أنت المشترك رقم', 'You are member number')}</p>
+        <p className="offer-count-line">
+          <b>{N(counted)}</b> <span>{L('من', 'of')} {N(total)}</span>
+        </p>
+        <SpotMeter left={left} delay={220} rtl={lang === 'ar'} />
+        <p className="offer-note">
+          {left === null
+            ? L('بنجهّز العدد…', 'Checking the count…')
+            : L(`فاضل ${N(left)} من ${N(total)}`, `${left} of ${total} spots left`)}
+        </p>
+        <button className="btn primary block" onClick={onClose}>{L('تمام', 'Done')}</button>
+      </div>
+    </div>
+  )
+
+  const body = (
+    <div className="offer-body">
+      <div className="offer-hero">
+        <span className="offer-hero-eyebrow">{L(`عرض الإطلاق · ${N(total)} أماكن`, `Launch offer · ${total} spots`)}</span>
+        <h3>{L('سنة كاملة مجانًا', 'A full year, free')}</h3>
+        <p>{L('كل الميزات مفتوحة من أول يوم، ومفيش إعلانات.', 'Every feature open from day one, no ads.')}</p>
+      </div>
+
+      <div className="offer-count">
+        <p className="offer-count-line">
+          {left === null
+            ? L('بنجهّز الأماكن…', 'Checking the spots…')
+            : !live
+              ? L('العدد مش متاح دلوقتي — محتاج نت', 'The count is not available right now')
+              : left === 0
+                ? L('الأماكن العشرة خلصت', 'All ten spots are gone')
+                : <>{L('فاضل', 'Only')} <b>{N(shownLeft)}</b> {L('من', 'of')} {N(total)} {L('أماكن', 'spots left')}</>}
+        </p>
+        <SpotMeter left={left} rtl={lang === 'ar'} />
+      </div>
+
+      <div className="offer-perks">
+        <span className="offer-perk"><i><Tick /></i>{L('كل الميزات', 'Everything unlocked')}</span>
+        <span className="offer-perk"><i><Tick /></i>{L('مفيش إعلانات', 'No ads')}</span>
+        <span className="offer-perk"><i><Tick /></i>{L('تفعيل فوري', 'Instant')}</span>
+      </div>
+
+      {live && left === 0 ? (
+        <>
+          <p className="offer-note">{L('الأماكن العشرة خلصت. ابعتلنا على واتساب وندبّرها.', 'The ten spots are gone. Message us on WhatsApp and we will sort it out.')}</p>
+          <a className="btn primary block" href={WHATSAPP_URL} target="_blank" rel="noreferrer">
+            {L('كلّمنا على واتساب', 'Message us on WhatsApp')}
+          </a>
+        </>
       ) : (
-        <div className="offer-body">
-          <div className="offer-hero">
-            <span className="offer-hero-eyebrow">{L(`عرض الإطلاق · ${N(TOTAL_SPOTS)} أماكن`, `Launch offer · ${TOTAL_SPOTS} spots`)}</span>
-            <h3>{L('سنة كاملة مجانًا', 'A full year, free')}</h3>
-            <p>{L('كل الميزات مفتوحة من أول يوم، ومفيش إعلانات.', 'Every feature open from day one, no ads.')}</p>
-          </div>
-
-          <div className="offer-count">
-            <p className="offer-count-line">
-              {left === null
-                ? L('بنجهّز الأماكن…', 'Checking the spots…')
-                : left === 0
-                  ? L('الأماكن العشرة خلصت', 'All ten spots are gone')
-                  : <>{L('فاضل', 'Only')} <b>{N(shownLeft)}</b> {L('من', 'of')} {N(TOTAL_SPOTS)} {L('أماكن', 'spots left')}</>}
-            </p>
-            <SpotMeter left={left} rtl={lang === 'ar'} />
-          </div>
-
-          <div className="offer-perks">
-            <span className="offer-perk"><i><Tick /></i>{L('كل الميزات', 'Everything unlocked')}</span>
-            <span className="offer-perk"><i><Tick /></i>{L('مفيش إعلانات', 'No ads')}</span>
-            <span className="offer-perk"><i><Tick /></i>{L('تفعيل فوري', 'Instant')}</span>
-          </div>
-
-          {phase === 'full' ? (
-            <>
-              <p className="offer-note">{L('الأماكن العشرة خلصت. ابعتلنا على واتساب وندبّرها.', 'The ten spots are gone. Message us on WhatsApp and we will sort it out.')}</p>
-              <a className="btn primary block" href={WHATSAPP_URL} target="_blank" rel="noreferrer">
-                {L('كلّمنا على واتساب', 'Message us on WhatsApp')}
-              </a>
-            </>
-          ) : (
-            <>
-              <label className="authv2-field offer-field">
-                <span>{L('كود الدعوة', 'Invite code')}</span>
-                <input
-                  value={code}
-                  onChange={e => setCode(e.target.value.toUpperCase())}
-                  placeholder="FW-XXXX"
-                  autoCapitalize="characters"
-                  autoComplete="off"
-                  spellCheck={false}
-                  dir="ltr"
-                />
-              </label>
-              <button
-                className="btn primary block offer-cta"
-                disabled={phase === 'busy' || !isValidCode(code)}
-                onClick={claim}
-              >
-                {phase === 'busy' ? L('لحظة…', 'One moment…') : L('تحصيل العرض', 'Claim the offer')}
-              </button>
-              {note && <p className="offer-note offer-shake">{note}</p>}
-            </>
-          )}
-        </div>
-      )
+        <>
+          {!live && <p className="offer-note muted">{L('مفيش اتصال — العدد هيظهر أول ما النت يرجع', 'No connection — the count shows once you are back online')}</p>}
+          <button className="btn primary block offer-cta" onClick={() => { haptic(10); onClose() }}>
+            {L('تمام', 'Got it')}
+          </button>
+        </>
+      )}
+    </div>
+  )
 
   if (!open) return null
   if (full) {
     return (
-      <div className="offer-full" role="dialog" aria-modal="true" aria-label={L('عرض الإطلاق', 'Launch offer')}>
+      <div className="offer-full" role="dialog" aria-modal="true">
         <div className="offer-full-inner">
-          {content}
+          {done}
         </div>
       </div>
     )
   }
   return (
     <Sheet open={open} onClose={onClose} title={L('عرض الإطلاق', 'Launch offer')}>
-      {content}
+      {body}
     </Sheet>
   )
 }

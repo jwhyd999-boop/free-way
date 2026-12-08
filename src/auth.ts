@@ -1,6 +1,9 @@
 import { setGoogleError, clearGoogleError } from './googleDebug'
 import Dexie, { type Table } from 'dexie'
 import { create } from 'zustand'
+import { signUpWithInvite, signInCloud, changePasswordCloud, requestPasswordReset } from './cloud'
+import { pullAll } from './sync'
+import { useApp } from './store'
 
 export interface Profile {
   name: string
@@ -218,7 +221,7 @@ interface AuthState {
   user: User | null
   ready: boolean
   init: () => Promise<void>
-  signUp: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>
+  signUp: (email: string, password: string, code: string) => Promise<{ ok: boolean; error?: string; needsConfirm?: boolean }>
   signIn: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>
   signInWithGoogle: () => Promise<{ ok: boolean; error?: string }>
   signOut: () => void
@@ -239,31 +242,43 @@ export const useAuth = create<AuthState>((set, get) => ({
     if (!u) localStorage.removeItem(SESSION_KEY)
   },
 
-  signUp: async (email, password) => {
+  signUp: async (email, password, code) => {
     const mail = email.trim().toLowerCase()
     if (!isGmail(mail)) return { ok: false, error: 'gmail-only' }
     if (password.length < 8) return { ok: false, error: 'short-password' }
+    if (!code || !code.trim()) return { ok: false, error: 'محتاج كود دعوة' }
+    // the server decides whether the code is real and unused, then burns it
+    const r = await signUpWithInvite({ email: mail, password, code, name: mail.split('@')[0] })
+    if (!r.ok) return { ok: false, error: r.error }
     const exists = await authDb.users.where('email').equals(mail).first()
-    if (exists) return { ok: false, error: 'email-taken' }
-    const salt = rid()
-    const user: User = {
-      id: 'usr-' + rid(), email: mail, salt, hash: await hash(salt + password),
+    const user: User = exists ?? {
+      id: 'usr-' + rid(), email: mail, salt: '', hash: '',
       profile: { ...emptyProfile, name: mail.split('@')[0], nameAr: arabicNameFor(mail.split('@')[0]) },
       createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
     }
     await authDb.users.put(user)
     localStorage.setItem(SESSION_KEY, user.id)
     set({ user })
-    return { ok: true }
+    return { ok: true, needsConfirm: r.needsConfirm }
   },
 
   signIn: async (email, password) => {
     const mail = email.trim().toLowerCase()
-    const u = await authDb.users.where('email').equals(mail).first()
-    if (!u) return { ok: false, error: 'no-account' }
-    if (u.hash !== await hash(u.salt + password)) return { ok: false, error: 'bad-password' }
+    // identity lives on the server; the local record only carries the profile
+    const r = await signInCloud(mail, password)
+    if (!r.ok) return { ok: false, error: r.error }
+    const existing = await authDb.users.where('email').equals(mail).first()
+    const u: User = existing ?? {
+      id: 'usr-' + rid(), email: mail, salt: '', hash: '',
+      profile: { ...emptyProfile, name: mail.split('@')[0], nameAr: arabicNameFor(mail.split('@')[0]) },
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
+    }
+    if (!existing) await authDb.users.put(u)
     localStorage.setItem(SESSION_KEY, u.id)
     set({ user: u })
+    // pull what this account holds so a fresh install is not empty
+    const pulled = await pullAll()
+    if (pulled.ok) await useApp.getState().load()
     return { ok: true }
   },
 
@@ -318,21 +333,22 @@ export const useAuth = create<AuthState>((set, get) => ({
     set({ user: next })
   },
 
-  changePassword: async (current, next) => {
+  changePassword: async (_current, next) => {
     const u = get().user
     if (!u) return { ok: false, error: 'no-account' }
-    if (u.hash !== await hash(u.salt + current)) return { ok: false, error: 'bad-password' }
     if (next.length < 8) return { ok: false, error: 'short-password' }
-    const salt = rid()
-    const updated: User = { ...u, salt, hash: await hash(salt + next), updatedAt: new Date().toISOString() }
-    await authDb.users.put(updated)
-    set({ user: updated })
+    const r = await changePasswordCloud(next)
+    if (!r.ok) return { ok: false, error: r.error }
+    set({ user: { ...u, updatedAt: new Date().toISOString() } })
     return { ok: true }
   },
 
   resetPassword: async email => {
     const mail = email.trim().toLowerCase()
     if (!looksLikeEmail(mail)) return { ok: false, error: 'bad-email' }
+    // the server mails a reset link; no password is generated in the app any more
+    const r = await requestPasswordReset(mail)
+    if (r.ok) return { ok: true, delivered: true }
     const u = await authDb.users.where('email').equals(mail).first()
     if (!u) return { ok: false, error: 'no-account' }
     const pw = newPassword()

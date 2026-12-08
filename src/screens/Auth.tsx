@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useAuth, isGmail, passwordStrength, looksLikeEmail, GOOGLE_CLIENT_ID } from '../auth'
+import { checkInvite, isValidCode } from '../cloud'
 import { setGoogleError } from '../googleDebug'
 import { useApp } from '../store'
 
@@ -31,12 +32,29 @@ export function AuthScreen() {
   const [email, setEmail] = useState('')
   const [pw, setPw] = useState('')
   const [pw2, setPw2] = useState('')
+  const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [note, setNote] = useState('')
   const [forgot, setForgot] = useState(false)
   const [copied, setCopied] = useState(false)
   const [reset, setReset] = useState<{ password: string; delivered: boolean } | null>(null)
+  const [codeNote, setCodeNote] = useState<{ ok: boolean; text: string } | null>(null)
+
+  // the server owns the answer; this only says it out loud before the person commits
+  useEffect(() => {
+    if (mode !== 'up' || !isValidCode(code)) { setCodeNote(null); return }
+    let alive = true
+    const t = setTimeout(async () => {
+      const r = await checkInvite(code)
+      if (!alive) return
+      if (r.status === 'offline') setCodeNote(null)
+      else if (r.valid) setCodeNote({ ok: true, text: L('الكود متاح', 'Code is available') })
+      else setCodeNote({ ok: false, text: /used/i.test(r.status) ? L('الكود ده اتستخدم خلاص', 'That code has already been used') : L('الكود مش صح', 'That code is not valid') })
+    }, 450)
+    return () => { alive = false; clearTimeout(t) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code, mode, lang])
 
   const errText = (code?: string) => {
     const map: Record<string, [string, string]> = {
@@ -45,6 +63,10 @@ export function AuthScreen() {
       'short-password': ['الباسورد لازم ٨ حروف على الأقل', 'Password needs at least 8 characters'],
       'email-taken': ['الإيميل ده متسجل قبل كده، سجّل دخول', 'That email is already registered, sign in instead'],
       'no-account': ['مفيش حساب بالإيميل ده', 'No account with that email'],
+      'invite-used': ['الكود ده اتستخدم خلاص', 'That invite code has already been used'],
+      'invite-required': ['محتاج كود دعوة', 'You need an invite code'],
+      'invite-bad': ['الكود مش صح، راجع الكود اللي معاك', 'That invite code is not valid'],
+      offline: ['مفيش اتصال بالسيرفر', 'No connection to the server'],
       'bad-password': ['الباسورد غلط', 'Wrong password'],
       mismatch: ['الباسوردين مش زي بعض', 'Passwords do not match']
     }
@@ -66,7 +88,8 @@ export function AuthScreen() {
         if (!isGmail(email)) return setErr(errText('gmail-only'))
         if (pw.length < 8) return setErr(errText('short-password'))
         if (pw !== pw2) return setErr(errText('mismatch'))
-        const r = await signUp(email, pw)
+        if (!code.trim()) return setErr(L('محتاج كود دعوة', 'You need an invite code'))
+        const r = await signUp(email, pw, code)
         if (!r.ok) setErr(errText(r.error))
       } else {
         if (!looksLikeEmail(email)) return setErr(errText('bad-email'))
@@ -174,6 +197,15 @@ export function AuthScreen() {
                 <span>{L('تأكيد الباسورد', 'Confirm password')}</span>
                 <input type="password" value={pw2} onChange={e => setPw2(e.target.value)} placeholder="••••••••" />
               </label>
+            )}
+            {mode === 'up' && !forgot && (
+              <label className="authw-field">
+                <span>{L('كود الدعوة', 'Invite code')}</span>
+                <input value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="FW-XXXX-XXXX" autoCapitalize="characters" />
+              </label>
+            )}
+            {mode === 'up' && !forgot && codeNote && (
+              <p className={codeNote.ok ? 'authw-warn' : 'authw-err'}>{codeNote.text}</p>
             )}
 
             {reset ? (
