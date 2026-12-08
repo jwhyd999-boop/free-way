@@ -1,0 +1,50 @@
+FREE WAY — third-party notices
+==============================
+
+FREE WAY is built on open-source work. This file names every project whose code
+is included in this repository, with its version, link and licence. Files that
+carry ported code name their upstream file in a header comment.
+
+Included now
+------------
+
+1. Super Productivity
+   - Project: https://github.com/johannesjo/super-productivity
+   - Version used: commit 365f72f44009c92fac05b9ab12a62f465e551a49 (2026-12-08)
+   - Licence: MIT (full text in THIRD_PARTY_LICENSES/super-productivity-MIT.txt)
+   - Included in: src/engine/sp/*.ts (overdue, deadline, schedule, progress,
+     reminder rules) and src/engine/index.ts
+   - Files ported: is-task-overdue.ts, is-deadline-approaching.ts,
+     is-deadline-overdue.ts, get-scheduled-task-interval.ts,
+     get-time-conflict-task-ids.ts, is-task-outside-work-hours.ts,
+     planner/util/calculate-available-hours.ts, planner/util/build-day-window.ts,
+     get-sub-task-progress.ts, sum-sub-task-time-left.ts,
+     calc-total-time-spent.ts, remind-option-to-milliseconds.ts
+
+Runtime dependencies
+--------------------
+
+2. React and React DOM — MIT — https://react.dev
+3. Vite — MIT — https://vite.dev
+4. TypeScript — Apache-2.0 — https://www.typescriptlang.org
+5. Dexie — Apache-2.0 — https://dexie.org
+6. Zustand — MIT — https://github.com/pmndrs/zustand
+7. Cairo typeface — SIL Open Font License 1.1 — https://fonts.google.com/specimen/Cairo
+
+Evaluated, not included
+-----------------------
+
+These projects were read to decide the architecture. No code from them is in
+this repository yet.
+
+8. AFFiNE — https://github.com/toeverything/AFFiNE — repository licence
+   NOASSERTION (mixed); its editor package BlockSuite
+   (https://github.com/toeverything/blocksuite) is MPL-2.0.
+9. AppFlowy — https://github.com/AppFlowy-IO/AppFlowy — AGPL-3.0
+10. Vikunja — https://github.com/go-vikunja/vikunja — AGPL-3.0
+11. dayGLANCE — https://github.com/krelltunez/dayGLANCE — MIT
+
+If code from item 8, 9 or 10 is added later, this file and the repository
+licence are updated in the same commit: AGPL-3.0 code (AppFlowy, Vikunja) makes
+the combined work AGPL-3.0, and MPL-2.0 files (BlockSuite) keep their own
+licence with their source available here.

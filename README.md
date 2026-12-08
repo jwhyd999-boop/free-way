@@ -5,6 +5,20 @@ analytics in one app. Offline-first, Arabic RTL and English, installable on Andr
 
 Designed by Mina Monir.
 
+## Built on open source
+
+FREE WAY stands on open-source projects, and their licences are respected in full:
+
+- **Super Productivity** (MIT) — the overdue, deadline, schedule-conflict, capacity
+  and reminder rules in `src/engine/sp/` are ports of its task utilities.
+- **AFFiNE / BlockSuite** (MPL-2.0), **AppFlowy** (AGPL-3.0) and **Vikunja** (AGPL-3.0) —
+  evaluated for the notes editor, recurrence and calendar work; see `NOTICE`.
+- **dayGLANCE** (MIT) — day composition and habit ideas.
+- Runtime libraries: React, Vite, TypeScript, Dexie, Zustand, the Cairo typeface.
+
+`NOTICE` lists every project with its version, link and licence, and
+`THIRD_PARTY_LICENSES/` ships the licence texts verbatim.
+
 ## Stack
 
 - TypeScript + React + Vite
