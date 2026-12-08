@@ -57,12 +57,10 @@ html[data-theme='dark'] {
   display: grid;
   place-items: center;
   border-radius: 12px;
-  color: var(--accent);
-  background:
-    radial-gradient(120% 120% at 20% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
-    var(--surface);
-  border: 1px solid var(--fw-hair);
-  box-shadow: var(--fw-inner), var(--fw-glow-soft);
+  color: #fff;
+  background: linear-gradient(160deg, #FF8A5B 0%, var(--accent) 100%);
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, #fff);
+  box-shadow: 0 12px 24px -14px color-mix(in srgb, var(--accent) 80%, transparent), var(--fw-inner);
 }
 .fw-mark svg { width: 22px; height: 22px; }
 .fw-mark.lg { width: 56px; height: 56px; border-radius: 18px; }
