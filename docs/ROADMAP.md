@@ -48,3 +48,27 @@ The product is the integrated engine plus its own visual identity.
 - [ ] APK rebuild with the integrated engine.
 - [ ] Live web URL.
 - [ ] Repo published with clean commit history.
+
+
+## Next up (queued 2026-12-08)
+
+1. Launch offer + claim animation. There is no offer screen yet, so the
+   animation lands with it. Shape:
+   - `src/entitlement.ts`: 10 spots, invite code check, claim record in Dexie,
+     `ENTITLEMENT_ENDPOINT` hook for the server call (empty means local fallback,
+     and the UI must say the spot is provisional until the server confirms).
+   - Offer screen: spots left, invite code field, one long rounded claim button.
+   - On claim: full-screen success state, SVG check drawn with stroke-dashoffset,
+     the spot number counting up, the card settling into "أنت المشترك رقم X",
+     `navigator.vibrate(12)` plus the native bridge vibrate on Android.
+   - 11th person: the same screen turns into a WhatsApp button to +201282848 with
+     the message «مساء الخير كنت حابب اشترك ف الابليكيشن..».
+2. Voice capture: «بكرة ٣ العصر اجتماع» to a task. Arabic (Egypt) recognition via
+   the Web Speech API inside the Android WebView, parsed by the short-syntax
+   parser ported from Super Productivity.
+3. Focus timer in the background with a live notification (Android foreground
+   service in `~/freeway-android`).
+4. Home-screen widget with today's tasks.
+5. Calendar: natural-language add, recurrence projection, Google Calendar sync
+   (needs a Google Cloud OAuth client).
+6. Photo to tasks (last, with a confirmation screen before saving).
