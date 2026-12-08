@@ -48,7 +48,10 @@ export interface Attachment {
   name: string
   mime: string
   size: number
-  blob: Blob
+  /** the file itself, kept while it is on this device and not yet in the bucket */
+  blob?: Blob
+  /** storage_path in the fw-attachments bucket, empty until the upload lands */
+  path?: string
   createdAt: string
 }
 
@@ -62,6 +65,7 @@ export interface Template {
   tags: string[]
   subtasks: string[]
   createdAt: string
+  updatedAt?: string
 }
 
 export interface Project {

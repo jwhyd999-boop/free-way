@@ -7,6 +7,7 @@
 import { cloud } from './cloud'
 import {
   db, type Task, type Page, type Habit, type HabitLog, type CalEvent, type Settings, type Status,
+  type Attachment, type Template,
 } from './core'
 
 type Row = Record<string, unknown>
@@ -17,6 +18,9 @@ const EVENTS = 'calendar_events'
 const HABITS = 'habits'
 const LOGS = 'habit_logs'
 const SETTINGS = 'settings'
+const ATTACHMENTS = 'attachments'
+const TEMPLATES = 'templates'
+export const BUCKET = 'fw-attachments'
 
 /** tasks.priority is a smallint: 1 low, 2 medium, 3 high, 4 critical */
 const PRIO_TO_SERVER: Record<string, number> = { low: 1, medium: 2, high: 3, critical: 4 }
@@ -65,7 +69,8 @@ export function taskRow(t: Task): Row {
     priority: PRIO_TO_SERVER[t.priority] ?? 2,
     due_at: t.dueAt ?? null,
     completed_at: t.completedAt ?? null,
-    position: t.order ?? 0,
+    // the server column is a 32-bit int; the local order is a millisecond stamp
+    position: Math.floor((t.order ?? 0) / 1000),
     tags: t.tags ?? [],
     created_at: t.createdAt,
     updated_at: t.updatedAt,
@@ -96,7 +101,7 @@ export function taskFromRow(r: Row): Task {
     createdAt: String(r.created_at ?? new Date().toISOString()),
     updatedAt: String(r.updated_at ?? new Date().toISOString()),
     completedAt: (r.completed_at as string) ?? undefined,
-    order: Number(r.position ?? 0),
+    order: Number(r.position ?? 0) * 1000,
     postponeCount: Number(x.postponeCount ?? 0),
   }
 }
@@ -205,6 +210,62 @@ export function settingsRow(s: Settings): Row {
   }
 }
 
+export function attachmentRow(a: Attachment): Row {
+  return {
+    id: a.id,
+    task_id: a.ownerType === 'task' ? a.ownerId : null,
+    note_id: a.ownerType === 'page' ? a.ownerId : null,
+    filename: a.name,
+    mime_type: a.mime,
+    byte_size: a.size,
+    storage_path: a.path ?? '',
+    created_at: a.createdAt,
+  }
+}
+
+export function attachmentFromRow(r: Row): Attachment {
+  return {
+    id: String(r.id),
+    ownerType: r.note_id ? 'page' : 'task',
+    ownerId: String(r.note_id ?? r.task_id ?? ''),
+    name: String(r.filename ?? ''),
+    mime: String(r.mime_type ?? 'application/octet-stream'),
+    size: Number(r.byte_size ?? 0),
+    path: String(r.storage_path ?? '') || undefined,
+    createdAt: String(r.created_at ?? new Date().toISOString()),
+  }
+}
+
+export function templateRow(tp: Template): Row {
+  return {
+    id: tp.id,
+    title: tp.name,
+    priority: PRIO_TO_SERVER[tp.priority] ?? 2,
+    estimate_min: tp.estimateMin ?? null,
+    tags: tp.tags ?? [],
+    // the server keeps one title per template, so the task body travels in steps
+    steps: { title: tp.title, description: tp.description, subtasks: tp.subtasks ?? [] },
+    created_at: tp.createdAt,
+    updated_at: tp.updatedAt ?? tp.createdAt,
+  }
+}
+
+export function templateFromRow(r: Row): Template {
+  const steps = (r.steps ?? {}) as { title?: string; description?: string; subtasks?: string[] }
+  return {
+    id: String(r.id),
+    name: String(r.title ?? ''),
+    title: steps.title ?? String(r.title ?? ''),
+    description: steps.description ?? '',
+    priority: PRIO_FROM_SERVER[Number(r.priority)] ?? 'medium',
+    estimateMin: r.estimate_min == null ? undefined : Number(r.estimate_min),
+    tags: (r.tags as string[]) ?? [],
+    subtasks: steps.subtasks ?? [],
+    createdAt: String(r.created_at ?? new Date().toISOString()),
+    updatedAt: String(r.updated_at ?? new Date().toISOString()),
+  }
+}
+
 /* ---------------- queue ---------------- */
 
 interface Job { table: string; row: Row; onConflict: string }
@@ -226,10 +287,20 @@ async function flush() {
   flushing = true
   try {
     let q = readQueue()
+    const rotated = new Set<string>()
     while (q.length) {
       const job = q[0]
       const { error } = await cloud.from(job.table).upsert(job.row, { onConflict: job.onConflict })
       if (error) {
+        // a child row can arrive before its parent (a file attached to a task that is not
+        // saved yet): send it to the back and let the parent go first
+        const key = job.table + ':' + String(job.row.id ?? '')
+        if (/foreign key/i.test(error.message) && !rotated.has(key)) {
+          rotated.add(key)
+          q = [...q.slice(1), job]
+          writeQueue(q)
+          continue
+        }
         // a row the server refuses will never succeed: drop it so the queue cannot jam
         if (/violates|invalid|not-null|column/i.test(error.message)) { q = q.slice(1); writeQueue(q); continue }
         break
@@ -258,13 +329,58 @@ export const pushEvent = (e: CalEvent) => enqueue(EVENTS, eventRow(e))
 export const pushHabit = (h: Habit) => enqueue(HABITS, habitRow(h))
 export const pushHabitLog = (l: HabitLog) => enqueue(LOGS, habitLogRow(l), 'habit_id,done_on')
 export const pushSettings = (s: Settings) => enqueue(SETTINGS, settingsRow(s), 'user_id')
+export const pushTemplate = (tp: Template) => enqueue(TEMPLATES, templateRow(tp))
 
 /** soft delete: the row stays for the other device to see the tombstone */
 export function pushDelete(table: string, id: string) {
   enqueue(table, { id, deleted_at: new Date().toISOString() }, 'id')
 }
 
+/* ---------------- files ---------------- */
+
+const currentUserId = async (): Promise<string | null> => {
+  const s = (await cloud.auth.getSession()).data.session
+  return s?.user?.id ?? null
+}
+
+/** Bytes go to the bucket first, then the row. A failed upload keeps the file on the device. */
+export async function uploadAttachment(a: Attachment): Promise<string | null> {
+  if (a.path) return a.path
+  if (!a.blob) return null
+  const userId = await currentUserId()
+  if (!userId) return null
+  const safe = a.name.replace(/[^\w.\-]+/g, '_')
+  const path = `${userId}/${crypto.randomUUID()}-${safe}`
+  const up = await cloud.storage.from(BUCKET).upload(path, a.blob, { contentType: a.mime, upsert: false })
+  if (up.error) return null
+  await db.attachments.update(a.id, { path })
+  enqueue(ATTACHMENTS, attachmentRow({ ...a, path }))
+  return path
+}
+
+/** The file goes before the row: a cascade drops rows and would leave the bytes orphaned. */
+export async function removeAttachment(a: Attachment): Promise<void> {
+  if (a.path) await cloud.storage.from(BUCKET).remove([a.path]).catch(() => {})
+  await db.attachments.delete(a.id)
+  if (a.path) pushDelete(ATTACHMENTS, a.id)
+}
+
+/** Deleting a task or a note takes its files with it. */
+export async function purgeAttachmentsFor(ownerId: string): Promise<void> {
+  const rows = await db.attachments.where('ownerId').equals(ownerId).toArray()
+  for (const a of rows) await removeAttachment(a)
+}
+
+export async function signedUrl(path: string): Promise<string | null> {
+  const r = await cloud.storage.from(BUCKET).createSignedUrl(path, 3600)
+  return r.error ? null : (r.data?.signedUrl ?? null)
+}
+
+let started = false
+
 export function startSync() {
+  if (started) return
+  started = true
   window.addEventListener('online', () => { void flush() })
   void flush()
 }
@@ -278,24 +394,29 @@ export async function pullAll(): Promise<PullResult> {
   const session = (await cloud.auth.getSession()).data.session
   if (!session) return { ok: false, error: 'no-session' }
   try {
-    const [tasks, notes, events, habits, logs, settings] = await Promise.all([
+    const [tasks, notes, events, habits, logs, settings, files, tpls] = await Promise.all([
       cloud.from(TASKS).select('*').is('deleted_at', null),
       cloud.from(NOTES).select('*').is('deleted_at', null),
       cloud.from(EVENTS).select('*').is('deleted_at', null),
       cloud.from(HABITS).select('*'),
       cloud.from(LOGS).select('*'),
       cloud.from(SETTINGS).select('*').maybeSingle(),
+      cloud.from(ATTACHMENTS).select('*').is('deleted_at', null),
+      cloud.from(TEMPLATES).select('*'),
     ])
-    const first = [tasks, notes, events, habits, logs].find(r => r.error)
+    const first = [tasks, notes, events, habits, logs, files, tpls].find(r => r.error)
     if (first?.error) return { ok: false, error: first.error.message }
 
-    await db.transaction('rw', [db.tasks, db.pages, db.events, db.habits, db.habitLogs, db.settings], async () => {
+    await db.transaction('rw', [db.tasks, db.pages, db.events, db.habits, db.habitLogs, db.settings, db.attachments, db.templates], async () => {
       if (tasks.data?.length) await db.tasks.bulkPut(tasks.data.map(taskFromRow))
       if (notes.data?.length) await db.pages.bulkPut(notes.data.map(noteFromRow))
       if (events.data?.length) await db.events.bulkPut(events.data.map(eventFromRow))
       if (habits.data?.length) await db.habits.bulkPut(habits.data.map(habitFromRow))
       if (logs.data?.length) await db.habitLogs.bulkPut(logs.data.map(habitLogFromRow))
       if (settings.data?.extra) await db.settings.put({ ...(settings.data.extra as unknown as Settings), id: 'app' })
+      // rows come down without bytes; the file itself is fetched with a signed link when opened
+      if (files.data?.length) await db.attachments.bulkPut(files.data.map(attachmentFromRow))
+      if (tpls.data?.length) await db.templates.bulkPut(tpls.data.map(templateFromRow))
     })
 
     return {
@@ -306,6 +427,8 @@ export async function pullAll(): Promise<PullResult> {
         events: events.data?.length ?? 0,
         habits: habits.data?.length ?? 0,
         logs: logs.data?.length ?? 0,
+        attachments: files.data?.length ?? 0,
+        templates: tpls.data?.length ?? 0,
       },
     }
   } catch (e) {

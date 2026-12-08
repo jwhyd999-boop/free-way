@@ -4,7 +4,7 @@ import {
   type Task, type Project, type Page, type SavedView, type Habit, type HabitLog,
   type Goal, type FocusSession, type CalEvent, type Settings, type Status, type Block
 } from './core'
-import { pushTask, pushNote, pushEvent, pushHabit, pushHabitLog, pushSettings, pushDelete, startSync, pullAll } from './sync'
+import { pushTask, pushNote, pushEvent, pushHabit, pushHabitLog, pushSettings, pushDelete, startSync, pullAll, purgeAttachmentsFor } from './sync'
 
 export interface Toast { id: string; text: string; undo?: () => void }
 
@@ -65,6 +65,8 @@ export const useApp = create<AppState>((set, get) => ({
       loaded: true, tasks, projects, pages, views, habits, habitLogs, goals, sessions, events,
       settings: settings ?? emptySettings
     })
+    // anything queued while the app was closed goes out now
+    startSync()
   },
 
   notify: (text, undo) => {
@@ -105,6 +107,8 @@ export const useApp = create<AppState>((set, get) => ({
     set(s => ({ tasks: s.tasks.filter(t => t.id !== id) }))
     await db.tasks.delete(id)
     pushDelete('tasks', id)
+    // files go with the task, but only once the undo window has passed
+    setTimeout(() => { if (!get().tasks.some(t => t.id === id)) void purgeAttachmentsFor(id) }, 7000)
     if (task) get().notify('اتحذفت', async () => {
       set(s => ({ tasks: [task, ...s.tasks] }))
       await db.tasks.put(task)
@@ -170,6 +174,7 @@ export const useApp = create<AppState>((set, get) => ({
   removePage: async id => {
     set(s => ({ pages: s.pages.filter(p => p.id !== id) }))
     await db.pages.delete(id)
+    setTimeout(() => { if (!get().pages.some(p => p.id === id)) void purgeAttachmentsFor(id) }, 7000)
     pushDelete('notes', id)
     get().notify('اتحذفت')
   },

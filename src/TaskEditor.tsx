@@ -3,6 +3,7 @@ import { useApp } from './store'
 import { FwIcon } from './icons'
 import { useNav } from './nav'
 import { Sheet, Field, useT, PRIO_COLOR, Confirm } from './ui'
+import { uploadAttachment, removeAttachment, signedUrl, pushTemplate, pushTask } from './sync'
 import { db, uid, nowISO, PRIORITIES, type Attachment, type Template, type Task, type Priority, type Status, type Recurrence } from './core'
 
 const ESTS = [5, 15, 30, 45, 60, 90, 120]
@@ -69,18 +70,29 @@ export function TaskEditor() {
   const addFiles = async (list: FileList | null) => {
     if (!list || !draft) return
     for (const f of Array.from(list)) {
-      await db.attachments.put({
+      if (f.size > 25 * 1024 * 1024) { window.alert(t('fileTooBig')); continue }
+      const a: Attachment = {
         id: uid(), ownerType: 'task', ownerId: draft.id, name: f.name,
         mime: f.type || 'application/octet-stream', size: f.size, blob: f, createdAt: nowISO()
-      })
+      }
+      await db.attachments.put(a)
+      // the task row has to exist before the file row can point at it
+      pushTask(draft)
+      // the file stays on the device if the upload cannot finish; it is retried on the next open
+      void uploadAttachment(a).then(p => { if (p) setFiles(fs => fs.map(x => x.id === a.id ? { ...x, path: p } : x)) })
     }
     setFiles(await db.attachments.where('ownerId').equals(draft.id).toArray())
   }
-  const dropFile = async (id: string) => {
-    await db.attachments.delete(id)
-    setFiles(f => f.filter(x => x.id !== id))
+  const dropFile = async (a: Attachment) => {
+    await removeAttachment(a)
+    setFiles(f => f.filter(x => x.id !== a.id))
   }
-  const openFile = (a: Attachment) => {
+  const openFile = async (a: Attachment) => {
+    if (a.path) {
+      const url = await signedUrl(a.path)
+      if (url) { window.open(url, '_blank'); return }
+    }
+    if (!a.blob) return
     const url = URL.createObjectURL(a.blob)
     window.open(url, '_blank')
     setTimeout(() => URL.revokeObjectURL(url), 20000)
@@ -93,10 +105,13 @@ export function TaskEditor() {
     if (!draft) return
     const name = window.prompt(t('templateName'), draft.title)
     if (!name) return
-    await db.templates.put({
+    const tpl = {
       id: uid(), name, title: draft.title, description: draft.description, priority: draft.priority,
-      estimateMin: draft.estimateMin, tags: [...draft.tags], subtasks: draft.subtasks.map(x => x.title), createdAt: nowISO()
-    })
+      estimateMin: draft.estimateMin, tags: [...draft.tags], subtasks: draft.subtasks.map(x => x.title),
+      createdAt: nowISO(), updatedAt: nowISO()
+    }
+    await db.templates.put(tpl)
+    pushTemplate(tpl)
     setTpls(await db.templates.toArray())
   }
 
@@ -199,8 +214,11 @@ export function TaskEditor() {
             <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '6px 0' }}>
               <FwIcon name="page" size={16} />
               <button onClick={() => openFile(a)} style={{ flex: 1, textAlign: 'start', background: 'transparent', border: 0, fontSize: 13.5, fontWeight: 700 }}>{a.name}</button>
-              <span className="muted" style={{ fontSize: 11.5 }}>{Math.max(1, Math.round(a.size / 1024))} KB</span>
-              <button className="muted" onClick={() => dropFile(a.id)} aria-label="remove"><FwIcon name="x" size={14} /></button>
+              <span className="muted" style={{ fontSize: 11.5 }}>
+                {a.path ? <span title={t('synced')}>☁ </span> : null}
+                <span dir="ltr">{Math.max(1, Math.round(a.size / 1024))} KB</span>
+              </span>
+              <button className="muted" onClick={() => dropFile(a)} aria-label="remove"><FwIcon name="x" size={14} /></button>
             </div>
           ))}
           <input ref={fileRef} type="file" multiple style={{ display: 'none' }}

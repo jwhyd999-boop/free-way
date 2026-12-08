@@ -18,6 +18,8 @@ export const t: Dict = {
   quickAdd: { ar: 'إضافة سريعة', en: 'Quick add' },
   newTask: { ar: 'مهمة جديدة', en: 'New task' },
   newNote: { ar: 'ملاحظة جديدة', en: 'New note' },
+  fileTooBig: { ar: 'أقصى حجم للملف ٢٥ ميجا', en: 'Files are limited to 25 MB' },
+  synced: { ar: 'متزامن مع السيرفر', en: 'Synced to the server' },
   attachments: { ar: 'المرفقات', en: 'Attachments' },
   addFile: { ar: 'ضيف ملف', en: 'Add a file' },
   noFiles: { ar: 'مفيش مرفقات', en: 'No files yet' },
