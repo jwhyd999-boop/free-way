@@ -263,6 +263,28 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void startFocus(double endsAtMs, String label) {
+            try {
+                Intent i = new Intent(MainActivity.this, FocusService.class);
+                i.setAction(FocusService.ACTION_START);
+                i.putExtra("endsAt", (long) endsAtMs);
+                i.putExtra("label", label);
+                if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
+            } catch (Exception ignored) {
+            }
+        }
+
+        @JavascriptInterface
+        public void stopFocus() {
+            try {
+                Intent i = new Intent(MainActivity.this, FocusService.class);
+                i.setAction(FocusService.ACTION_STOP);
+                startService(i);
+            } catch (Exception ignored) {
+            }
+        }
+
+        @JavascriptInterface
         public void speakOnce() {
             runOnUiThread(new Runnable() {
                 public void run() {

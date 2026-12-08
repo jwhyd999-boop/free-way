@@ -1,0 +1,54 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.minamonir.freeway'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.minamonir.freeway"
+        minSdk 23
+        targetSdk 34
+        versionCode 2
+        versionName "1.1"
+    }
+
+    signingConfigs {
+        release {
+            storeFile file(System.getProperty("user.home") + "/yawmi/keystore.jks")
+            storePassword "yawmi2026"
+            keyAlias "yawmi"
+            keyPassword "yawmi2026"
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        main {
+            assets.srcDirs = ["src/main/assets"]
+        }
+    }
+}
+
+dependencies {
+    implementation "androidx.credentials:credentials:1.3.0"
+    implementation "androidx.credentials:credentials-play-services-auth:1.3.0"
+    implementation "com.google.android.libraries.identity.googleid:googleid:1.1.1"
+    implementation "androidx.activity:activity:1.9.2"
+}
+
+tasks.register('copyWeb', Copy) {
+    from "${rootDir}/../myflow-scaffold/dist"
+    into "src/main/assets/www"
+}
+preBuild.dependsOn copyWeb
