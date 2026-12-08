@@ -8,8 +8,8 @@ android {
         applicationId "com.minamonir.freeway"
         minSdk 23
         targetSdk 34
-        versionCode 2
-        versionName "1.1"
+        versionCode 3
+        versionName "1.2"
     }
 
     signingConfigs {
@@ -53,3 +53,30 @@ tasks.register('copyWeb', Copy) {
     doFirst { delete "src/main/assets/www" }
 }
 preBuild.dependsOn copyWeb
+
+// fails the build when the apk would ship web assets that differ from the built dist
+tasks.register('verifyWeb') {
+    doLast {
+        def dist = file("${rootDir}/../myflow-scaffold/dist")
+        def www = file("src/main/assets/www")
+        if (!dist.exists()) throw new GradleException("dist is missing: run the web build first")
+        def sha = { File f ->
+            def d = java.security.MessageDigest.getInstance('SHA-256').digest(f.bytes)
+            return String.format('%064x', new BigInteger(1, d))
+        }
+        def bad = []
+        def count = 0
+        dist.eachFileRecurse { f ->
+            if (f.isFile()) {
+                count++
+                def rel = dist.toPath().relativize(f.toPath()).toString()
+                def copy = new File(www, rel)
+                if (!copy.exists() || sha(f) != sha(copy)) bad << rel
+            }
+        }
+        if (!bad.isEmpty()) throw new GradleException("web assets out of sync with dist: " + bad.take(8))
+        println "verifyWeb: ${count} files match dist"
+    }
+}
+verifyWeb.mustRunAfter copyWeb
+preBuild.dependsOn verifyWeb
