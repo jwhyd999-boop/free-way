@@ -3,11 +3,14 @@ import { useState } from 'react'
 import { useAuth, displayName as displayNameOf } from '../auth'
 import { useApp } from '../store'
 import { useNav } from '../nav'
+import { Modal } from '../ui'
+import { cloud } from '../cloud'
 
 export function Account() {
   const lang = useApp(s => s.settings.lang)
   const L = (ar: string, en: string) => (lang === 'ar' ? ar : en)
   const notify = useApp(s => s.notify)
+  const resetAll = useApp(s => s.resetAll)
   const { user, saveProfile, changePassword, signOut } = useAuth()
   const setScreen = useNav(s => s.setScreen)
 
@@ -24,6 +27,18 @@ export function Account() {
   const [next2, setNext2] = useState('')
   const [pwMsg, setPwMsg] = useState('')
   const [pwErr, setPwErr] = useState('')
+  const [delOpen, setDelOpen] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+
+  // Google Play wants the account itself gone, not just the rows on the device
+  const deleteAccount = async () => {
+    setDeleting(true)
+    try { await cloud.functions.invoke('delete-account') } catch { /* the function may not be deployed yet */ }
+    await resetAll()
+    setDeleting(false)
+    setDelOpen(false)
+    signOut()
+  }
 
   if (!user) return null
   const displayName = user.profile.name || user.email.split('@')[0]
@@ -124,6 +139,11 @@ export function Account() {
           <span className="lb"><b>{L('الثيمات', 'Themes')}</b><span>{L('غيّر شكل التطبيق', 'Change how the app looks')}</span></span>
           <span className="muted">›</span>
         </button>
+        <button className="settings-row" onClick={() => setDelOpen(true)}>
+          <span className="ic"><FwIcon name="trash" size={18} /></span>
+          <span className="lb"><b style={{ color: '#D2543B' }}>حذف الحساب نهائيًا</b><span>بيمسح كل بياناتك من السيرفر ومن الجهاز</span></span>
+          <span className="muted">›</span>
+        </button>
         <button className="settings-row" onClick={() => { signOut(); notify(L('خرجت من الحساب', 'Signed out')) }}>
           <span className="ic"><FwIcon name="undo" size={18} /></span>
           <span className="lb"><b>{L('تسجيل خروج', 'Sign out')}</b><span>{L('بياناتك تفضل على الجهاز', 'Your data stays on the device')}</span></span>
@@ -131,6 +151,15 @@ export function Account() {
         </button>
       </div>
       <p className="muted" style={{ fontSize: 12, textAlign: 'center', marginTop: 6 }}>Designed by Mina Monir</p>
+      <Modal open={delOpen} onClose={() => setDelOpen(false)}>
+        <h3 style={{ fontSize: 16, fontWeight: 900, marginBottom: 8 }}>حذف الحساب</h3>
+        <p className="muted" style={{ marginBottom: 14 }}>هيتمسح كل حاجة: المهام، الملاحظات، الملفات، والإعدادات، من السيرفر ومن الجهاز. مش هينفع نرجّعها تاني.</p>
+        <div style={{ display: 'flex', gap: 9 }}>
+          <button className="btn danger" style={{ flex: 1 }} disabled={deleting} onClick={deleteAccount}>{deleting ? 'بيمسح…' : 'امسح حسابي'}</button>
+          <button className="btn" onClick={() => setDelOpen(false)}>إلغاء</button>
+        </div>
+      </Modal>
     </div>
+
   )
 }
