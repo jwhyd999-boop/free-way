@@ -1,0 +1,312 @@
+package com.minamonir.freeway;
+
+import android.app.Activity;
+import android.app.AlarmManager;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.view.View;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+import org.json.JSONObject;
+
+public class MainActivity extends Activity {
+
+    public static final String CHANNEL = "freeway_reminders";
+    private static final int REQ_SPEECH = 11;
+    public static final String VERSION = "1.1";
+
+    private WebView web;
+    private MiniServer server;
+    private String pendingRoute;
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        int bg = Color.parseColor("#FAF7F4");
+        getWindow().setStatusBarColor(bg);
+        getWindow().setNavigationBarColor(bg);
+
+        try {
+            server = new MiniServer(getAssets());
+            int port = server.start(47821);
+            web = new WebView(this);
+            WebSettings s = web.getSettings();
+            s.setJavaScriptEnabled(true);
+            s.setDomStorageEnabled(true);
+            s.setDatabaseEnabled(true);
+            s.setSupportZoom(false);
+            s.setBuiltInZoomControls(false);
+            s.setDisplayZoomControls(false);
+            s.setTextZoom(100);
+            s.setMediaPlaybackRequiresUserGesture(true);
+            web.setBackgroundColor(bg);
+            web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            web.addJavascriptInterface(new Bridge(), "FreeWayNative");
+            web.setWebViewClient(new WebViewClient() {
+                @Override
+                public void onPageFinished(WebView v, String url) {
+                    deliverRoute();
+                }
+            });
+            web.loadUrl("http://127.0.0.1:" + port + "/index.html");
+            setContentView(web);
+        } catch (Exception e) {
+            Toast.makeText(this, "خطأ في التشغيل: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
+
+        createChannel();
+        askNotifications();
+        handleIntent(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleIntent(intent);
+        deliverRoute();
+    }
+
+    private void handleIntent(Intent intent) {
+        if (intent == null) return;
+        String r = intent.getStringExtra("route");
+        if (r != null && r.length() > 0) pendingRoute = r;
+    }
+
+    private void deliverRoute() {
+        if (pendingRoute == null || web == null) return;
+        final String route = pendingRoute;
+        pendingRoute = null;
+        web.post(new Runnable() {
+            public void run() {
+                try {
+                    web.evaluateJavascript("window.__fwOpen && window.__fwOpen(" + JSONObject.quote(route) + ")", null);
+                } catch (Exception ignored) {
+                }
+            }
+        });
+    }
+
+    private void createChannel() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            NotificationChannel ch = new NotificationChannel(CHANNEL, "تذكيرات FREE WAY", NotificationManager.IMPORTANCE_HIGH);
+            ch.setDescription("تذكير بالمهام والأحداث والعادات");
+            ch.enableVibration(true);
+            ch.setShowBadge(true);
+            nm.createNotificationChannel(ch);
+        }
+    }
+
+    private void askNotifications() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            if (checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7);
+            }
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web == null) {
+            finish();
+            return;
+        }
+        web.evaluateJavascript("(function(){try{return (window.__fwBack&&window.__fwBack())?'1':'0';}catch(e){return '0';}})()",
+                new ValueCallback<String>() {
+                    public void onReceiveValue(String value) {
+                        if (value == null || value.indexOf("1") < 0) finish();
+                    }
+                });
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (server != null) server.stop();
+        super.onDestroy();
+    }
+
+    private boolean hasRecognizer() {
+        try {
+            Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            return getPackageManager().queryIntentActivities(i, 0).size() > 0;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void jsCall(final String fn, final String arg) {
+        if (web == null) return;
+        web.post(new Runnable() {
+            public void run() {
+                try {
+                    web.evaluateJavascript("window." + fn + " && window." + fn + "(" + JSONObject.quote(arg) + ")", null);
+                } catch (Exception ignored) {
+                }
+            }
+        });
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != REQ_SPEECH) return;
+        String text = null;
+        if (res == RESULT_OK && data != null) {
+            java.util.ArrayList<String> r = data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
+            if (r != null && !r.isEmpty()) text = r.get(0);
+        }
+        if (text != null && text.trim().length() > 0) jsCall("__fwSpeech", text.trim());
+        else jsCall("__fwSpeechError", "cancelled");
+    }
+
+    /* ---------------- JS bridge ---------------- */
+    class Bridge {
+
+        @JavascriptInterface
+        public void scheduleReminder(String id, String title, String body, double atMs, String route) {
+            try {
+                long at = (long) atMs;
+                if (at < System.currentTimeMillis() + 15000L) return;
+                AlarmManager am = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+                Intent i = new Intent(MainActivity.this, ReminderReceiver.class);
+                i.putExtra("id", id);
+                i.putExtra("title", title);
+                i.putExtra("body", body);
+                i.putExtra("route", route);
+                int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+                if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+                PendingIntent pi = PendingIntent.getBroadcast(MainActivity.this, id.hashCode(), i, flags);
+                try {
+                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+                } catch (Exception e) {
+                    am.set(AlarmManager.RTC_WAKEUP, at, pi);
+                }
+                AlarmStore.put(MainActivity.this, id, title, body, at, route);
+            } catch (Exception ignored) {
+            }
+        }
+
+        @JavascriptInterface
+        public void cancelAll() {
+            try {
+                AlarmManager am = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+                org.json.JSONArray arr = AlarmStore.list(MainActivity.this);
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject o = arr.optJSONObject(i);
+                    if (o == null) continue;
+                    Intent it = new Intent(MainActivity.this, ReminderReceiver.class);
+                    int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+                    if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+                    PendingIntent pi = PendingIntent.getBroadcast(MainActivity.this, o.optString("id").hashCode(), it, flags);
+                    am.cancel(pi);
+                    pi.cancel();
+                }
+                AlarmStore.clear(MainActivity.this);
+            } catch (Exception ignored) {
+            }
+        }
+
+        @JavascriptInterface
+        public void copyText(final String text) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                        cm.setPrimaryClip(ClipData.newPlainText("freeway", text));
+                    } catch (Exception ignored) {
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void share(final String text) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        Intent i = new Intent(Intent.ACTION_SEND);
+                        i.setType("text/plain");
+                        i.putExtra(Intent.EXTRA_TEXT, text);
+                        startActivity(Intent.createChooser(i, "شارك FREE WAY"));
+                    } catch (Exception ignored) {
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void toast(final String msg) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    Toast.makeText(MainActivity.this, msg, Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void speakOnce() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                        i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                                android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                        i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "ar-EG");
+                        i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ar-EG");
+                        i.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "اتكلم…");
+                        startActivityForResult(i, REQ_SPEECH);
+                    } catch (Exception e) {
+                        jsCall("__fwSpeechError", "no-recognizer");
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public String capabilities() {
+            JSONObject o = new JSONObject();
+            try {
+                o.put("version", VERSION);
+                o.put("google", false);
+                o.put("speech", hasRecognizer());
+                o.put("service", false);
+                o.put("android", Build.VERSION.SDK_INT);
+            } catch (Exception ignored) {
+            }
+            return o.toString();
+        }
+
+        @JavascriptInterface
+        public void vibrate(int ms) {
+            try {
+                Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+                if (v == null) return;
+                if (Build.VERSION.SDK_INT >= 26) {
+                    v.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE));
+                } else {
+                    v.vibrate(ms);
+                }
+            } catch (Exception ignored) {
+            }
+        }
+    }
+}
