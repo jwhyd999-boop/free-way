@@ -62,71 +62,83 @@ export function AuthScreen() {
   const strength = passwordStrength(pw)
 
   return (
-    <div className="auth-wrap">
-      <div className="auth-hero">
-        <div className="auth-logo">FW</div>
-        <h1>FREE WAY</h1>
-        <p>{L('وقتك في إيدك', 'Your time, in your hands')}</p>
-      </div>
+    <div className="authv2">
+      <div className="authv2-glow a" aria-hidden="true" />
+      <div className="authv2-glow b" aria-hidden="true" />
 
-      <div className="auth-card">
+      <header className="authv2-head">
+        <span className="authv2-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32">
+            <path d="M7 25c0-8.5 4.5-13 12-13h3.5" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
+            <path d="M18 6.5 24 12l-6 5.5" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </span>
+        <h1>{L('وقتك في إيدك', 'Your time, in your hands')}</h1>
+        <p>{L('FREE WAY — مكان واحد للمهام والوقت والملاحظات', 'FREE WAY — one place for tasks, time and notes')}</p>
+      </header>
+
+      <section className="authv2-card">
         {reset ? (
-          <>
+          <div className="authv2-reset">
             <h2>{L('باسورد جديد جاهز', 'New password ready')}</h2>
-            <p className="auth-sub">
+            <p className="authv2-sub">
               {reset.delivered
                 ? L(`بعتناه على ${email.trim().toLowerCase()}`, `Sent to ${email.trim().toLowerCase()}`)
                 : L('لسه مفيش مرسل إيميل متوصل، فانسخه من هنا', 'No mail sender connected yet, so copy it from here')}
             </p>
-            <div className="auth-passbox">
+            <div className="authv2-pass">
               <code>{reset.password}</code>
-              <button className="auth-mini" onClick={copy}>{copied ? L('اتنسخ', 'Copied') : L('انسخ', 'Copy')}</button>
+              <button className="authv2-mini" onClick={copy}>{copied ? L('اتنسخ', 'Copied') : L('انسخ', 'Copy')}</button>
             </div>
-            <p className="auth-note">
+            <p className="authv2-note">
               {L('سجّل دخول بالباسورد ده، وبعدين غيّره من الحساب.', 'Sign in with this password, then change it from Account.')}
             </p>
-            <button className="auth-btn" onClick={() => { setReset(null); setMode('in'); setPw('') }}>
+            <button className="authv2-cta" onClick={() => { setReset(null); setMode('in'); setPw('') }}>
               {L('سجّل دخول', 'Sign in')}
             </button>
-          </>
+          </div>
         ) : (
           <>
-            <div className="auth-tabs">
+            <div className="authv2-switch">
               <button className={mode === 'in' ? 'on' : ''} onClick={() => { setMode('in'); setErr('') }}>{L('دخول', 'Sign in')}</button>
               <button className={mode === 'up' ? 'on' : ''} onClick={() => { setMode('up'); setErr('') }}>{L('حساب جديد', 'Sign up')}</button>
             </div>
 
-            <label className="auth-label">{L('الإيميل', 'Email')}</label>
-            <input className="auth-input" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off"
-              placeholder="name@gmail.com" value={email} onChange={e => setEmail(e.target.value)} />
-            {mode === 'up' && email.length > 3 && !isGmail(email) && (
-              <p className="auth-warn">{L('لازم إيميل Gmail ينتهي بـ @gmail.com', 'Must be a Gmail address ending in @gmail.com')}</p>
-            )}
+            <div className="authv2-fields">
+              <label className="authv2-field">
+                <span>{L('الإيميل', 'Email')}</span>
+                <input type="email" inputMode="email" autoCapitalize="none" autoCorrect="off"
+                  placeholder="name@gmail.com" value={email} onChange={e => setEmail(e.target.value)} />
+              </label>
+              {mode === 'up' && email.length > 3 && !isGmail(email) && (
+                <p className="authv2-warn">{L('لازم إيميل Gmail ينتهي بـ @gmail.com', 'Must be a Gmail address ending in @gmail.com')}</p>
+              )}
 
-            {mode !== 'reset' && (
-              <>
-                <label className="auth-label">{L('الباسورد', 'Password')}</label>
-                <input className="auth-input" type="password" value={pw} onChange={e => setPw(e.target.value)}
-                  placeholder={mode === 'up' ? L('٨ حروف على الأقل', 'At least 8 characters') : '••••••••'} />
-                {mode === 'up' && (
-                  <div className="auth-strength">
-                    {[0, 1, 2, 3].map(i => <i key={i} className={i < strength ? 'on' : ''} />)}
-                    <span>{[L('ضعيف', 'Weak'), L('متوسط', 'Fair'), L('كويس', 'Good'), L('قوي', 'Strong')][Math.max(0, strength - 1)]}</span>
-                  </div>
-                )}
-              </>
-            )}
+              {mode !== 'reset' && (
+                <label className="authv2-field">
+                  <span>{L('الباسورد', 'Password')}</span>
+                  <input type="password" value={pw} onChange={e => setPw(e.target.value)}
+                    placeholder={mode === 'up' ? L('٨ حروف على الأقل', 'At least 8 characters') : '••••••••'} />
+                </label>
+              )}
+              {mode === 'up' && (
+                <div className="authv2-strength">
+                  {[0, 1, 2, 3].map(i => <i key={i} className={i < strength ? 'on' : ''} />)}
+                  <span>{[L('ضعيف', 'Weak'), L('متوسط', 'Fair'), L('كويس', 'Good'), L('قوي', 'Strong')][Math.max(0, strength - 1)]}</span>
+                </div>
+              )}
 
-            {mode === 'up' && (
-              <>
-                <label className="auth-label">{L('تأكيد الباسورد', 'Confirm password')}</label>
-                <input className="auth-input" type="password" value={pw2} onChange={e => setPw2(e.target.value)} placeholder="••••••••" />
-              </>
-            )}
+              {mode === 'up' && (
+                <label className="authv2-field">
+                  <span>{L('تأكيد الباسورد', 'Confirm password')}</span>
+                  <input type="password" value={pw2} onChange={e => setPw2(e.target.value)} placeholder="••••••••" />
+                </label>
+              )}
+            </div>
 
-            {err && <p className="auth-err">{err}</p>}
+            {err && <p className="authv2-err">{err}</p>}
 
-            <button className="auth-btn" disabled={busy} onClick={submit}>
+            <button className="authv2-cta" disabled={busy} onClick={submit}>
               {busy ? L('لحظة…', 'One moment…')
                 : mode === 'in' ? L('دخول', 'Sign in')
                   : mode === 'up' ? L('اعمل الحساب', 'Create account')
@@ -134,24 +146,26 @@ export function AuthScreen() {
             </button>
 
             {mode === 'in' && (
-              <button className="auth-link" onClick={() => { setMode('reset'); setErr('') }}>
+              <button className="authv2-link" onClick={() => { setMode('reset'); setErr('') }}>
                 {L('نسيت الباسورد؟', 'Forgot password?')}
               </button>
             )}
             {mode === 'reset' && (
-              <button className="auth-link" onClick={() => { setMode('in'); setErr('') }}>
+              <button className="authv2-link" onClick={() => { setMode('in'); setErr('') }}>
                 {L('رجوع للدخول', 'Back to sign in')}
               </button>
             )}
             {mode === 'up' && (
-              <p className="auth-note">{L('بعد الحساب خطوة واحدة صغيرة: بياناتك الشخصية.', 'Right after signing up there is one short step: your profile.')}</p>
+              <p className="authv2-note">{L('بعد الحساب خطوة واحدة صغيرة: بياناتك الشخصية.', 'Right after signing up there is one short step: your profile.')}</p>
             )}
           </>
         )}
-      </div>
+      </section>
 
-      <p className="auth-foot">{L('يعمل أوفلاين · بياناتك على جهازك', 'Works offline · your data stays on your device')}</p>
-      <p className="auth-foot muted">Designed by Mina Monir</p>
+      <footer className="authv2-foot">
+        <span>{L('يعمل أوفلاين · بياناتك على جهازك', 'Works offline · your data stays on your device')}</span>
+        <span>Designed by Mina Monir</span>
+      </footer>
     </div>
   )
 }

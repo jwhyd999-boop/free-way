@@ -136,7 +136,7 @@ export function CalendarScreen() {
             onCreate={openAt}
             onMoveTask={moveTask}
             onMoveEvent={moveEvent}
-            minCol={view === 'week' ? 62 : 0}
+            minCol={0}
           />
           </div>
         </div>
