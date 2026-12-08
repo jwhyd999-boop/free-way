@@ -50,6 +50,9 @@ async function hash(text: string): Promise<string> {
   return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0')
 }
 
+/** Google OAuth client id; sign-in with Google switches on once this is set. */
+export const GOOGLE_CLIENT_ID = ''
+
 export const isGmail = (email: string) => /^[a-z0-9._%+-]+@gmail\.com$/i.test(email.trim())
 export const looksLikeEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
 

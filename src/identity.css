@@ -688,3 +688,166 @@ html[data-theme='midnight'] .fw-shelf {
 .offer-cta:disabled { opacity: .5; box-shadow: none; filter: saturate(.6); }
 
 .offer-field input { text-align: end; }
+
+/* ===== welcome screen: one dark saturated stage, one button ===== */
+.authw {
+  min-height: 100dvh; position: relative; overflow: hidden;
+  display: flex; flex-direction: column; color: #fff;
+  padding: 20px 22px calc(24px + env(safe-area-inset-bottom, 0px));
+  background:
+    radial-gradient(80% 55% at 88% -6%, rgba(255,138,91,.55) 0%, transparent 62%),
+    radial-gradient(95% 62% at 6% 104%, rgba(196,65,12,.8) 0%, transparent 64%),
+    linear-gradient(168deg, #171210 0%, #24170F 46%, #3B1B0F 100%);
+}
+.authw-top { display: flex; align-items: center; gap: 9px; animation: authIn .5s var(--fw-ease) both; }
+.authw-logo {
+  width: 34px; height: 34px; border-radius: 12px; display: grid; place-items: center; color: #fff;
+  background: rgba(255,255,255,.12);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.2);
+  backdrop-filter: blur(8px);
+}
+.authw-logo svg { width: 19px; height: 19px; }
+.authw-word { font-size: 11px; font-weight: 900; letter-spacing: 3px; color: rgba(255,255,255,.7); }
+
+.authw-hero {
+  flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+  gap: 13px; padding: 16px 0 8px;
+  animation: authIn .55s var(--fw-ease) .06s both;
+}
+.authw-icon {
+  width: 78px; height: 78px; border-radius: 26px; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(160deg, #FF9A6A, var(--accent) 72%);
+  box-shadow: 0 26px 50px -22px rgba(255,110,60,.9), inset 0 1px 0 rgba(255,255,255,.45);
+  animation: authwFloat 6s ease-in-out infinite;
+}
+.authw-icon svg { width: 40px; height: 40px; }
+@keyframes authwFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.authw-hero h1 { font-size: 31px; line-height: 1.18; font-weight: 900; letter-spacing: -.9px; }
+.authw-hero p { font-size: 13.5px; line-height: 1.7; color: rgba(255,255,255,.75); max-width: 19em; }
+.authw-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.authw-chips span {
+  font-size: 11px; font-weight: 800; color: #fff; padding: 6px 11px; border-radius: 999px;
+  background: rgba(255,255,255,.1); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16);
+  backdrop-filter: blur(8px);
+}
+
+.authw-actions { display: flex; flex-direction: column; gap: 11px; animation: authIn .55s var(--fw-ease) .14s both; }
+.authw-cta {
+  position: relative; overflow: hidden; width: 100%;
+  padding: 17px 20px; border-radius: 999px; font-size: 16px; font-weight: 900; color: #fff;
+  background: linear-gradient(160deg, #FF9A6A, #E14E1F 78%);
+  box-shadow: 0 24px 44px -18px rgba(225,78,31,.9), inset 0 1px 0 rgba(255,255,255,.42);
+}
+.authw-cta::after {
+  content: ''; position: absolute; top: 0; bottom: 0; width: 42%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.45), transparent);
+  transform: translateX(-160%); animation: offerSweep 3.2s var(--fw-ease) 1.1s infinite;
+}
+.authw-cta:active { transform: scale(.985); }
+.authw-link { font-size: 13px; font-weight: 800; color: rgba(255,255,255,.88); padding: 6px; }
+.authw-link:active { opacity: .7; }
+.authw-foot { font-size: 11.5px; line-height: 1.6; color: rgba(255,255,255,.48); text-align: center; }
+
+.authv2-links { display: flex; justify-content: center; gap: 18px; margin-top: 13px; }
+.authv2-links button { font-size: 12.5px; font-weight: 800; color: var(--accent); }
+
+/* inside a light sheet the white field blocks disappear, so give them an edge */
+.sheet-inner .authv2-field {
+  background: color-mix(in srgb, var(--text) 4%, #fff);
+  border: 1px solid var(--fw-hair);
+}
+.sheet-inner .authv2-field:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 55%, #fff);
+  background: #fff;
+}
+.sheet-inner .authv2-fields { gap: 12px; margin-top: 4px; }
+.authv2-links { padding-bottom: 10px; }
+
+/* ===== welcome: hero on the dark stage, actions on a white sheet ===== */
+.authw { padding: 20px 0 0; }
+.authw-top { padding: 0 22px; }
+.authw-hero { padding: 14px 22px 10px; }
+.authw-sheet {
+  background: var(--surface);
+  border-radius: 28px 28px 0 0;
+  padding: 16px 22px calc(22px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -20px 50px -30px rgba(20, 10, 6, .8), inset 0 1px 0 rgba(255,255,255,.6);
+  display: flex; flex-direction: column; gap: 12px;
+  animation: authIn .5s var(--fw-ease) .1s both;
+}
+.authw-toggle {
+  display: flex; gap: 4px; padding: 4px; border-radius: 999px; align-self: center;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.authw-toggle button {
+  padding: 7px 18px; border-radius: 999px; font-size: 12.5px; font-weight: 800; color: var(--muted);
+  transition: color .2s var(--fw-ease), background .2s var(--fw-ease);
+}
+.authw-toggle button.on {
+  color: #fff; background: linear-gradient(160deg, #FF9A6A, var(--accent));
+  box-shadow: 0 12px 22px -14px color-mix(in srgb, var(--accent) 90%, transparent);
+}
+.authw-google {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; padding: 16px 18px; border-radius: 999px;
+  font-size: 15.5px; font-weight: 900; color: #fff;
+  background: linear-gradient(160deg, #FF9A6A, #E14E1F 78%);
+  box-shadow: 0 22px 40px -20px rgba(225,78,31,.95), inset 0 1px 0 rgba(255,255,255,.4);
+}
+.authw-google:active { transform: scale(.985); }
+.authw-g {
+  display: grid; place-items: center; width: 24px; height: 24px; border-radius: 999px;
+  background: rgba(255,255,255,.2); box-shadow: inset 0 0 0 1px rgba(255,255,255,.35);
+}
+.authw-g svg { width: 14px; height: 14px; }
+.authw-mail {
+  align-self: center; font-size: 13px; font-weight: 800; color: var(--accent); padding: 6px 4px;
+}
+.authw-form { display: flex; flex-direction: column; gap: 10px; animation: authIn .35s var(--fw-ease) both; }
+.authw-field {
+  display: block; border-radius: 18px; padding: 10px 15px;
+  background: color-mix(in srgb, var(--text) 4%, #fff);
+  border: 1px solid var(--fw-hair);
+}
+.authw-field span { display: block; font-size: 10.5px; font-weight: 800; color: var(--muted); }
+.authw-field input { width: 100%; border: 0; background: transparent; font-size: 16px; font-weight: 700; color: var(--text); padding: 2px 0 0; }
+.authw-field input::placeholder { color: color-mix(in srgb, var(--muted) 70%, transparent); font-weight: 600; }
+.authw-field:focus-within { border-color: color-mix(in srgb, var(--accent) 55%, #fff); background: #fff; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent); }
+.authw-warn { font-size: 11.5px; font-weight: 700; color: #B4542F; padding: 0 6px; }
+.authw-strength { display: flex; align-items: center; gap: 5px; padding: 0 4px; }
+.authw-strength i { height: 5px; flex: 1; border-radius: 99px; background: color-mix(in srgb, var(--muted) 25%, transparent); }
+.authw-strength i.on { background: var(--accent); }
+.authw-strength span { font-size: 11px; font-weight: 800; color: var(--muted); min-width: 44px; }
+.authw-submit {
+  width: 100%; padding: 15px 18px; border-radius: 999px;
+  font-size: 15px; font-weight: 900; color: #fff;
+  background: linear-gradient(160deg, #FF9A6A, #E14E1F 78%);
+  box-shadow: 0 18px 34px -20px rgba(225,78,31,.95), inset 0 1px 0 rgba(255,255,255,.4);
+}
+.authw-submit:disabled { opacity: .6; box-shadow: none; }
+.authw-err { font-size: 12.5px; font-weight: 700; color: #C0432B; background: #FDECE7; border-radius: 14px; padding: 10px 12px; }
+.authw-hint { font-size: 11.5px; line-height: 1.6; color: var(--muted); text-align: center; }
+.authw-links { display: flex; justify-content: center; gap: 16px; }
+.authw-links button { font-size: 12.5px; font-weight: 800; color: var(--accent); }
+.authw-reset { display: flex; flex-direction: column; gap: 8px; }
+.authw-pass { display: flex; align-items: center; gap: 8px; background: color-mix(in srgb, var(--text) 5%, transparent); border-radius: 16px; padding: 12px 14px; }
+.authw-pass code { flex: 1; font-size: 15px; font-weight: 800; letter-spacing: .5px; }
+.authw-pass button { font-size: 12px; font-weight: 800; color: var(--accent); }
+
+/* the hero gives room to the form when the email option opens */
+.authw.compact .authw-hero { padding-top: 4px; padding-bottom: 4px; gap: 9px; }
+.authw.compact .authw-hero h1 { font-size: 24px; }
+.authw.compact .authw-hero p { font-size: 12.5px; }
+.authw.compact .authw-chips { display: none; }
+.authw.compact .authw-icon { width: 56px; height: 56px; border-radius: 19px; animation: none; }
+.authw.compact .authw-icon svg { width: 28px; height: 28px; }
+.authw-g { background: #fff; box-shadow: 0 4px 10px -4px rgba(0,0,0,.35); }
+.authw-g svg { width: 15px; height: 15px; }
+.authw-sheet { padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)); }
+
+/* Google is the one primary here; the email path is a quieter dark button */
+.authw-submit {
+  background: #221A16; color: #fff;
+  box-shadow: 0 16px 30px -22px rgba(20, 10, 6, .9), inset 0 1px 0 rgba(255,255,255,.12);
+}
+.authw-sheet { padding-bottom: calc(34px + env(safe-area-inset-bottom, 0px)); }
