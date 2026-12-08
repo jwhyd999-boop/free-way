@@ -100,12 +100,8 @@ export function SettingsScreen() {
       <div className="card tight">
         <div className="settings-row">
           <span className="ic"><FwIcon name="globe" size={18} /></span>
-          <span className="lb"><b>{t('language')}</b><span>{settings.lang === 'ar' ? 'العربية (RTL)' : 'English (LTR)'}</span></span>
-          <div className="seg" style={{ width: 130 }}>
-            {(['ar', 'en'] as Lang[]).map(l => (
-              <button key={l} className={settings.lang === l ? 'on' : ''} onClick={() => saveSettings({ lang: l })}>{l === 'ar' ? 'ع' : 'EN'}</button>
-            ))}
-          </div>
+          <span className="lb"><b>{t('language')}</b><span>عربي — من اليمين للشمال</span></span>
+          <span className="pill">ع</span>
         </div>
         <button className="settings-row" onClick={() => setLockOpen(true)}>
           <span className="ic"><FwIcon name="checkSquare" size={18} /></span>

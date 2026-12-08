@@ -62,9 +62,12 @@ export const useApp = create<AppState>((set, get) => ({
       db.habits.toArray(), db.habitLogs.toArray(), db.goals.toArray(), db.sessions.toArray(),
       db.events.toArray(), db.settings.get('app')
     ])
+    // the app ships in Arabic only until the English strings are finished
+    const st = { ...(settings ?? emptySettings) }
+    if (st.lang !== 'ar') { st.lang = 'ar'; await db.settings.put(st) }
     set({
       loaded: true, tasks, projects, pages, views, habits, habitLogs, goals, sessions, events,
-      settings: settings ?? emptySettings
+      settings: st
     })
     // anything queued while the app was closed goes out now
     startSync()
