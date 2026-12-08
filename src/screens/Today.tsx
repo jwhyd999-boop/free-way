@@ -92,13 +92,13 @@ export function Today() {
       </header>
 
       {top ? (
-        <section className="fw-card glass hero fw-focus">
+        <section className="fw-card hero fw-focus">
           <div className="eyebrow">{lang === 'ar' ? 'أهم حاجة دلوقتي' : 'the one thing now'}</div>
           <div className="title">{top.task.title}</div>
           <div className="why">
             {top.task.estimateMin ? `${top.task.estimateMin} ${t('minutes')} · ` : ''}
             {top.task.dueAt ? fmtDate(top.task.dueAt, lang) + ' · ' : ''}
-            {top.score}/100
+            {lang === 'ar' ? `طاقة ${top.score}٪` : `priority ${top.score}`}
           </div>
           <div className="actions">
             <button className="fw-btn primary" style={{ flex: 1 }} onClick={() => setScreen('focus')}>{t('start')}</button>

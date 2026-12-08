@@ -65,11 +65,11 @@ export function Tasks() {
         <button className="btn primary" onClick={() => setNewTask(true)}>+</button>
       </div>
 
-      <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 8 }}>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', paddingBottom: 4 }}>
         <button className={'chip' + (status === 'all' ? ' on' : '')} onClick={() => setStatus('all')}>{t('all')}</button>
         {STATUSES.map(s => <button key={s} className={'chip' + (status === s ? ' on' : '')} onClick={() => setStatus(s)}>{t(s)}</button>)}
       </div>
-      <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 8 }}>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', paddingBottom: 4 }}>
         <button className={'chip' + (prio === 'all' ? ' on' : '')} onClick={() => setPrio('all')}>{t('priority')}</button>
         {PRIORITIES.map(p => <button key={p} className={'chip' + (prio === p ? ' on' : '')} onClick={() => setPrio(p)}>{t(p)}</button>)}
         <button className={'chip' + (projectId !== 'all' ? ' on' : '')} onClick={() => setProjectId('all')}>{t('project')}</button>
