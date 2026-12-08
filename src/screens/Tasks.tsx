@@ -5,6 +5,8 @@ import { useT, TaskRow } from '../ui'
 import { PRIORITIES, STATUSES, recommend, type Priority, type Status, type Task } from '../core'
 
 type Sort = 'priority' | 'due' | 'created' | 'title'
+const sortCycle: Sort[] = ['priority', 'due', 'created', 'title']
+const groupCycle: ('none' | 'status' | 'priority' | 'project')[] = ['status', 'none', 'priority', 'project']
 
 export function Tasks() {
   const t = useT()
@@ -65,28 +67,16 @@ export function Tasks() {
         <button className="btn primary" onClick={() => setNewTask(true)}>+</button>
       </div>
 
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', paddingBottom: 4 }}>
+      <div className="fw-filters">
         <button className={'chip' + (status === 'all' ? ' on' : '')} onClick={() => setStatus('all')}>{t('all')}</button>
-        {STATUSES.map(s => <button key={s} className={'chip' + (status === s ? ' on' : '')} onClick={() => setStatus(s)}>{t(s)}</button>)}
-      </div>
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', paddingBottom: 4 }}>
-        <button className={'chip' + (prio === 'all' ? ' on' : '')} onClick={() => setPrio('all')}>{t('priority')}</button>
-        {PRIORITIES.map(p => <button key={p} className={'chip' + (prio === p ? ' on' : '')} onClick={() => setPrio(p)}>{t(p)}</button>)}
-        <button className={'chip' + (projectId !== 'all' ? ' on' : '')} onClick={() => setProjectId('all')}>{t('project')}</button>
-        {projects.map(p => <button key={p.id} className={'chip' + (projectId === p.id ? ' on' : '')} onClick={() => setProjectId(p.id)}>{p.emoji} {p.name}</button>)}
-      </div>
-
-      <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexDirection: 'column' }}>
-        <div className="seg">
-          {(['priority', 'due', 'created', 'title'] as Sort[]).map(s => (
-            <button key={s} className={sort === s ? 'on' : ''} onClick={() => setSort(s)}>{t(s === 'priority' ? 'priority' : s === 'due' ? 'due' : s === 'created' ? 'add' : 'title')}</button>
-          ))}
-        </div>
-        <div className="seg">
-          {(['status', 'priority', 'project', 'none'] as const).map(g => (
-            <button key={g} className={groupBy === g ? 'on' : ''} onClick={() => setGroupBy(g)}>{t(g === 'none' ? 'all' : g)}</button>
-          ))}
-        </div>
+        {STATUSES.map(s => <button key={s} className={'chip' + (status === s ? ' on' : '')} onClick={() => setStatus(status === s ? 'all' : s)}>{t(s)}</button>)}
+        <span className="fdiv" />
+        {PRIORITIES.map(p => <button key={p} className={'chip' + (prio === p ? ' on' : '')} onClick={() => setPrio(prio === p ? 'all' : p)}>{t(p)}</button>)}
+        {projects.length > 0 && <span className="fdiv" />}
+        {projects.map(p => <button key={p.id} className={'chip' + (projectId === p.id ? ' on' : '')} onClick={() => setProjectId(projectId === p.id ? 'all' : p.id)}>{p.emoji} {p.name}</button>)}
+        <span className="fdiv" />
+        <button className="chip" onClick={() => setSort(sortCycle[(sortCycle.indexOf(sort) + 1) % sortCycle.length])}>{t('sort')}: {t(sort === 'priority' ? 'priority' : sort === 'due' ? 'due' : sort === 'created' ? 'add' : 'title')}</button>
+        <button className="chip" onClick={() => setGroupBy(groupCycle[(groupCycle.indexOf(groupBy) + 1) % groupCycle.length])}>{t('group')}: {t(groupBy === 'none' ? 'all' : groupBy)}</button>
       </div>
 
       {selecting && selected.length > 0 && (

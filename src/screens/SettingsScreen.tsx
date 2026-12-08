@@ -114,11 +114,11 @@ export function SettingsScreen() {
       </div>
 
       <div className="card">
-        <div className="h-row"><h3>{t('weights')}</h3><button className="pill" onClick={() => saveSettings({ weights: defaultSettings.weights })}>reset</button></div>
+        <div className="h-row"><h3>{t('weights')}</h3><button className="pill" onClick={() => saveSettings({ weights: defaultSettings.weights })}>{t('resetWeights')}</button></div>
         {(['urgency', 'importance', 'time', 'goal', 'context'] as const).map(k => (
           <div key={k} style={{ marginBottom: 10 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, fontWeight: 700 }}>
-              <span>{k}</span><span className="muted">{settings.weights[k]}%</span>
+              <span>{t('w_' + k)}</span><span className="muted">{settings.weights[k]}%</span>
             </div>
             <input type="range" min={0} max={60} value={settings.weights[k]} style={{ width: '100%', accentColor: 'var(--accent)' }}
               onChange={e => saveSettings({ weights: { ...settings.weights, [k]: Number(e.target.value) } })} />

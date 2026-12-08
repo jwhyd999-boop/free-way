@@ -246,6 +246,7 @@ export default function App() {
         <div className="screen" key={screen}>{screens[screen] ?? <Dashboard />}</div>
       </main>
 
+      <div className="fw-scrim" aria-hidden="true" />
       <nav className="fw-shelf">
         <button className={screen === 'home' ? 'on' : ''} onClick={() => setScreen('home')}>
           <Icon d="M3 10.5 12 3l9 7.5V21H3z" /><span>{t('home')}</span>
