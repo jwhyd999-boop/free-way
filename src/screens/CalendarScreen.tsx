@@ -4,6 +4,7 @@ import { useNav } from '../nav'
 import { useT, Sheet, Field } from '../ui'
 import { addDays, findConflicts, sameDay, startOfDay, uid, ymd, type CalEvent } from '../core'
 import { TimeGrid } from './TimeGrid'
+import { FwIcon } from '../icons'
 
 const AR_DOW = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س']
 const EN_DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
@@ -100,8 +101,8 @@ export function CalendarScreen() {
 
       {conflicts.length > 0 && (
         <div className="card tight" style={{ background: 'var(--pink)', borderColor: 'transparent' }}>
-          <b style={{ fontSize: 13 }}>⚠︎ {t('conflict')}</b>
-          <div className="muted" style={{ marginTop: 4 }}>{conflicts.slice(0, 2).map(c => `${c.a} ↔ ${c.b}`).join(' · ')}</div>
+          <b style={{ fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 4 }}><FwIcon name="warning" size={14} /> {t('conflict')}</b>
+          <div className="muted" style={{ marginTop: 4 }}>{conflicts.slice(0, 2).map(c => `${c.a} · ${c.b}`).join(' | ')}</div>
         </div>
       )}
 
@@ -151,7 +152,7 @@ export function CalendarScreen() {
             <span className="tm">{fmt(it.at)}</span>
             <span style={{ flex: 1 }}>{it.title}</span>
             {it.kind === 'task' ? <button className="pill" onClick={() => openTask(it.id)}>{t('edit')}</button>
-              : <button className="pill" onClick={() => removeEvent(it.id)}>✕</button>}
+              : <button className="pill" onClick={() => removeEvent(it.id)} aria-label="delete"><FwIcon name="x" size={13} /></button>}
           </div>
         ))}
       </div>

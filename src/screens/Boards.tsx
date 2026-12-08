@@ -96,7 +96,7 @@ export function Boards() {
   if (!active) {
     const firstBoard = async () => {
       const p: Project = {
-        id: uid(), name: lang === 'ar' ? 'خطتي' : 'My plan', emoji: '🗂️', color: 'var(--accent)', description: '', archived: false,
+        id: uid(), name: lang === 'ar' ? 'خطتي' : 'My plan', emoji: 'folder', color: 'var(--accent)', description: '', archived: false,
         createdAt: new Date().toISOString(),
         columns: [{ id: 'todo', title: t('todo'), status: 'todo' }, { id: 'doing', title: t('doing'), status: 'doing' }, { id: 'done', title: t('done'), status: 'done' }]
       }
@@ -136,7 +136,7 @@ export function Boards() {
           const name = window.prompt(lang === 'ar' ? 'اسم المشروع' : 'Project name')
           if (!name) return
           const p: Project = {
-            id: uid(), name, emoji: '🗂️', color: 'var(--accent)', description: '', archived: false, createdAt: new Date().toISOString(),
+            id: uid(), name, emoji: 'folder', color: 'var(--accent)', description: '', archived: false, createdAt: new Date().toISOString(),
             columns: [{ id: 'todo', title: t('todo'), status: 'todo' }, { id: 'doing', title: t('doing'), status: 'doing' }, { id: 'done', title: t('done'), status: 'done' }]
           }
           await saveProject(p); setBoardProject(p.id)

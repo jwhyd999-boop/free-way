@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useApp } from '../store'
 import { useT } from '../ui'
+import { FwIcon } from '../icons'
 import { analytics, ymd } from '../core'
 
 export function Analytics() {
@@ -47,7 +48,7 @@ export function Analytics() {
             <div className="bars">
               {a.byDay.map(d => <i key={d.date} className={d.done ? 'on' : ''} style={{ height: Math.max(4, (d.done / max) * 92) }} title={`${d.date}: ${d.done}`} />)}
             </div>
-            <div className="muted" style={{ marginTop: 6 }}>{a.byDay[0]?.date} → {a.byDay[a.byDay.length - 1]?.date}</div>
+            <div className="muted" style={{ marginTop: 6 }}>{a.byDay[0]?.date} <FwIcon name="arrowRight" size={12} /> {a.byDay[a.byDay.length - 1]?.date}</div>
           </div>
 
           <div className="card">

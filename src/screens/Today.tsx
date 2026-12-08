@@ -6,6 +6,8 @@ import { useNav } from '../nav'
 import { useT, Ring, fmtDate, EmptyState } from '../ui'
 import { recommend, sameDay, ymd } from '../core'
 import { availableMinutes, conflictTaskIds, overdueTaskIds } from '../engine'
+import { spotsLeftSync } from '../entitlement'
+import { iconName } from '../icons'
 
 const Mark = ({ size }: { size?: 'lg' }) => (
   <span className={'fw-mark' + (size === 'lg' ? ' lg' : '')}>
@@ -162,7 +164,7 @@ export function Today() {
         </div>
         {plan.some(s => planConflicts.has(s.task.id)) && (
           <div className="pill pink" style={{ display: 'inline-block', marginTop: 10 }}>
-            ⚡ {t('conflict')} · {plan.filter(s => planConflicts.has(s.task.id)).length}
+            <FwIcon name="bolt" size={12} /> {t('conflict')} · {plan.filter(s => planConflicts.has(s.task.id)).length}
           </div>
         )}
         <div style={{ marginTop: 'var(--fw-2)' }}>
@@ -185,18 +187,16 @@ export function Today() {
       </section>
 
       </>)}
-      {!settings.offerClaimed && (
-        <section className="fw-card" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span className="ic" style={{ color: 'var(--accent)' }}><FwIcon name="gift" size={18} /></span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <b style={{ fontSize: 14 }}>{lang === 'ar' ? 'عرض الإطلاق' : 'Launch offer'}</b>
-            <div className="sub">{lang === 'ar' ? 'أول ١٠ مشتركين سنة مجاناً' : 'First 10 members get a free year'}</div>
-          </div>
-          <button className="fw-btn ghost" style={{ padding: '8px 12px', fontSize: 'var(--fw-meta)' }} onClick={() => setOfferOpen(true)}>
-            {lang === 'ar' ? 'شوف العرض' : 'See offer'}
-          </button>
-        </section>
-      )}
+      <section className="fw-card" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <span className="ic" style={{ color: 'var(--accent)' }}><FwIcon name="gift" size={18} /></span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <b style={{ fontSize: 14 }}>{lang === 'ar' ? 'عرض الإطلاق' : 'Launch offer'}</b>
+          <div className="sub">{lang === 'ar' ? `أول ١٠ مشتركين سنة مجاناً · فاضل ${spotsLeftSync()} من 10` : `First 10 members get a free year · ${spotsLeftSync()} of 10 left`}</div>
+        </div>
+        <button className="fw-btn ghost" style={{ padding: '8px 12px', fontSize: 'var(--fw-meta)' }} onClick={() => setOfferOpen(true)}>
+          {lang === 'ar' ? 'شوف العرض' : 'See offer'}
+        </button>
+      </section>
 
       <section className="fw-card">
         <h3>{t('habitsToday')}</h3>
@@ -208,7 +208,7 @@ export function Today() {
           )}
           {todayHabits.map(h => (
             <button key={h.id} className={'fw-habit' + (isDone(h.id) ? ' on' : '')} onClick={() => toggleHabit(h.id)}>
-              {h.icon} {h.name} {isDone(h.id) ? '✓' : ''}
+              <FwIcon name={iconName(h.icon)} size={14} /> {h.name} {isDone(h.id) ? <FwIcon name="check" size={13} /> : ''}
             </button>
           ))}
         </div>

@@ -118,7 +118,7 @@ export const useApp = create<AppState>((set, get) => ({
     }
     set(s => ({ tasks: s.tasks.map(x => (x.id === id ? updated : x)) }))
     await db.tasks.put(updated)
-    get().notify(done ? 'خلصت ✓' : 'رجعت للمهام', async () => {
+    get().notify(done ? 'خلصت' : 'رجعت للمهام', async () => {
       set(s => ({ tasks: s.tasks.map(x => (x.id === id ? t : x)) }))
       await db.tasks.put(t)
     })
@@ -222,7 +222,7 @@ export const useApp = create<AppState>((set, get) => ({
       await db.settings.put(settings)
     })
     set({ tasks, projects, pages, habits, habitLogs, goals, sessions, events, views, settings })
-    get().notify('البيانات اترجعت ✓')
+    get().notify('البيانات اترجعت')
   },
 
   resetAll: async () => {

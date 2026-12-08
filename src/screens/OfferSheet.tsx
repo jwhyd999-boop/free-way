@@ -29,12 +29,11 @@ function SpotMeter({ left, delay = 0, rtl }: { left: number | null; delay?: numb
   )
 }
 
-export function OfferSheet({ open, onClose, full, onSkip, onClaimed }: {
+export function OfferSheet({ open, onClose, full, onClaimed }: {
   open: boolean
   onClose: () => void
   /** full screen after sign-in; the bottom sheet version opens from settings and the today card */
   full?: boolean
-  onSkip?: () => void
   onClaimed?: () => void
 }) {
   const lang = useApp(s => s.settings.lang)
@@ -87,7 +86,7 @@ export function OfferSheet({ open, onClose, full, onSkip, onClaimed }: {
           </p>
           <SpotMeter left={left} delay={220} rtl={lang === 'ar'} />
           <p className="offer-note">
-            {L(`فاضل ${N(left ?? 0)} أماكن من ${N(TOTAL_SPOTS)}`, `${left ?? 0} of ${TOTAL_SPOTS} spots left`)}
+            {L(`فاضل ${N(left ?? 0)} من ${N(TOTAL_SPOTS)}`, `${left ?? 0} of ${TOTAL_SPOTS} spots left`)}
           </p>
           {note && <p className="offer-note muted">{note}</p>}
           <button className="btn primary block" onClick={onClose}>{L('تمام', 'Done')}</button>
@@ -127,7 +126,7 @@ export function OfferSheet({ open, onClose, full, onSkip, onClaimed }: {
           ) : (
             <>
               <label className="authv2-field offer-field">
-                <span>{L('كود الدعوة', 'Invite code')}</span>
+                <span>{L('كود الدعوة (لو معاك)', 'Invite code (if you have one)')}</span>
                 <input
                   value={code}
                   onChange={e => setCode(e.target.value.toUpperCase())}
@@ -140,7 +139,7 @@ export function OfferSheet({ open, onClose, full, onSkip, onClaimed }: {
               </label>
               <button
                 className="btn primary block offer-cta"
-                disabled={phase === 'busy' || code.trim().length < 4}
+                disabled={phase === 'busy'}
                 onClick={claim}
               >
                 {phase === 'busy' ? L('لحظة…', 'One moment…') : L('تحصيل العرض', 'Claim the offer')}
@@ -160,7 +159,6 @@ export function OfferSheet({ open, onClose, full, onSkip, onClaimed }: {
       <div className="offer-full" role="dialog" aria-modal="true" aria-label={L('عرض الإطلاق', 'Launch offer')}>
         <div className="offer-full-inner">
           {content}
-          <button className="offer-skip" onClick={onSkip}>{L('مش دلوقتي', 'Not now')}</button>
         </div>
       </div>
     )

@@ -1,4 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { screenVariants } from './motion'
+import { FwIcon, iconName } from './icons'
+import { haptic } from './SuccessCheck'
 import { useApp } from './store'
 import { syncWidget } from './widget'
 import { useNav, type ScreenName } from './nav'
@@ -129,18 +133,18 @@ function Palette() {
         <div className="palette-list">
           {taskHits.map(x => (
             <button key={x.id} className="palette-item" onClick={() => go(() => { openTask(x.id); setScreen('tasks') })}>
-              <span>✅</span><span style={{ flex: 1 }}>{x.title}</span>
+              <span><FwIcon name="checkCircle" size={16} /></span><span style={{ flex: 1 }}>{x.title}</span>
               <span className="k">{fmtDate(x.dueAt, lang)}</span>
             </button>
           ))}
           {pageHits.map(p => (
             <button key={p.id} className="palette-item" onClick={() => go(() => { setPageId(p.id); setScreen('notes') })}>
-              <span>{p.icon || '📄'}</span><span style={{ flex: 1 }}>{p.title}</span><span className="k">{t('notes')}</span>
+              <span><FwIcon name={iconName(p.icon || 'page')} size={16} /></span><span style={{ flex: 1 }}>{p.title}</span><span className="k">{t('notes')}</span>
             </button>
           ))}
           {navItems.map(n => (
             <button key={n.name} className="palette-item" onClick={() => go(() => setScreen(n.name))}>
-              <span>↗</span><span style={{ flex: 1 }}>{n.label}</span>
+              <span><FwIcon name="arrowRight" size={16} /></span><span style={{ flex: 1 }}>{n.label}</span>
             </button>
           ))}
           {!taskHits.length && !pageHits.length && !navItems.length && <div className="empty">{t('empty')}</div>}
@@ -173,14 +177,13 @@ export default function App() {
   useEffect(() => { init() }, [init])
 
   useEffect(() => { load() }, [load])
-  // the launch offer opens full screen after sign-in; two skips and it stops asking
+  // the launch offer is the gate after sign-in: it stays until a spot is taken
   const [offerFull, setOfferFull] = useState(false)
-  const offerSkips = settings.offerSkips ?? 0
   useEffect(() => {
-    if (!loaded || !user || settings.offerClaimed || offerSkips >= 2) return
-    const t = window.setTimeout(() => { setOfferFull(true); setOfferOpen(true) }, 900)
+    if (!loaded || !user || settings.offerClaimed) return
+    const t = window.setTimeout(() => { setOfferFull(true); setOfferOpen(true) }, 700)
     return () => window.clearTimeout(t)
-  }, [loaded, user, settings.offerClaimed, offerSkips, setOfferOpen])
+  }, [loaded, user, settings.offerClaimed, setOfferOpen])
   useEffect(() => { syncWidget(tasks, settings.lang) }, [tasks, settings.lang])
   useEffect(() => {
     const on = () => setOnline(true), off = () => setOnline(false)
@@ -249,6 +252,15 @@ export default function App() {
     return () => window.clearInterval(id)
   }, [tasks, settings.notifications, notify])
 
+  useEffect(() => {
+    const onDown = (e: PointerEvent) => {
+      const el = (e.target as HTMLElement | null)?.closest('button,[role="button"],.chip,.task,.kcard,.swatch,.palette-item,.settings-row')
+      if (el) haptic(7)
+    }
+    document.addEventListener('pointerdown', onDown, { passive: true })
+    return () => document.removeEventListener('pointerdown', onDown)
+  }, [])
+
   if (!ready || !loaded) {
     return <div className="boot-screen"><div className="auth-logo">FW</div><span>FREE WAY</span></div>
   }
@@ -265,6 +277,7 @@ export default function App() {
 
   return (
     <div className="app">
+      <div className="fw-ambient" aria-hidden="true" />
       {screen !== 'home' && <header className="topbar">
         <div className="brand">
           <div className="logo">FW</div>
@@ -287,7 +300,18 @@ export default function App() {
       </header>}
 
       <main className="main">
-        <div className="screen" key={screen}>{screens[screen] ?? <Dashboard />}</div>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            className="screen"
+            key={screen}
+            variants={screenVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+          >
+            {screens[screen] ?? <Dashboard />}
+          </motion.div>
+        </AnimatePresence>
       </main>
 
       <div className="fw-scrim" aria-hidden="true" />
@@ -316,10 +340,6 @@ export default function App() {
         open={offerOpen}
         full={offerFull}
         onClose={() => { setOfferFull(false); setOfferOpen(false); saveSettings({ offerSeen: true }) }}
-        onSkip={() => {
-          setOfferFull(false); setOfferOpen(false)
-          saveSettings({ offerSeen: true, offerSkips: (settings.offerSkips ?? 0) + 1 })
-        }}
         onClaimed={() => saveSettings({ offerClaimed: true })}
       />
       <Toasts />

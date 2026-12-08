@@ -1,3 +1,4 @@
+import { FwIcon } from '../icons'
 import { useApp } from '../store'
 import type { Theme } from '../core'
 
@@ -40,7 +41,7 @@ export function Themes() {
               </div>
               <div className="theme-name">
                 <b>{lang === 'ar' ? th.ar : th.en}</b>
-                {on && <span style={{ color: th.accent }}>●</span>}
+                {on && <span style={{ color: th.accent }}><FwIcon name="checkCircle" size={16} /></span>}
               </div>
             </button>
           )

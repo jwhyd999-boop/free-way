@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
 import { useApp } from '../store'
 import { useNav } from '../nav'
-import { useT, TaskRow, EmptyState } from '../ui'
+import { useT, TaskRow, EmptyState, Stagger, StaggerItem } from '../ui'
 import { PRIORITIES, STATUSES, recommend, type Priority, type Status, type Task } from '../core'
 import { conflictTaskIds } from '../engine'
+import { FwIcon } from '../icons'
 
 type Sort = 'priority' | 'due' | 'created' | 'title'
 const sortCycle: Sort[] = ['priority', 'due', 'created', 'title']
@@ -66,7 +67,7 @@ export function Tasks() {
       <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
         <input value={q} onChange={e => setQ(e.target.value)} placeholder={t('search')}
           style={{ flex: 1, background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 14, padding: '11px 14px', fontSize: 14 }} />
-        <button className="btn" onClick={() => { setSelecting(v => !v); setSelected([]) }}>{selecting ? t('cancel') : '☑'}</button>
+        <button className="btn" onClick={() => { setSelecting(v => !v); setSelected([]) }}>{selecting ? t('cancel') : <FwIcon name="checkSquare" size={16} />}</button>
         <button className="btn primary" onClick={() => setNewTask(true)}>+</button>
       </div>
 
@@ -106,8 +107,9 @@ export function Tasks() {
       {groups.map(g => (
         <div key={g.key}>
           {groupBy !== 'none' && <div className="section-title">{g.label} · {g.items.length}</div>}
+          <Stagger>
           {g.items.map(x => (
-            <div key={x.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <StaggerItem key={x.id} className="task-line">
               {selecting && (
                 <button className={'task'} style={{ width: 26, padding: 0, margin: 0, border: 0, background: 'transparent', boxShadow: 'none' }}
                   onClick={() => toggleSel(x.id)}>
@@ -119,8 +121,9 @@ export function Tasks() {
               <div style={{ flex: 1, minWidth: 0 }}>
                 <TaskRow task={x} onOpen={openTask} conflict={conflicts.has(x.id)} hot={x.dueAt ? new Date(x.dueAt) < new Date() && x.status !== 'done' : false} />
               </div>
-            </div>
+            </StaggerItem>
           ))}
+          </Stagger>
           {g.items.length === 0 && tasks.length > 0 && <div className="empty">{t('emptyTasks')}</div>}
         </div>
       ))}

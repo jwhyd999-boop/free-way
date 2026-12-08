@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { EASE, fadeVariants, listItem, listParent, popVariants, sheetVariants } from './motion'
 import { label } from './i18n'
 import { useApp } from './store'
 import { FwIcon } from './icons'
@@ -17,24 +19,67 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [open, onClose])
-  if (!open) return null
   return (
-    <div className="sheet" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="sheet-inner" role="dialog" aria-modal="true">
-        <div className="grip" />
-        {title && <h2>{title}</h2>}
-        {children}
-      </div>
-    </div>
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          className="sheet"
+          variants={fadeVariants} initial="initial" animate="animate" exit="exit"
+          onClick={e => { if (e.target === e.currentTarget) onClose() }}
+        >
+          <motion.div
+            className="sheet-inner"
+            role="dialog"
+            aria-modal="true"
+            variants={sheetVariants} initial="initial" animate="animate" exit="exit"
+            drag="y"
+            dragDirectionLock
+            dragElastic={{ top: 0, bottom: .28 }}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            onDragEnd={(_e, info) => { if (info.offset.y > 96 || info.velocity.y > 720) onClose() }}
+          >
+            <div className="grip" />
+            {title && <h2>{title}</h2>}
+            {children}
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   )
 }
 
 export function Modal({ open, onClose, children }: { open: boolean; onClose: () => void; children: ReactNode }) {
-  if (!open) return null
   return (
-    <div className="modal" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="modal-inner">{children}</div>
-    </div>
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          className="modal"
+          variants={fadeVariants} initial="initial" animate="animate" exit="exit"
+          onClick={e => { if (e.target === e.currentTarget) onClose() }}
+        >
+          <motion.div className="modal-inner" variants={popVariants} initial="initial" animate="animate" exit="exit">
+            {children}
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
+}
+
+/** staggered list wrapper: children animate in one after another */
+export function Stagger({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <motion.div className={className} variants={listParent} initial="initial" animate="animate">
+      {children}
+    </motion.div>
+  )
+}
+
+export function StaggerItem({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <motion.div className={className} variants={listItem}>
+      {children}
+    </motion.div>
   )
 }
 
@@ -89,7 +134,16 @@ export function TaskRow({ task, onOpen, hot, conflict }: { task: Task; onOpen: (
   const overdue = !done && taskIsOverdue(task)
   const subDone = task.subtasks.filter(s => s.done).length
   return (
-    <div className={'task' + (done ? ' done' : '') + (hot ? ' hot' : '')}>
+    <motion.div
+      layout
+      layoutId={'task-' + task.id}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, scale: .98 }}
+      transition={{ duration: .22, ease: EASE }}
+      whileTap={{ scale: .992 }}
+      className={'task' + (done ? ' done' : '') + (hot ? ' hot' : '')}
+    >
       <button className={'check' + (done ? ' on' : '')} aria-label={t('done')} onClick={() => toggleDone(task.id)}>
         {done && <svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" /></svg>}
       </button>
@@ -101,12 +155,12 @@ export function TaskRow({ task, onOpen, hot, conflict }: { task: Task; onOpen: (
           {task.estimateMin ? <span className="pill">{task.estimateMin} {t('minutes')}</span> : null}
           {task.subtasks.length > 0 && <span className="pill">{subDone}/{task.subtasks.length}</span>}
           <span className={'pill ' + PRIO_PILL[task.priority]}>{t(task.priority)}</span>
-          {conflict && <span className="pill pink">⚡ {t('conflict')}</span>}
+          {conflict && <span className="pill pink"><FwIcon name="bolt" size={12} /> {t('conflict')}</span>}
           {task.tags.map(tag => <span key={tag} className="pill">#{tag}</span>)}
         </div>
       </div>
       <span className="prio" style={{ background: PRIO_COLOR[task.priority] }} />
-    </div>
+    </motion.div>
   )
 }
 

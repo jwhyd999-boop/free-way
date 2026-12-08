@@ -3,10 +3,11 @@ import { useApp, newBlock } from '../store'
 import { useNav } from '../nav'
 import { useT, EmptyState } from '../ui'
 import { uid, today, type Block, type Page } from '../core'
+import { FwIcon, iconName } from '../icons'
 
 const BLOCK_TYPES: { k: Block['type']; label: string }[] = [
   { k: 'h1', label: 'H1' }, { k: 'h2', label: 'H2' }, { k: 'text', label: '¶' },
-  { k: 'bullet', label: '•' }, { k: 'todo', label: '☑' }, { k: 'quote', label: '❝' },
+  { k: 'bullet', label: '•' }, { k: 'todo', label: 'todo' }, { k: 'quote', label: 'quote' },
   { k: 'code', label: '</>' }, { k: 'divider', label: '—' }
 ]
 
@@ -30,7 +31,7 @@ export function Notes() {
   const createPage = async (journal = false) => {
     const p: Page = {
       id: uid(), title: journal ? (lang === 'ar' ? 'يوميات ' + today() : 'Journal ' + today()) : (lang === 'ar' ? 'صفحة جديدة' : 'New page'),
-      icon: journal ? '📔' : '📄', blocks: [newBlock('text', '')], tags: [],
+      icon: journal ? 'journal' : 'page', blocks: [newBlock('text', '')], tags: [],
       journalDate: journal ? today() : undefined,
       createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
     }
@@ -84,7 +85,7 @@ export function Notes() {
                 <textarea rows={1} value={b.text} placeholder={b.type === 'h1' ? 'H1' : '…'}
                   onChange={e => update(page.blocks.map(x => x.id === b.id ? { ...x, text: e.target.value } : x))} />
               )}
-              <button className="del" onClick={() => update(page.blocks.filter(x => x.id !== b.id))} aria-label="delete">✕</button>
+              <button className="del" onClick={() => update(page.blocks.filter(x => x.id !== b.id))} aria-label="delete"><FwIcon name="x" size={13} /></button>
               {i === page.blocks.length - 1 && (
                 <div className="chips" style={{ marginTop: 6 }}>
                   {BLOCK_TYPES.map(bt => (
@@ -126,11 +127,11 @@ export function Notes() {
           style={{ flex: 1, background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 14, padding: '11px 14px', fontSize: 14 }} />
         <button className="btn primary" onClick={() => createPage(false)}>+</button>
       </div>
-      <button className="btn block" style={{ marginBottom: 12 }} onClick={() => createPage(true)}>📔 {t('journal')} · {today()}</button>
+      <button className="btn block" style={{ marginBottom: 12 }} onClick={() => createPage(true)}><FwIcon name="journal" size={16} /> {t('journal')} · {today()}</button>
 
       {list.map(p => (
         <button key={p.id} className="page-item" style={{ width: '100%' }} onClick={() => setPageId(p.id)}>
-          <span className="ic">{p.icon || '📄'}</span>
+          <span className="ic"><FwIcon name={iconName(p.icon || 'page')} size={16} /></span>
           <span style={{ flex: 1, textAlign: 'start' }}>
             <b style={{ fontSize: 14 }}>{p.title || t('newPage')}</b>
             <div className="muted" style={{ fontSize: 11.5 }}>{p.blocks.filter(b => b.text).slice(0, 1).map(b => b.text).join('').slice(0, 60) || '—'}</div>

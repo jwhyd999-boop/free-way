@@ -234,9 +234,9 @@ export async function ensureSeed() {
     id: uid(), title: '', description: '', status: 'todo', priority: 'medium', tags: [],
     subtasks: [], blockedBy: [], createdAt: nowISO(), updatedAt: nowISO(), order: Date.now(), postponeCount: 0, ...over
   })
-  const p1: Project = { id: uid(), name: 'شغل', emoji: '💼', color: '#F2603C', description: '', archived: false, createdAt: nowISO(), columns: [
+  const p1: Project = { id: uid(), name: 'شغل', emoji: 'briefcase', color: '#F2603C', description: '', archived: false, createdAt: nowISO(), columns: [
     { id: 'todo', title: 'للعمل', status: 'todo' }, { id: 'doing', title: 'شغّال عليه', status: 'doing' }, { id: 'done', title: 'خلص', status: 'done' }] }
-  const p2: Project = { id: uid(), name: 'شخصي', emoji: '🌿', color: '#7C6CF0', description: '', archived: false, createdAt: nowISO(), columns: [
+  const p2: Project = { id: uid(), name: 'شخصي', emoji: 'leaf', color: '#7C6CF0', description: '', archived: false, createdAt: nowISO(), columns: [
     { id: 'todo', title: 'للعمل', status: 'todo' }, { id: 'doing', title: 'شغّال عليه', status: 'doing' }, { id: 'done', title: 'خلص', status: 'done' }] }
   await db.projects.bulkPut([p1, p2])
   const d = new Date(t.getFullYear(), t.getMonth(), t.getDate(), 10, 30)
@@ -248,13 +248,13 @@ export async function ensureSeed() {
     mk({ title: 'اكتب أول صفحة في FREE WAY', status: 'inbox', priority: 'medium', estimateMin: 10, tags: ['تجربة'] })
   ])
   const h: Habit[] = [
-    { id: uid(), name: 'قراءة', icon: '📖', targetPerWeek: 5, archived: false, createdAt: nowISO() },
-    { id: uid(), name: 'رياضة', icon: '🏃', targetPerWeek: 4, archived: false, createdAt: nowISO() },
-    { id: uid(), name: 'ماء ٨ أكواب', icon: '💧', targetPerWeek: 7, archived: false, createdAt: nowISO() }
+    { id: uid(), name: 'قراءة', icon: 'book', targetPerWeek: 5, archived: false, createdAt: nowISO() },
+    { id: uid(), name: 'رياضة', icon: 'run', targetPerWeek: 4, archived: false, createdAt: nowISO() },
+    { id: uid(), name: 'ماء ٨ أكواب', icon: 'water', targetPerWeek: 7, archived: false, createdAt: nowISO() }
   ]
   await db.habits.bulkPut(h)
   await db.pages.put({
-    id: uid(), title: 'أهلاً بيك في FREE WAY', icon: '👋', blocks: [
+    id: uid(), title: 'أهلاً بيك في FREE WAY', icon: 'wave', blocks: [
       { id: uid(), type: 'h1', text: 'FREE WAY' },
       { id: uid(), type: 'text', text: 'مساحة واحدة للمهام والملاحظات والوقت. كل حاجة هنا بتتحفظ على جهازك وبتشتغل من غير إنترنت.' },
       { id: uid(), type: 'h2', text: 'ابدأ من هنا' },

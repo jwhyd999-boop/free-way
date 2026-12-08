@@ -3,6 +3,7 @@ import { useApp } from '../store'
 import { useAuth, firstName } from '../auth'
 import { useNav } from '../nav'
 import { FwIcon } from '../icons'
+import { iconName } from '../icons'
 import { useT, Ring, TaskRow, fmtDate } from '../ui'
 import { analytics, buildDayPlan, recommend, sameDay, today, ymd } from '../core'
 
@@ -130,7 +131,7 @@ export function Dashboard() {
           </div>
         ))}
         {settings.autoPlan && proposal.length > 0 && (
-          <button className="btn block" style={{ marginTop: 10 }} onClick={() => setPlanOpen(true)}>✨ {t('planProposal')}</button>
+          <button className="btn block" style={{ marginTop: 10 }} onClick={() => setPlanOpen(true)}><FwIcon name="sparkles" size={16} /> {t('planProposal')}</button>
         )}
       </div>
     ),
@@ -161,7 +162,7 @@ export function Dashboard() {
             const on = habitLogs.some(l => l.habitId === h.id && l.date === dayKey)
             return (
               <button key={h.id} className={'chip' + (on ? ' on' : '')} onClick={() => toggleHabit(h.id)}>
-                {h.icon} {h.name} {on ? '✓' : ''}
+                <FwIcon name={iconName(h.icon)} size={14} /> {h.name} {on ? <FwIcon name="check" size={13} /> : ''}
               </button>
             )
           })}
@@ -208,7 +209,7 @@ export function Dashboard() {
       </div>
 
       <button className="btn sm" style={{ marginBottom: 12 }} onClick={() => setEditWidgets(v => !v)}>
-        {editWidgets ? t('save') : '⚙︎ ' + t('widgets')}
+        {editWidgets ? t('save') : t('widgets')}
       </button>
 
       {editWidgets && (
@@ -217,8 +218,8 @@ export function Dashboard() {
             <div key={w.id} className="settings-row">
               <span className="ic">{w.hidden ? <FwIcon name="ban" size={18} /> : <FwIcon name="eye" size={18} />}</span>
               <span className="lb"><b>{labels[w.id] ?? w.id}</b></span>
-              <button className="btn sm" onClick={() => move(w.id, -1)}>↑</button>
-              <button className="btn sm" onClick={() => move(w.id, 1)}>↓</button>
+              <button className="btn sm" onClick={() => move(w.id, -1)} aria-label="up"><FwIcon name="arrowUp" size={14} /></button>
+              <button className="btn sm" onClick={() => move(w.id, 1)} aria-label="down"><FwIcon name="arrowDown" size={14} /></button>
               <button className="btn sm" onClick={() => toggleHidden(w.id)}>{w.hidden ? t('add') : '−'}</button>
             </div>
           ))}

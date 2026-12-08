@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useApp } from '../store'
 import { useT, Sheet, Field, EmptyState } from '../ui'
 import { uid, ymd } from '../core'
+import { FwIcon, iconName } from '../icons'
 
 export function Habits() {
   const t = useT()
@@ -9,7 +10,7 @@ export function Habits() {
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
   const [target, setTarget] = useState(5)
-  const [icon, setIcon] = useState('🌱')
+  const [icon, setIcon] = useState('leaf')
 
   const day = ymd(new Date())
   const last8: string[] = []
@@ -44,14 +45,14 @@ export function Habits() {
           <div key={h.id} className="card">
             <div className="h-row">
               <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
-                <div className={'habit-dot' + (doneToday ? ' on' : '')}>{h.icon}</div>
+                <div className={'habit-dot' + (doneToday ? ' on' : '')}><FwIcon name={iconName(h.icon)} size={17} /></div>
                 <div>
                   <h3>{h.name}</h3>
                   <div className="muted">{wc}/{h.targetPerWeek} {settings.lang === 'ar' ? 'هذا الأسبوع' : 'this week'} · {t('streak')} {streak(h.id)} {t('days')}</div>
                 </div>
               </div>
               <button className={'btn sm ' + (doneToday ? 'primary' : '')} onClick={() => toggleHabit(h.id)}>
-                {doneToday ? '✓ ' + t('done') : t('done')}
+                {doneToday ? <><FwIcon name="check" size={14} /> {t('done')}</> : t('done')}
               </button>
             </div>
             <div style={{ display: 'flex', gap: 5, marginTop: 10 }}>
@@ -80,8 +81,8 @@ export function Habits() {
         <Field label={t('title')}><input value={name} onChange={e => setName(e.target.value)} autoFocus /></Field>
         <Field label={settings.lang === 'ar' ? 'الأيقونة' : 'Icon'}>
           <div className="chips">
-            {['🌱', '📖', '🏃', '💧', '🧘', '✍️', '🕌', '💪'].map(i => (
-              <button key={i} className={'chip' + (icon === i ? ' on' : '')} onClick={() => setIcon(i)}>{i}</button>
+            {['leaf', 'book', 'run', 'water', 'lotus', 'pen', 'moon', 'dumbbell'].map(i => (
+              <button key={i} className={'chip' + (icon === i ? ' on' : '')} onClick={() => setIcon(i)} aria-label={i}><FwIcon name={i} size={16} /></button>
             ))}
           </div>
         </Field>

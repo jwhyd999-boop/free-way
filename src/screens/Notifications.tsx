@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useApp } from '../store'
 import { Toggle } from '../ui'
 import { REMINDER_LEADS } from '../engine'
+import { native } from '../native'
 
 type Kind = 'notifTasks' | 'notifEvents' | 'notifFocus' | 'notifHabits'
 
@@ -24,6 +25,14 @@ export function Notifications() {
   }
 
   const test = async () => {
+    // inside the Android app the real path is an alarm + system notification, not the web API
+    const bridge = native()
+    if (bridge?.scheduleReminder) {
+      const at = Date.now() + 10000
+      bridge.scheduleReminder('test-' + at, 'FREE WAY', L('إشعار تجريبي — الإشعارات شغالة', 'Test notification — all good'), at, 'home')
+      notify(L('هيوصلك إشعار بعد ١٠ ثواني — اقفل التطبيق عشان تتأكد', 'A notification lands in 10 seconds — close the app to check'))
+      return
+    }
     if (typeof Notification === 'undefined') return
     if (Notification.permission !== 'granted') return ask()
     try {
@@ -76,7 +85,7 @@ export function Notifications() {
         </div>
         {rows.map(r => (
           <div className="settings-row" key={r.key}>
-            <span className="ic">{r.key === 'notifTasks' ? '✓' : r.key === 'notifEvents' ? '▤' : r.key === 'notifFocus' ? '◐' : '↻'}</span>
+            <span className="ic"><FwIcon name={r.key === 'notifTasks' ? 'checkCircle' : r.key === 'notifEvents' ? 'calendar' : r.key === 'notifFocus' ? 'focus' : 'refresh'} size={16} /></span>
             <span className="lb"><b>{lang === 'ar' ? r.ar : r.en}</b><span>{lang === 'ar' ? r.subAr : r.subEn}</span></span>
             <Toggle on={s[r.key] !== false} onChange={v => saveSettings({ [r.key]: v } as never)} />
           </div>

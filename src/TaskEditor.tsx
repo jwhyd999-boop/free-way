@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useApp } from './store'
+import { FwIcon } from './icons'
 import { useNav } from './nav'
 import { Sheet, Field, useT, PRIO_COLOR } from './ui'
 import { uid, PRIORITIES, type Task, type Priority, type Status, type Recurrence } from './core'
@@ -128,7 +129,7 @@ export function TaskEditor() {
               </button>
               <input value={s.title} onChange={e => patch({ subtasks: draft.subtasks.map(x => x.id === s.id ? { ...x, title: e.target.value } : x) })}
                 style={{ flex: 1, background: 'transparent', border: 0, fontSize: 14, textDecoration: s.done ? 'line-through' : 'none' }} />
-              <button className="muted" onClick={() => patch({ subtasks: draft.subtasks.filter(x => x.id !== s.id) })}>✕</button>
+              <button className="muted" onClick={() => patch({ subtasks: draft.subtasks.filter(x => x.id !== s.id) })} aria-label="remove"><FwIcon name="x" size={14} /></button>
             </div>
           ))}
           <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>

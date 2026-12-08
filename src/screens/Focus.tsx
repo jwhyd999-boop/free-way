@@ -40,7 +40,7 @@ export function Focus() {
           id: uid(), taskId: run.taskId, startedAt: started.toISOString(), endedAt: new Date().toISOString(),
           minutes: Math.max(1, minutes), mode: run.mode
         })
-        notify(run.mode === 'focus' ? '✅ خلصت جلسة تركيز' : '☕ خلصت الراحة')
+        notify(run.mode === 'focus' ? 'خلصت جلسة تركيز' : 'خلصت الراحة')
         if ('Notification' in window && Notification.permission === 'granted') {
           try { new Notification('FREE WAY', { body: run.mode === 'focus' ? 'خلصت جلسة التركيز' : 'خلص وقت الراحة' }) } catch { /* ignore */ }
         }

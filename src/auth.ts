@@ -315,7 +315,7 @@ export const useAuth = create<AuthState>((set, get) => ({
       '',
       `Your new FREE WAY password is: ${pw}`,
       '',
-      'Open the app, sign in with this password, then change it from Account → Change password.',
+      'Open the app, sign in with this password, then change it from Account, then Change password.',
       'If you did not ask for this, reply to this message immediately.'
     ].join('\n')
     const sent = await deliverMail(mail, 'FREE WAY — your new password', body)
