@@ -71,6 +71,9 @@ function loadGis(): Promise<void> {
 
 /** Opens Google's own account chooser and returns the signed-in address. */
 export async function googleAccount(): Promise<{ ok: boolean; email?: string; error?: string }> {
+  // inside the app WebView Google blocks its own sign-in page, so the native
+  // account picker (Credential Manager) answers instead
+  if ((window as any).FreeWayNative?.signInWithGoogle) return nativeGoogleAccount()
   if (!GOOGLE_CLIENT_ID) return { ok: false, error: 'no-client' }
   try { await loadGis() } catch { return { ok: false, error: 'network' } }
   const g = (window as unknown as { google?: any }).google
@@ -93,6 +96,29 @@ export async function googleAccount(): Promise<{ ok: boolean; email?: string; er
       })
       client.requestAccessToken()
     } catch { resolve({ ok: false, error: 'gis' }) }
+  })
+}
+
+function nativeGoogleAccount(): Promise<{ ok: boolean; email?: string; error?: string }> {
+  const w = window as any
+  return new Promise(resolve => {
+    let done = false
+    let timer: number | undefined
+    const finish = (r: { ok: boolean; email?: string; error?: string }) => {
+      if (done) return
+      done = true
+      if (timer) clearTimeout(timer)
+      delete w.__fwGoogle
+      delete w.__fwGoogleError
+      resolve(r)
+    }
+    w.__fwGoogle = (payload: string) => {
+      const email = String(payload || '').split('|')[0].trim()
+      finish(email ? { ok: true, email } : { ok: false, error: 'no-email' })
+    }
+    w.__fwGoogleError = (msg: string) => finish({ ok: false, error: String(msg || 'google') })
+    timer = window.setTimeout(() => finish({ ok: false, error: 'timeout' }), 120000)
+    try { w.FreeWayNative.signInWithGoogle() } catch { finish({ ok: false, error: 'bridge' }) }
   })
 }
 

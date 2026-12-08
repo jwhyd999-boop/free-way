@@ -1,6 +1,17 @@
 package com.minamonir.freeway;
 
 import android.app.Activity;
+import androidx.activity.ComponentActivity;
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.GetCredentialException;
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+import androidx.core.content.ContextCompat;
 import android.app.AlarmManager;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -25,7 +36,7 @@ import android.widget.Toast;
 
 import org.json.JSONObject;
 
-public class MainActivity extends Activity {
+public class MainActivity extends ComponentActivity {
 
     public static final String CHANNEL = "freeway_reminders";
     private static final int REQ_SPEECH = 11;
@@ -179,7 +190,55 @@ public class MainActivity extends Activity {
     }
 
     /* ---------------- JS bridge ---------------- */
+    /** Google account picker through Credential Manager: the WebView cannot run Google's own sign-in page. */
+    private void googleSignIn() {
+        try {
+            CredentialManager cm = CredentialManager.create(this);
+            GetGoogleIdOption option = new GetGoogleIdOption.Builder()
+                    .setServerClientId("64423646122-03h2ak9ea5dhe0617qjm2ps23bitjm6k")
+                    .setFilterByAuthorizedAccounts(false)
+                    .setAutoSelectEnabled(false)
+                    .build();
+            GetCredentialRequest request = new GetCredentialRequest.Builder()
+                    .addCredentialOption(option)
+                    .build();
+            cm.getCredentialAsync(this, request, null, ContextCompat.getMainExecutor(this),
+                    new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                        @Override
+                        public void onResult(GetCredentialResponse response) {
+                            try {
+                                Credential c = response.getCredential();
+                                if (c instanceof CustomCredential
+                                        && GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(c.getType())) {
+                                    GoogleIdTokenCredential g = GoogleIdTokenCredential.createFrom(c.getData());
+                                    String name = g.getDisplayName() == null ? "" : g.getDisplayName();
+                                    jsCall("__fwGoogle", g.getId() + "|" + name);
+                                } else {
+                                    jsCall("__fwGoogleError", "unexpected_credential");
+                                }
+                            } catch (Exception e) {
+                                jsCall("__fwGoogleError", String.valueOf(e.getMessage()));
+                            }
+                        }
+
+                        @Override
+                        public void onError(GetCredentialException e) {
+                            jsCall("__fwGoogleError", String.valueOf(e.getMessage()));
+                        }
+                    });
+        } catch (Exception e) {
+            jsCall("__fwGoogleError", String.valueOf(e.getMessage()));
+        }
+    }
+
     class Bridge {
+        @android.webkit.JavascriptInterface
+        public void signInWithGoogle() {
+            runOnUiThread(new Runnable() {
+                public void run() { googleSignIn(); }
+            });
+        }
+
         @android.webkit.JavascriptInterface
         public void setWidgetSummary(final String line) {
             runOnUiThread(new Runnable() {
