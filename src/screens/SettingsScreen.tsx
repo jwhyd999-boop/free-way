@@ -4,6 +4,7 @@ import { useApp } from '../store'
 import { FwIcon } from '../icons'
 import { useT, Toggle, Modal, Sheet } from '../ui'
 import { db, defaultSettings, type Lang } from '../core'
+import { APP_VERSION } from '../legal'
 import { useNav } from '../nav'
 import { Diagnostics } from './Diagnostics'
 
@@ -109,7 +110,7 @@ export function SettingsScreen() {
         <button className="settings-row" onClick={() => setLockOpen(true)}>
           <span className="ic"><FwIcon name="checkSquare" size={18} /></span>
           <span className="lb"><b>{ar ? 'قفل التطبيق' : 'App lock'}</b><span>{settings.pin ? (ar ? 'مفعّل — بيسأل بعد دقيقة في الخلفية' : 'On — asks after a minute in the background') : (ar ? 'مقفول' : 'Off')}</span></span>
-          <span className="pill">{settings.pin ? '••••' : '—'}</span>
+          <span className="pill">{settings.pin ? (ar ? 'تغيير' : 'Change') : (ar ? 'تفعيل' : 'Turn on')}</span>
         </button>
         <button className="settings-row" onClick={() => setScreen('themes')}>
           <span className="ic"><FwIcon name="palette" size={18} /></span>
@@ -208,7 +209,7 @@ export function SettingsScreen() {
       </div>
 
       <p className="muted" style={{ textAlign: 'center', fontSize: 12, margin: '18px 0' }}>
-        FREE WAY v1.0 · {t('designedBy')}
+        FREE WAY v{APP_VERSION} · {t('designedBy')}
       </p>
 
       <Modal open={confirmReset} onClose={() => setConfirmReset(false)}>
