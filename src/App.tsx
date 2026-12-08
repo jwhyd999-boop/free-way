@@ -15,6 +15,8 @@ import { Today } from './screens/Today'
 import { Tasks } from './screens/Tasks'
 import { Boards } from './screens/Boards'
 import { Notes } from './screens/Notes'
+import { Lock } from './screens/Lock'
+import { RELOCK_MS } from './lock'
 import { CalendarScreen } from './screens/CalendarScreen'
 import { Habits } from './screens/Habits'
 import { Focus } from './screens/Focus'
@@ -172,7 +174,9 @@ export default function App() {
   const t = useT()
   const { loaded, load, settings, tasks, events, habits, saveSettings } = useApp()
   const { screen, setScreen, setCapture, setPalette, newTask, setNewTask, capture, palette, taskId, openTask, offerOpen, setOfferOpen } = useNav()
-  const { user, ready, init } = useAuth()
+  const { user, ready, init, signOut } = useAuth()
+  const [unlocked, setUnlocked] = useState(false)
+  const hiddenAt = useRef(0)
   const [online, setOnline] = useState(navigator.onLine)
   useEffect(() => { init() }, [init])
 
@@ -253,6 +257,15 @@ export default function App() {
   }, [tasks, settings.notifications, notify])
 
   useEffect(() => {
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') hiddenAt.current = Date.now()
+      else if (hiddenAt.current && Date.now() - hiddenAt.current > RELOCK_MS) { hiddenAt.current = 0; setUnlocked(false) }
+    }
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
+  }, [])
+
+  useEffect(() => {
     const onDown = (e: PointerEvent) => {
       const el = (e.target as HTMLElement | null)?.closest('button,[role="button"],.chip,.task,.kcard,.swatch,.palette-item,.settings-row')
       if (el) haptic(7)
@@ -267,6 +280,11 @@ export default function App() {
 
   if (!user) return <AuthScreen />
   if (!user.profile.onboarded) return <ProfileStep />
+
+  // the lock sits in front of everything except sign-in and onboarding
+  if (settings.pin && !unlocked) {
+    return <Lock onUnlock={() => setUnlocked(true)} onForgot={() => { setUnlocked(false); signOut() }} />
+  }
 
   const screens: Record<string, ReactElement> = {
     home: <Today />, tasks: <Tasks />, boards: <Boards />, notes: <Notes />, more: <More />,

@@ -440,3 +440,22 @@ button:active, [role='button']:active, .chip:active, .palette-item:active, .sett
 .drag-line{display:flex;align-items:flex-start;gap:4px}
 .drag-handle{color:var(--muted);opacity:.6;padding:12px 2px 0;background:transparent;touch-action:none;cursor:grab}
 .drag-handle:active{cursor:grabbing}
+
+/* ---------- app lock ---------- */
+.lockwrap{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:26px;background:var(--bg)}
+.lockcard{width:100%;max-width:330px;text-align:center}
+.lockbrand{font-size:22px;font-weight:900;letter-spacing:.14em;color:var(--accent)}
+.lockdots{display:flex;gap:12px;justify-content:center;margin:22px 0 26px}
+.lockdots i{width:13px;height:13px;border-radius:50%;background:var(--surface-2);border:1.5px solid var(--line);transition:transform .15s,background .15s}
+.lockdots i.on{background:var(--accent);border-color:var(--accent);transform:scale(1.08)}
+.lockdots.bad{animation:shake .32s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.lockpad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.lockkey{height:64px;border-radius:20px;background:var(--surface);border:1px solid var(--line);font-size:22px;font-weight:800;color:var(--text);box-shadow:var(--shadow-1)}
+.lockkey:active{transform:scale(.97);background:var(--surface-2)}
+.lockkey.ghost{background:transparent;border-color:transparent;box-shadow:none;color:var(--muted)}
+.lock-forgot{margin-top:18px;font-size:13px;font-weight:700;color:var(--accent);background:transparent}
+.lockfield{display:block;margin-bottom:10px}
+.lockfield span{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px}
+.lockfield input{width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:17px;letter-spacing:.22em;text-align:center}
+.lockerr{color:#d33;font-size:12.5px;font-weight:700;margin:2px 0 10px}

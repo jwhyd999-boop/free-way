@@ -5,6 +5,18 @@ analytics in one app. Offline-first, Arabic RTL and English, installable on Andr
 
 Designed by Mina Monir.
 
+## What it does
+
+Tasks, projects, notes, calendar, habits, goals and focus sessions, all usable with no network.
+Arabic (RTL) and English, light and dark themes, and a Supabase sync that catches up when the
+phone is back online.
+
+- **App lock** — a 4-6 digit PIN hashed with SHA-256 on the device, asked again after a minute
+  in the background. The PIN never leaves the phone; "forgot the PIN" signs the account out.
+- **Backup** — one JSON file with everything the app holds, attachment rows included as metadata
+  (the files themselves stay in the bucket and come back by path). Import replaces what is on the
+  device. "Erase all data" clears the phone and the server rows too.
+
 ## Built on open source
 
 FREE WAY stands on open-source projects, and their licences are respected in full:

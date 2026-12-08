@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
+import { hashPin, pinMatches, validPin } from '../lock'
 import { useApp } from '../store'
 import { FwIcon } from '../icons'
-import { useT, Toggle, Modal } from '../ui'
-import { defaultSettings, type Lang } from '../core'
+import { useT, Toggle, Modal, Sheet } from '../ui'
+import { db, defaultSettings, type Lang } from '../core'
 import { useNav } from '../nav'
 import { Diagnostics } from './Diagnostics'
 
@@ -16,15 +17,45 @@ export function SettingsScreen() {
   const fileRef = useRef<HTMLInputElement>(null)
   const [diag, setDiag] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
+  const [lockOpen, setLockOpen] = useState(false)
+  const [cur, setCur] = useState('')
+  const [pin1, setPin1] = useState('')
+  const [pin2, setPin2] = useState('')
+  const [err, setErr] = useState('')
+  const ar = settings.lang === 'ar'
 
-  const exportJson = () => {
-    const data = { version: 1, exportedAt: new Date().toISOString(), settings, tasks, projects, pages, habits, habitLogs, goals, sessions, events, views }
+  const saveLock = async () => {
+    setErr('')
+    if (settings.pin && !(await pinMatches(cur, settings.pin))) { setErr(ar ? 'الرقم الحالي غلط' : 'That PIN is wrong'); return }
+    if (!validPin(pin1)) { setErr(ar ? 'الرقم من ٤ لـ٦ أرقام' : 'Use 4 to 6 digits'); return }
+    if (pin1 !== pin2) { setErr(ar ? 'الرقمين مش زي بعض' : 'The two PINs differ'); return }
+    saveSettings({ pin: await hashPin(pin1) })
+    setLockOpen(false); setCur(''); setPin1(''); setPin2('')
+    notify(ar ? 'اتفعّل قفل التطبيق' : 'App lock is on')
+  }
+  const removeLock = async () => {
+    setErr('')
+    if (!(await pinMatches(cur, settings.pin))) { setErr(ar ? 'الرقم الحالي غلط' : 'That PIN is wrong'); return }
+    saveSettings({ pin: undefined })
+    setLockOpen(false); setCur(''); setPin1(''); setPin2('')
+    notify(ar ? 'اتشال قفل التطبيق' : 'App lock is off')
+  }
+
+  const exportJson = async () => {
+    const files = await db.attachments.toArray()
+    const templates = await db.templates.toArray()
+    const data = {
+      version: 2, exportedAt: new Date().toISOString(), settings, tasks, projects, pages, habits, habitLogs, goals, sessions, events, views,
+      // file rows travel as metadata only, the file itself stays in the bucket and comes back by path
+      attachments: files.map(({ blob: _blob, ...a }) => a),
+      templates
+    }
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url; a.download = `freeway-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click()
     URL.revokeObjectURL(url)
-    notify('اتنزل ملف النسخة الاحتياطية')
+    notify(`اتنزل ملف النسخة الاحتياطية · ${files.length} مرفق`)
   }
 
   const onFile = async (f: File) => {
@@ -41,6 +72,25 @@ export function SettingsScreen() {
   return (
     <div>
       <Diagnostics open={diag} onClose={() => setDiag(false)} />
+      <Sheet open={lockOpen} onClose={() => { setLockOpen(false); setErr('') }} title={ar ? 'قفل التطبيق' : 'App lock'}>
+        {settings.pin && (
+          <label className="lockfield">
+            <span>{ar ? 'الرقم الحالي' : 'Current PIN'}</span>
+            <input type="password" inputMode="numeric" value={cur} onChange={e => setCur(e.target.value.replace(/\D/g, '').slice(0, 6))} />
+          </label>
+        )}
+        <label className="lockfield">
+          <span>{ar ? 'رقم جديد (٤–٦ أرقام)' : 'New PIN (4–6 digits)'}</span>
+          <input type="password" inputMode="numeric" value={pin1} onChange={e => setPin1(e.target.value.replace(/\D/g, '').slice(0, 6))} />
+        </label>
+        <label className="lockfield">
+          <span>{ar ? 'تأكيد الرقم' : 'Repeat the PIN'}</span>
+          <input type="password" inputMode="numeric" value={pin2} onChange={e => setPin2(e.target.value.replace(/\D/g, '').slice(0, 6))} />
+        </label>
+        {err && <p className="lockerr">{err}</p>}
+        <button className="btn primary block" onClick={saveLock}>{ar ? 'احفظ الرقم' : 'Save the PIN'}</button>
+        {settings.pin && <button className="btn block" style={{ marginTop: 8 }} onClick={removeLock}>{ar ? 'شيل القفل' : 'Remove the lock'}</button>}
+      </Sheet>
       <div className="hello" style={{ marginBottom: 12 }}>
         <h1>{t('settings')}</h1>
         <p>{t('designedBy')}</p>
@@ -56,6 +106,11 @@ export function SettingsScreen() {
             ))}
           </div>
         </div>
+        <button className="settings-row" onClick={() => setLockOpen(true)}>
+          <span className="ic"><FwIcon name="checkSquare" size={18} /></span>
+          <span className="lb"><b>{ar ? 'قفل التطبيق' : 'App lock'}</b><span>{settings.pin ? (ar ? 'مفعّل — بيسأل بعد دقيقة في الخلفية' : 'On — asks after a minute in the background') : (ar ? 'مقفول' : 'Off')}</span></span>
+          <span className="pill">{settings.pin ? '••••' : '—'}</span>
+        </button>
         <button className="settings-row" onClick={() => setScreen('themes')}>
           <span className="ic"><FwIcon name="palette" size={18} /></span>
           <span className="lb"><b>{t('theme')}</b><span>{t('themes')}</span></span>

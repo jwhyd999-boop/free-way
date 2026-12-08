@@ -371,6 +371,23 @@ export async function purgeAttachmentsFor(ownerId: string): Promise<void> {
   for (const a of rows) await removeAttachment(a)
 }
 
+/** Erase every row this user has on the server.
+
+    tasks, notes, calendar_events and attachments carry a deleted_at column, so they
+    get the same tombstone a normal delete writes; habits, habit_logs and templates
+    have no such column and are removed outright. */
+export async function wipeRemote(): Promise<void> {
+  for (const table of [TASKS, NOTES, EVENTS, ATTACHMENTS]) {
+    const { data } = await cloud.from(table).select('id').is('deleted_at', null)
+    for (const r of data ?? []) pushDelete(table, String((r as { id: string }).id))
+  }
+  for (const table of [HABITS, LOGS, TEMPLATES]) {
+    const { data } = await cloud.from(table).select('id')
+    const ids = (data ?? []).map(r => String((r as { id: string }).id))
+    if (ids.length) await cloud.from(table).delete().in('id', ids)
+  }
+}
+
 export async function signedUrl(path: string): Promise<string | null> {
   const r = await cloud.storage.from(BUCKET).createSignedUrl(path, 3600)
   return r.error ? null : (r.data?.signedUrl ?? null)
