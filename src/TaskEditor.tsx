@@ -103,13 +103,20 @@ export function TaskEditor() {
   })
   const keepAsTemplate = async () => {
     if (!draft) return
-    const name = window.prompt(t('templateName'), draft.title)
+    const name = (window.prompt(t('templateName'), draft.title) || '').trim()
     if (!name) return
-    const tpl = {
-      id: uid(), name, title: draft.title, description: draft.description, priority: draft.priority,
+    const body = {
+      name, title: draft.title, description: draft.description, priority: draft.priority,
       estimateMin: draft.estimateMin, tags: [...draft.tags], subtasks: draft.subtasks.map(x => x.title),
-      createdAt: nowISO(), updatedAt: nowISO()
+      updatedAt: nowISO()
     }
+    // one template per name: asking twice updates it instead of piling up chips
+    const sameName = (await db.templates.toArray())
+      .filter(x => x.name.trim() === name)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    const same = sameName[0]
+    for (const extra of sameName.slice(1)) await db.templates.delete(extra.id)
+    const tpl: Template = same ? { ...same, ...body } : { id: uid(), createdAt: nowISO(), ...body }
     await db.templates.put(tpl)
     pushTemplate(tpl)
     setTpls(await db.templates.toArray())
@@ -244,7 +251,7 @@ export function TaskEditor() {
       {tpls.length > 0 && (
         <Field label={t('templates')}>
           <div className="chips">
-            {tpls.map(tp => (
+            {tpls.filter((tp, i, arr) => arr.findIndex(x => x.name.trim() === tp.name.trim()) === i).map(tp => (
               <button key={tp.id} className="chip" onClick={() => applyTemplate(tp)}>{tp.name}</button>
             ))}
           </div>
