@@ -27,3 +27,19 @@ both passwords from `android/local.properties` (git-ignored) and the hardcoded v
 The old value remains in this repository's git history. A password on its own cannot sign
 anything without the key file, so the conclusion in this document is unchanged: the key file
 never left the private backups, and the signing key stays as it is.
+
+## Password rotation, 9 December 2026
+
+The store password was rotated. The keystore is PKCS12, so one password covers both the store and
+the key. The certificate is untouched: SHA-1 `46D13BCA5CACC493DB6E51F21049C1756819D8D0` and
+SHA-256 `dfed033d466a9b73b320e2e4217cc1dcda743d791df13f02161a77af79e7c295` are the same as
+before, so apps already installed keep updating normally.
+
+The old password stays readable in this repository's public history, so treat it as public and
+give it no further use. Only the key file on Google Drive (file id
+`1G6pgYoFDCXXyglVJjn_plTfKO_-KbjiA`) and the working copy used for builds open with the new
+password; any older copy of the key file still opens with the old one and should be deleted
+rather than kept.
+
+The new password lives in `android/local.properties`, which is git-ignored, and in the vault item
+"FREE WAY Android keystore (yawmi)".
