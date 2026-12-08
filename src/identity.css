@@ -253,7 +253,7 @@ html[data-theme='dark'] {
 .fw-shelf .cmd svg { width: 24px; height: 24px; stroke-width: 2.4; }
 
 /* the shelf needs room under the content */
-.fw-main-pad { padding-bottom: 132px; }
+.fw-main-pad { padding-bottom: 8px; }
 
 @media (prefers-reduced-motion: reduce) {
   .fw-card, .fw-stagger > *, .fw-btn, .fw-habit, .fw-shelf button { animation: none !important; transition: none !important; }

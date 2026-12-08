@@ -70,7 +70,7 @@ h1,h2,h3,h4,p{margin:0}
   background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-sm);color:var(--text);
 }
 .icon-btn:active{transform:scale(.95)}
-.main{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:0 16px calc(var(--nav-h) + env(safe-area-inset-bottom) + 22px)}
+.main{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:0 16px calc(104px + env(safe-area-inset-bottom))}
 .screen{max-width:720px;margin:0 auto;padding-top:6px;animation:fade .28s var(--ease)}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
