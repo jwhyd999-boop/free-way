@@ -40,7 +40,7 @@ public class MainActivity extends ComponentActivity {
 
     public static final String CHANNEL = "freeway_reminders";
     private static final int REQ_SPEECH = 11;
-    public static final String VERSION = "1.1";
+    public static final String VERSION = "1.4";
 
     private WebView web;
     private MiniServer server;
@@ -48,7 +48,12 @@ public class MainActivity extends ComponentActivity {
 
     @Override
     protected void onCreate(Bundle b) {
-        super.onCreate(b);
+        try {
+            super.onCreate(b);
+        } catch (Throwable e) {
+            showFatal(e);
+            return;
+        }
         int bg = Color.parseColor("#FAF7F4");
         getWindow().setStatusBarColor(bg);
         getWindow().setNavigationBarColor(bg);
@@ -77,15 +82,36 @@ public class MainActivity extends ComponentActivity {
             });
             web.loadUrl("http://127.0.0.1:" + port + "/index.html");
             setContentView(web);
-        } catch (Exception e) {
-            Toast.makeText(this, "خطأ في التشغيل: " + e.getMessage(), Toast.LENGTH_LONG).show();
-            finish();
+        } catch (Throwable e) {
+            showFatal(e);
             return;
         }
 
-        createChannel();
-        askNotifications();
-        handleIntent(getIntent());
+        try {
+            createChannel();
+            askNotifications();
+            handleIntent(getIntent());
+        } catch (Throwable ignored) {
+            // notifications are a bonus; they must never stop the app from opening
+        }
+    }
+
+    /** Last line of defence: if startup fails, show the reason on screen instead of closing. */
+    private void showFatal(Throwable e) {
+        try {
+            String msg = e == null ? "unknown" : (e.getClass().getSimpleName() + ": " + e.getMessage());
+            android.util.Log.e("FREE WAY", "startup failed: " + msg, e);
+            android.widget.ScrollView sv = new android.widget.ScrollView(this);
+            android.widget.TextView tv = new android.widget.TextView(this);
+            tv.setText("FREE WAY مش قادر يفتح\n\n" + msg + "\n\nابعت الصورة دي عشان نصلّحها.");
+            tv.setTextColor(0xFFFFFFFF);
+            tv.setTextSize(15f);
+            tv.setPadding(48, 120, 48, 48);
+            sv.setBackgroundColor(0xFF121014);
+            sv.addView(tv);
+            setContentView(sv);
+        } catch (Throwable ignored) {
+        }
     }
 
     @Override
