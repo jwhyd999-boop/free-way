@@ -17,3 +17,13 @@ What changed instead:
 - A backup copy of the key file is kept outside the repository.
 - If the key file ever leaks, the decision has to be revisited immediately: at that point the
   upload key is burned and Google Play App Signing becomes the only safe route.
+
+## Update, 9 December 2026
+
+The password was also still sitting in `android/build.sh`, the legacy manual build script, in
+plain text on the `apksigner` line. That contradicted the claim above, so the script now reads
+both passwords from `android/local.properties` (git-ignored) and the hardcoded values are gone.
+
+The old value remains in this repository's git history. A password on its own cannot sign
+anything without the key file, so the conclusion in this document is unchanged: the key file
+never left the private backups, and the signing key stays as it is.

@@ -18,7 +18,11 @@ java -jar ~/yawmi/ecj.jar -nowarn -source 8 -target 8 -bootclasspath $AJ -cp $AJ
 $BT/d8 --lib $AJ --min-api 23 --output build/dex $(find build/classes -name '*.class')
 cd build/dex && zip -q ../app-unsigned.apk classes.dex && cd ../..
 $BT/zipalign -f 4 build/app-unsigned.apk build/app-aligned.apk
-$BT/apksigner sign --ks ~/yawmi/keystore.jks --ks-pass pass:yawmi2026 --key-pass pass:yawmi2026 \
+# signing passwords come from local.properties (git-ignored); never hardcode them here
+KS_PASS=$(grep -m1 '^fw.storePassword=' local.properties | cut -d= -f2-)
+KEY_PASS=$(grep -m1 '^fw.keyPassword=' local.properties | cut -d= -f2-)
+export KS_PASS KEY_PASS
+$BT/apksigner sign --ks ~/yawmi/keystore.jks --ks-pass env:KS_PASS --key-pass env:KEY_PASS \
   --ks-key-alias yawmi --out build/freeway.apk build/app-aligned.apk
 echo "=== verify ==="
 $BT/apksigner verify --print-certs build/freeway.apk | head -5
