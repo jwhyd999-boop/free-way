@@ -588,20 +588,92 @@ html[data-theme='midnight'] .fw-shelf {
 }
 @keyframes drawRing { to { stroke-dashoffset: 0; } }
 @keyframes drawTick { to { stroke-dashoffset: 0; } }
-.offer-done { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; animation: authIn .4s var(--fw-ease) both; }
-.offer-done h3 { font-size: 19px; font-weight: 900; }
+/* launch offer: one warm hero, a ten-segment meter, then the code */
+.offer-body { display: flex; flex-direction: column; gap: 14px; }
+.offer-hero {
+  position: relative; overflow: hidden;
+  border-radius: 22px; padding: 15px 17px 17px;
+  color: #fff;
+  background: linear-gradient(148deg, #FF9A6A 0%, var(--accent) 52%, #B23C12 100%);
+  box-shadow: 0 22px 40px -24px color-mix(in srgb, var(--accent) 92%, transparent), inset 0 1px 0 rgba(255,255,255,.35);
+  animation: offerIn .5s var(--fw-ease) both;
+}
+.offer-hero::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.32) 48%, transparent 64%);
+  transform: translateX(-130%);
+  animation: offerSweep 3.6s var(--fw-ease) .6s infinite;
+}
+@keyframes offerSweep { 0% { transform: translateX(-130%); } 60%, 100% { transform: translateX(130%); } }
+.offer-hero-eyebrow {
+  display: inline-block; font-size: 11px; font-weight: 800;
+  padding: 5px 10px; border-radius: 999px;
+  background: rgba(255,255,255,.18);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.3);
+}
+.offer-hero h3 { margin: 9px 0 3px; font-size: 25px; font-weight: 900; letter-spacing: -.4px; }
+.offer-hero p { font-size: 12.5px; line-height: 1.65; color: rgba(255,255,255,.9); }
+
+.offer-count { animation: offerIn .5s var(--fw-ease) .08s both; }
+.offer-count-line { font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 9px; }
+.offer-count-line b { font-size: 17px; font-weight: 900; color: var(--text); }
+.offer-meter { display: grid; direction: ltr; grid-template-columns: repeat(10, 1fr); gap: 5px; }
+.offer-seg {
+  height: 9px; border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  transform-origin: center;
+  animation: offerSeg .42s var(--fw-ease) both;
+}
+.offer-seg.on {
+  background: linear-gradient(180deg, #FF9A6A, var(--accent));
+  box-shadow: 0 4px 10px -4px color-mix(in srgb, var(--accent) 80%, transparent);
+}
+@keyframes offerSeg { from { transform: scaleX(.25); opacity: .35; } to { transform: scaleX(1); opacity: 1; } }
+
+.offer-perks { display: flex; flex-wrap: wrap; gap: 7px; animation: offerIn .5s var(--fw-ease) .16s both; }
+.offer-perk {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11.5px; font-weight: 800; color: var(--text);
+  background: #fff; border-radius: 999px; padding: 6px 11px 6px 8px;
+  box-shadow: 0 8px 18px -16px rgba(92,54,34,.8), inset 0 0 0 1px var(--fw-hair);
+}
+.offer-perk i {
+  display: grid; place-items: center; width: 17px; height: 17px; border-radius: 999px;
+  color: #fff; background: linear-gradient(160deg, #FF9A6A, var(--accent));
+}
+.offer-perk svg { width: 12px; height: 12px; }
+
+.offer-field { animation: offerIn .5s var(--fw-ease) .22s both; }
+.offer-field input { text-transform: uppercase; letter-spacing: 1.6px; font-weight: 800; }
+.offer-cta { position: relative; overflow: hidden; animation: offerIn .5s var(--fw-ease) .28s both; }
+.offer-cta::after {
+  content: ''; position: absolute; top: 0; bottom: 0; width: 42%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.5), transparent);
+  transform: translateX(-160%);
+  animation: offerSweep 2.8s var(--fw-ease) 1s infinite;
+}
+.offer-cta:disabled::after { animation: none; }
+.offer-cta:active { transform: scale(.985); }
+
+.offer-done { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 7px; animation: authIn .4s var(--fw-ease) both; }
+.offer-done-badge { position: relative; display: grid; place-items: center; padding: 4px; }
+.offer-done-badge::before {
+  content: ''; position: absolute; inset: -14px; border-radius: 999px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 30%, transparent), transparent 68%);
+  animation: offerPulse 2.2s var(--fw-ease) infinite;
+}
+@keyframes offerPulse { 0%, 100% { transform: scale(.86); opacity: .55; } 50% { transform: scale(1.06); opacity: 1; } }
+.offer-done h3 { font-size: 20px; font-weight: 900; }
+.offer-done-label { font-size: 12px; font-weight: 700; color: var(--muted); }
 .offer-big { display: flex; align-items: baseline; gap: 6px; }
-.offer-big b { font-size: 46px; font-weight: 900; letter-spacing: -2px; color: var(--accent); }
+.offer-big b { font-size: 50px; font-weight: 900; letter-spacing: -2.5px; color: var(--accent); }
 .offer-big span { font-size: 13px; font-weight: 800; color: var(--muted); }
+.offer-done .offer-meter { width: 100%; margin: 2px 0 4px; }
 .offer-note { font-size: 12.5px; line-height: 1.6; color: var(--text); }
 .offer-note.muted { color: var(--muted); }
-.offer-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
-.offer-head p { font-size: 12.5px; line-height: 1.6; color: var(--muted); }
-.offer-pill {
-  flex: 0 0 auto; font-size: 13px; font-weight: 900; color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-  border-radius: 999px; padding: 7px 12px;
-}
+.offer-shake { animation: offerShake .34s var(--fw-ease) both; color: #B4341B; font-weight: 700; }
+@keyframes offerShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(4px); } 60% { transform: translateX(-3px); } }
+@keyframes offerIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
 /* sheets read as glass but never let the page behind compete with the content */
 .sheet-inner {
@@ -611,3 +683,8 @@ html[data-theme='midnight'] .fw-shelf {
   border-radius: 28px 28px 0 0;
 }
 .sheet-inner { background: var(--surface); }
+
+/* the claim button reads as unavailable until the code is long enough */
+.offer-cta:disabled { opacity: .5; box-shadow: none; filter: saturate(.6); }
+
+.offer-field input { text-align: end; }
