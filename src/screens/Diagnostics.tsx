@@ -19,7 +19,11 @@ function Row({ ok, label, detail }: { ok: boolean | null; label: string; detail?
   return (
     <div className="diag-row">
       <span className={'diag-mark' + (ok === null ? ' idle' : ok ? ' ok' : ' bad')} aria-hidden="true">
-        {ok === null ? '—' : ok ? '✓' : '✗'}
+        {ok === null
+          ? <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M6 12h12" /></svg>
+          : ok
+            ? <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
+            : <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>}
       </span>
       <span className="diag-label">{label}</span>
       {detail && <span className="diag-detail">{detail}</span>}
@@ -37,9 +41,11 @@ export function Diagnostics({ open, onClose }: { open: boolean; onClose: () => v
   return (
     <Sheet open={open} onClose={onClose} title={L('تشخيص التطبيق', 'App diagnostics')}>
       <p className="diag-lead">
-        {L('بنتأكد إيه اللي شغال فعلاً على الجهاز ده. اللي عليه ✗ مش متوصل.', 'What actually works on this device. Anything with ✗ is not wired yet.')}
+        {native
+          ? L('بنتأكد إيه اللي شغال فعلاً على الجهاز ده.', 'What actually works on this device.')
+          : L('انت على المتصفح دلوقتي. التشخيص الكامل بيظهر جوه تطبيق أندرويد.', 'You are in the browser. The full check appears inside the Android app.')}
       </p>
-      <div className="diag-list">
+      {native && (<div className="diag-list">
         <Row ok={native} label={L('قشرة التطبيق', 'App shell')} detail={native ? L('متصل', 'connected') : L('متصفح', 'browser')} />
         <Row ok={native ? (caps.version ? true : null) : null} label={L('الإصدار', 'Version')} detail={caps.version ? 'FREE WAY ' + caps.version : L('ويب', 'web')} />
         <Row ok={native ? !!caps.google : null} label={L('الدخول بجوجل', 'Google sign-in')} detail={native ? (caps.google ? L('متوصل', 'wired') : L('مش متوصل', 'not wired')) : L('متصفح', 'browser')} />
@@ -47,7 +53,12 @@ export function Diagnostics({ open, onClose }: { open: boolean; onClose: () => v
         <Row ok={native ? !!caps.service : null} label={L('مؤقت في الخلفية', 'Background timer')} detail={native ? (caps.service ? L('شغال', 'running service') : L('مش متوصل', 'not wired')) : L('متصفح', 'browser')} />
         <Row ok={notif === 'granted'} label={L('الإشعارات', 'Notifications')} detail={notif} />
         <Row ok={caps.android ? true : null} label={L('أندرويد', 'Android')} detail={caps.android ? 'API ' + caps.android : '—'} />
-      </div>
+      </div>)}
+      {!native && (
+        <div className="diag-list">
+          <Row ok={notif === 'granted' ? true : null} label={L('إشعارات المتصفح', 'Browser notifications')} detail={notif} />
+        </div>
+      )}
       <button className="btn primary block" style={{ marginTop: 14 }} onClick={onClose}>{L('تمام', 'Done')}</button>
     </Sheet>
   )
