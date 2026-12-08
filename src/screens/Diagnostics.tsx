@@ -36,7 +36,11 @@ export function Diagnostics({ open, onClose }: { open: boolean; onClose: () => v
   const L = (ar: string, en: string) => (lang === 'ar' ? ar : en)
   const caps = open ? readCaps() : {}
   const native = typeof window !== 'undefined' && !!(window as unknown as { FreeWayNative?: unknown }).FreeWayNative
-  const notif = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported'
+  const rawNotif = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported'
+  const notif = L(
+    rawNotif === 'granted' ? 'مسموح' : rawNotif === 'denied' ? 'مرفوض' : rawNotif === 'default' ? 'لسه ما اتسألش' : 'المتصفح مش بيدعمها',
+    rawNotif === 'granted' ? 'allowed' : rawNotif === 'denied' ? 'blocked' : rawNotif === 'default' ? 'not asked yet' : 'not supported'
+  )
 
   return (
     <Sheet open={open} onClose={onClose} title={L('تشخيص التطبيق', 'App diagnostics')}>
@@ -49,14 +53,14 @@ export function Diagnostics({ open, onClose }: { open: boolean; onClose: () => v
         <Row ok={native} label={L('قشرة التطبيق', 'App shell')} detail={native ? L('متصل', 'connected') : L('متصفح', 'browser')} />
         <Row ok={native ? (caps.version ? true : null) : null} label={L('الإصدار', 'Version')} detail={caps.version ? 'FREE WAY ' + caps.version : L('ويب', 'web')} />
         <Row ok={native ? !!caps.google : null} label={L('الدخول بجوجل', 'Google sign-in')} detail={native ? (caps.google ? L('متوصل', 'wired') : L('مش متوصل', 'not wired')) : L('متصفح', 'browser')} />
-        <Row ok={native ? !!caps.speech : null} label={L('إدخال الصوت', 'Voice input')} detail={native ? (caps.speech ? L('محرك الكلام موجود', 'recognizer present') : L('مفيش محرك كلام', 'no recognizer')) : L('Web Speech', 'Web Speech')} />
+        <Row ok={native ? !!caps.speech : null} label={L('إدخال الصوت', 'Voice input')} detail={native ? (caps.speech ? L('محرك الكلام موجود', 'recognizer present') : L('مفيش محرك كلام', 'no recognizer')) : L('صوت المتصفح', 'browser speech')} />
         <Row ok={native ? !!caps.service : null} label={L('مؤقت في الخلفية', 'Background timer')} detail={native ? (caps.service ? L('شغال', 'running service') : L('مش متوصل', 'not wired')) : L('متصفح', 'browser')} />
-        <Row ok={notif === 'granted'} label={L('الإشعارات', 'Notifications')} detail={notif} />
-        <Row ok={caps.android ? true : null} label={L('أندرويد', 'Android')} detail={caps.android ? 'API ' + caps.android : '—'} />
+        <Row ok={rawNotif === 'granted'} label={L('الإشعارات', 'Notifications')} detail={notif} />
+        <Row ok={caps.android ? true : null} label={L('أندرويد', 'Android')} detail={caps.android ? L('إصدار ' + caps.android, 'API ' + caps.android) : '—'} />
       </div>)}
       {!native && (
         <div className="diag-list">
-          <Row ok={notif === 'granted' ? true : null} label={L('إشعارات المتصفح', 'Browser notifications')} detail={notif} />
+          <Row ok={rawNotif === 'granted' ? true : null} label={L('إشعارات المتصفح', 'Browser notifications')} detail={notif} />
         </div>
       )}
       <button className="btn primary block" style={{ marginTop: 14 }} onClick={onClose}>{L('تمام', 'Done')}</button>
