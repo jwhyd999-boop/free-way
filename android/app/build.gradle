@@ -7,17 +7,21 @@ android {
     defaultConfig {
         applicationId "com.minamonir.freeway"
         minSdk 23
-        targetSdk 34
+        targetSdk 36
         versionCode 14
         versionName "2.3"
     }
 
     signingConfigs {
         release {
-            storeFile file(System.getProperty("user.home") + "/yawmi/keystore.jks")
-            storePassword "yawmi2026"
-            keyAlias "yawmi"
-            keyPassword "yawmi2026"
+            // the passwords live in local.properties, which is never committed
+            def props = new Properties()
+            def local = rootProject.file("local.properties")
+            if (local.exists()) local.withInputStream { props.load(it) }
+            storeFile file(props.getProperty("fw.storeFile", System.getProperty("user.home") + "/yawmi/keystore.jks"))
+            storePassword props.getProperty("fw.storePassword", "")
+            keyAlias props.getProperty("fw.keyAlias", "yawmi")
+            keyPassword props.getProperty("fw.keyPassword", "")
         }
     }
 

@@ -27,6 +27,10 @@ import android.os.Bundle;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.widget.FrameLayout;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebSettings;
@@ -40,7 +44,7 @@ public class MainActivity extends ComponentActivity {
 
     public static final String CHANNEL = "freeway_reminders";
     private static final int REQ_SPEECH = 11;
-    public static final String VERSION = "1.4";
+    public static final String VERSION = "2.3";
 
     private WebView web;
     private MiniServer server;
@@ -81,7 +85,7 @@ public class MainActivity extends ComponentActivity {
                 }
             });
             web.loadUrl("http://127.0.0.1:" + port + "/index.html");
-            setContentView(web);
+            setContentView(fitSystemBars(web, bg));
         } catch (Throwable e) {
             showFatal(e);
             return;
@@ -97,6 +101,40 @@ public class MainActivity extends ComponentActivity {
     }
 
     /** Last line of defence: if startup fails, show the reason on screen instead of closing. */
+    /** Android 15+ draws edge to edge whatever the app asks for, so the page is inset by the
+        status and navigation bars itself instead of sliding under them. */
+    private View fitSystemBars(View content, int bg) {
+        FrameLayout holder = new FrameLayout(this);
+        holder.setBackgroundColor(bg);
+        holder.addView(content, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        holder.setOnApplyWindowInsetsListener((v, insets) -> {
+            int l, t, r, bo;
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets bars = insets.getInsets(
+                        WindowInsets.Type.systemBars() | WindowInsets.Type.ime());
+                l = bars.left; t = bars.top; r = bars.right; bo = bars.bottom;
+            } else {
+                l = insets.getSystemWindowInsetLeft(); t = insets.getSystemWindowInsetTop();
+                r = insets.getSystemWindowInsetRight(); bo = insets.getSystemWindowInsetBottom();
+            }
+            v.setPadding(l, t, r, bo);
+            return insets;
+        });
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setStatusBarColor(Color.TRANSPARENT);
+            getWindow().setNavigationBarColor(Color.TRANSPARENT);
+            WindowInsetsController c = getWindow().getInsetsController();
+            if (c != null) c.setSystemBarsAppearance(
+                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                            | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                            | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+        }
+        holder.requestApplyInsets();
+        return holder;
+    }
+
     private void showFatal(Throwable e) {
         try {
             String msg = e == null ? "unknown" : (e.getClass().getSimpleName() + ": " + e.getMessage());
