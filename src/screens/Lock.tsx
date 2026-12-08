@@ -50,12 +50,12 @@ export function Lock({ onUnlock, onForgot }: { onUnlock: () => void; onForgot: (
         {msg && <p className="lockerr" role="alert" style={{ marginTop: 0 }}>{msg}</p>}
         <div className="lockpad">
           {keys.map(k => <button key={k} className="lockkey" onClick={() => press(k)}>{k}</button>)}
-          <button className="lockkey ghost" onClick={() => setPin('')} aria-label="clear">
-            <FwIcon name="x" size={16} />
-          </button>
-          <button className="lockkey" onClick={() => press('0')}>0</button>
           <button className="lockkey ghost" onClick={() => setPin(p => p.slice(0, -1))} aria-label="back">
             <FwIcon name="arrowLeft" size={16} />
+          </button>
+          <button className="lockkey" onClick={() => press('0')}>0</button>
+          <button className="lockkey ghost" onClick={() => setPin('')} aria-label="clear">
+            <FwIcon name="x" size={16} />
           </button>
         </div>
         <button className="linkish lock-forgot" onClick={onForgot}>

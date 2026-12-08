@@ -24,6 +24,7 @@ export function CalendarScreen() {
   const { tasks, events, saveEvent, removeEvent, saveTask } = useApp()
   const { openTask } = useNav()
   const [view, setView] = useState<keyof typeof VIEWS>('month')
+  const [fcView, setFcView] = useState('dayGridMonth')
   const [label, setLabel] = useState('')
   const [selected, setSelected] = useState(() => ymd(new Date()))
   const [open, setOpen] = useState(false)
@@ -148,9 +149,27 @@ export function CalendarScreen() {
           eventResize={onDrop}
           datesSet={info => {
             setLabel(info.view.title)
+            setFcView(info.view.type)
             if (info.view.type !== 'dayGridMonth') setSelected(ymd(info.view.currentStart))
           }}
-          dateClick={info => openAt(info.date)}
+          eventDisplay={fcView === 'dayGridMonth' ? 'none' : 'auto'}
+          dayCellContent={arg => {
+            const isMonth = fcView === 'dayGridMonth'
+            const n = isMonth ? dayItems(ymd(arg.date)).length : 0
+            if (!isMonth) return arg.dayNumberText
+            return (
+              <div className="fc-daycell">
+                <span>{arg.dayNumberText}</span>
+                {n > 0 && <span className="fc-count">{n}</span>}
+              </div>
+            )
+          }}
+          dateClick={info => {
+            const api = cal.current?.getApi()
+            // a month cell is too small for a title, so a tap opens that day
+            if (api && api.view.type === 'dayGridMonth') { setView('day'); api.changeView(VIEWS.day, info.date); return }
+            openAt(info.date)
+          }}
           eventClick={info => {
             const id = info.event.id
             if (id.startsWith('t:')) openTask(id.slice(2))
