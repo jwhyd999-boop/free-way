@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactElement } from 'react'
 import { useApp } from '../store'
 import { useNav } from '../nav'
+import { FwIcon } from '../icons'
 import { useT, Ring, TaskRow, fmtDate } from '../ui'
 import { analytics, buildDayPlan, recommend, sameDay, today, ymd } from '../core'
 
@@ -210,7 +211,7 @@ export function Dashboard() {
         <div className="card tight">
           {widgets.map(w => (
             <div key={w.id} className="settings-row">
-              <span className="ic">{w.hidden ? '🚫' : '👁'}</span>
+              <span className="ic">{w.hidden ? <FwIcon name="ban" size={18} /> : <FwIcon name="eye" size={18} />}</span>
               <span className="lb"><b>{labels[w.id] ?? w.id}</b></span>
               <button className="btn sm" onClick={() => move(w.id, -1)}>↑</button>
               <button className="btn sm" onClick={() => move(w.id, 1)}>↓</button>

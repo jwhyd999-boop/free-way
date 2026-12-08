@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { useApp } from '../store'
+import { FwIcon } from '../icons'
 import { useT, Toggle, Modal } from '../ui'
 import { defaultSettings, type Lang } from '../core'
 import { useNav } from '../nav'
@@ -49,7 +50,7 @@ export function SettingsScreen() {
 
       <div className="card tight">
         <div className="settings-row">
-          <span className="ic">🌐</span>
+          <span className="ic"><FwIcon name="globe" size={18} /></span>
           <span className="lb"><b>{t('language')}</b><span>{settings.lang === 'ar' ? 'العربية (RTL)' : 'English (LTR)'}</span></span>
           <div className="seg" style={{ width: 130 }}>
             {(['ar', 'en'] as Lang[]).map(l => (
@@ -58,12 +59,12 @@ export function SettingsScreen() {
           </div>
         </div>
         <button className="settings-row" onClick={() => setScreen('themes')}>
-          <span className="ic">🎨</span>
+          <span className="ic"><FwIcon name="palette" size={18} /></span>
           <span className="lb"><b>{t('theme')}</b><span>{t('themes')}</span></span>
           <span className="muted">›</span>
         </button>
         <button className="settings-row" onClick={() => setDiag(true)}>
-          <span className="ic">🩺</span>
+          <span className="ic"><FwIcon name="pulse" size={18} /></span>
           <span className="lb">
             <b>{settings.lang === 'ar' ? 'تشخيص التطبيق' : 'App diagnostics'}</b>
             <span>{settings.lang === 'ar' ? 'جوجل · الصوت · المؤقت' : 'Google · voice · timer'}</span>
@@ -71,36 +72,25 @@ export function SettingsScreen() {
           <span className="muted">›</span>
         </button>
         <button className="settings-row" onClick={() => setScreen('notifications')}>
-          <span className="ic">🔔</span>
+          <span className="ic"><FwIcon name="bell" size={18} /></span>
           <span className="lb"><b>{t('notifications')}</b><span>{settings.notifications ? t('on') : t('off')}</span></span>
           <span className="muted">›</span>
         </button>
         <button className="settings-row" onClick={() => setOffer(true)}>
-          <span className="ic">🎁</span>
+          <span className="ic"><FwIcon name="gift" size={18} /></span>
           <span className="lb"><b>{t('offer')}</b><span>{t('offerSub')}</span></span>
           <span className="muted">›</span>
         </button>
         <button className="settings-row" onClick={() => setScreen('account')}>
-          <span className="ic">👤</span>
+          <span className="ic"><FwIcon name="user" size={18} /></span>
           <span className="lb"><b>{t('account')}</b><span>{t('profileAndPassword')}</span></span>
           <span className="muted">›</span>
         </button>
-        <div className="settings-row" style={{ alignItems: 'flex-start' }}>
-          <span className="ic">🎯</span>
-          <span className="lb">
-            <b>{t('accent')}</b>
-            <div className="swatches" style={{ marginTop: 8 }}>
-              {ACCENTS.map(c => (
-                <button key={c} className={'swatch' + (settings.accent === c ? ' on' : '')} style={{ background: c }} onClick={() => saveSettings({ accent: c })} aria-label={c} />
-              ))}
-            </div>
-          </span>
-        </div>
       </div>
 
       <div className="card tight">
         <div className="settings-row">
-          <span className="ic">🕘</span>
+          <span className="ic"><FwIcon name="clock" size={18} /></span>
           <span className="lb"><b>{t('workHours')}</b><span>{settings.workStart} → {settings.workEnd}</span></span>
           <div style={{ display: 'flex', gap: 6 }}>
             <input type="time" value={settings.workStart} onChange={e => saveSettings({ workStart: e.target.value })}
@@ -110,7 +100,7 @@ export function SettingsScreen() {
           </div>
         </div>
         <div className="settings-row">
-          <span className="ic">📅</span>
+          <span className="ic"><FwIcon name="calendar" size={18} /></span>
           <span className="lb"><b>{t('weekStart')}</b><span>{settings.weekStart === 6 ? (settings.lang === 'ar' ? 'السبت' : 'Saturday') : (settings.lang === 'ar' ? 'الأحد' : 'Sunday')}</span></span>
           <div className="seg" style={{ width: 120 }}>
             <button className={settings.weekStart === 6 ? 'on' : ''} onClick={() => saveSettings({ weekStart: 6 })}>س</button>
@@ -118,7 +108,7 @@ export function SettingsScreen() {
           </div>
         </div>
         <div className="settings-row">
-          <span className="ic">🔔</span>
+          <span className="ic"><FwIcon name="bell" size={18} /></span>
           <span className="lb"><b>{t('notifications')}</b><span>{settings.notifications ? 'on' : 'off'}</span></span>
           <Toggle on={settings.notifications} onChange={v => {
             saveSettings({ notifications: v })
@@ -126,7 +116,7 @@ export function SettingsScreen() {
           }} />
         </div>
         <div className="settings-row">
-          <span className="ic">✨</span>
+          <span className="ic"><FwIcon name="sparkles" size={18} /></span>
           <span className="lb"><b>{t('planProposal')}</b><span>{settings.autoPlan ? 'on' : 'off'}</span></span>
           <Toggle on={settings.autoPlan} onChange={v => saveSettings({ autoPlan: v })} />
         </div>
@@ -147,15 +137,15 @@ export function SettingsScreen() {
 
       <div className="card tight">
         <button className="settings-row" onClick={exportJson}>
-          <span className="ic">⬇️</span><span className="lb"><b>{t('exportJson')}</b><span>JSON</span></span><span className="muted">›</span>
+          <span className="ic"><FwIcon name="download" size={18} /></span><span className="lb"><b>{t('exportJson')}</b><span>JSON</span></span><span className="muted">›</span>
         </button>
         <button className="settings-row" onClick={() => fileRef.current?.click()}>
-          <span className="ic">⬆️</span><span className="lb"><b>{t('importJson')}</b><span>JSON</span></span><span className="muted">›</span>
+          <span className="ic"><FwIcon name="upload" size={18} /></span><span className="lb"><b>{t('importJson')}</b><span>JSON</span></span><span className="muted">›</span>
         </button>
         <input ref={fileRef} type="file" accept="application/json" style={{ display: 'none' }}
           onChange={e => { const f = e.target.files?.[0]; if (f) onFile(f) }} />
         <button className="settings-row" onClick={() => setConfirmReset(true)}>
-          <span className="ic">🗑️</span><span className="lb"><b style={{ color: '#D2543B' }}>{t('reset')}</b></span><span className="muted">›</span>
+          <span className="ic"><FwIcon name="trash" size={18} /></span><span className="lb"><b style={{ color: '#D2543B' }}>{t('reset')}</b></span><span className="muted">›</span>
         </button>
       </div>
 

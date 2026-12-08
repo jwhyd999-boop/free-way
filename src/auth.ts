@@ -1,3 +1,4 @@
+import { setGoogleError, clearGoogleError } from './googleDebug'
 import Dexie, { type Table } from 'dexie'
 import { create } from 'zustand'
 
@@ -107,6 +108,8 @@ function nativeGoogleAccount(): Promise<{ ok: boolean; email?: string; error?: s
     const finish = (r: { ok: boolean; email?: string; error?: string }) => {
       if (done) return
       done = true
+      if (r.ok) clearGoogleError()
+      else setGoogleError(r.error || 'unknown')
       if (timer) clearTimeout(timer)
       delete w.__fwGoogle
       delete w.__fwGoogleError

@@ -1,4 +1,5 @@
 import { useApp } from '../store'
+import { getGoogleError } from '../googleDebug'
 import { Sheet } from '../ui'
 
 interface Caps {
@@ -36,6 +37,7 @@ export function Diagnostics({ open, onClose }: { open: boolean; onClose: () => v
   const L = (ar: string, en: string) => (lang === 'ar' ? ar : en)
   const caps = open ? readCaps() : {}
   const native = typeof window !== 'undefined' && !!(window as unknown as { FreeWayNative?: unknown }).FreeWayNative
+  const gErr = getGoogleError()
   const rawNotif = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported'
   const notif = L(
     rawNotif === 'granted' ? 'مسموح' : rawNotif === 'denied' ? 'مرفوض' : rawNotif === 'default' ? 'لسه ما اتسألش' : 'المتصفح مش بيدعمها',
@@ -54,6 +56,7 @@ export function Diagnostics({ open, onClose }: { open: boolean; onClose: () => v
         <Row ok={native} label={L('قشرة التطبيق', 'App shell')} detail={native ? L('متصل', 'connected') : L('متصفح', 'browser')} />
         <Row ok={native ? (caps.version ? true : null) : null} label={L('الإصدار', 'Version')} detail={caps.version ? 'FREE WAY ' + caps.version : L('ويب', 'web')} />
         <Row ok={native ? !!caps.google : null} label={L('الدخول بجوجل', 'Google sign-in')} detail={native ? (caps.google ? L('متوصل', 'wired') : L('مش متوصل', 'not wired')) : L('متصفح', 'browser')} />
+        <Row ok={gErr.message ? false : null} label={L('آخر خطأ جوجل', 'Last Google error')} detail={gErr.message ? gErr.message : L('مفيش', 'none')} />
         <Row ok={native ? !!caps.speech : null} label={L('إدخال الصوت', 'Voice input')} detail={native ? (caps.speech ? L('محرك الكلام موجود', 'recognizer present') : L('مفيش محرك كلام', 'no recognizer')) : L('صوت المتصفح', 'browser speech')} />
         <Row ok={native ? !!caps.service : null} label={L('مؤقت في الخلفية', 'Background timer')} detail={native ? (caps.service ? L('شغال', 'running service') : L('مش متوصل', 'not wired')) : L('متصفح', 'browser')} />
         <Row ok={rawNotif === 'granted'} label={L('الإشعارات', 'Notifications')} detail={notif} />

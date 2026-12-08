@@ -1,3 +1,4 @@
+import { FwIcon } from '../icons'
 import { useState } from 'react'
 import { useAuth } from '../auth'
 import { useApp } from '../store'
@@ -114,12 +115,12 @@ export function Account() {
 
       <div className="card tight">
         <button className="settings-row" onClick={() => setScreen('themes')}>
-          <span className="ic">🎨</span>
+          <span className="ic"><FwIcon name="palette" size={18} /></span>
           <span className="lb"><b>{L('الثيمات', 'Themes')}</b><span>{L('غيّر شكل التطبيق', 'Change how the app looks')}</span></span>
           <span className="muted">›</span>
         </button>
         <button className="settings-row" onClick={() => { signOut(); notify(L('خرجت من الحساب', 'Signed out')) }}>
-          <span className="ic">↩︎</span>
+          <span className="ic"><FwIcon name="undo" size={18} /></span>
           <span className="lb"><b>{L('تسجيل خروج', 'Sign out')}</b><span>{L('بياناتك تفضل على الجهاز', 'Your data stays on the device')}</span></span>
           <span className="muted">›</span>
         </button>

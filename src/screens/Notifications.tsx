@@ -1,3 +1,4 @@
+import { FwIcon } from '../icons'
 import { useEffect, useState } from 'react'
 import { useApp } from '../store'
 import { Toggle } from '../ui'
@@ -69,7 +70,7 @@ export function Notifications() {
 
       <div className="card tight">
         <div className="settings-row">
-          <span className="ic">🔔</span>
+          <span className="ic"><FwIcon name="bell" size={18} /></span>
           <span className="lb"><b>{L('الإشعارات', 'Notifications')}</b><span>{L('تشغيل أو إيقاف الكل', 'Turn everything on or off')}</span></span>
           <Toggle on={settings.notifications} onChange={v => saveSettings({ notifications: v })} />
         </div>

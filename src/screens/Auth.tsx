@@ -87,7 +87,13 @@ export function AuthScreen() {
     }
     setNote(L('بنجهّز الدخول بجوجل…', 'Opening Google…'))
     const r = await signInWithGoogle()
-    if (!r.ok) setNote(errText(r.error === 'access_denied' ? undefined : r.error) || L('الدخول بجوجل مكملش، جرب تاني', 'Google sign-in did not finish, try again'))
+    if (!r.ok) {
+      const code = r.error || ''
+      const known = code && code !== 'access_denied' ? errText(code) : undefined
+      const base = known || L('الدخول بجوجل مكملش، جرب تاني', 'Google sign-in did not finish, try again')
+      // the raw code stays visible so a device failure can be diagnosed, not guessed
+      setNote(code && !known ? base + ' · ' + code.slice(0, 90) : base)
+    }
     else setNote('')
   }
 

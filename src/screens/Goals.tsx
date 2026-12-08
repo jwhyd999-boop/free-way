@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useApp } from '../store'
+import { FwIcon } from '../icons'
 import { useT, Sheet, Field, EmptyState } from '../ui'
 import { uid, type Goal } from '../core'
 
@@ -48,7 +49,7 @@ export function Goals() {
             <div style={{ marginTop: 10 }}>
               {g.milestones.map(m => (
                 <button key={m.id} className="settings-row" onClick={() => saveGoal({ ...g, milestones: g.milestones.map(x => x.id === m.id ? { ...x, done: !x.done } : x) })}>
-                  <span className="ic">{m.done ? '✅' : '⭕'}</span>
+                  <span className="ic">{m.done ? <FwIcon name="check" size={18} /> : <FwIcon name="circle" size={18} />}</span>
                   <span className="lb"><b style={{ textDecoration: m.done ? 'line-through' : 'none' }}>{m.title}</b></span>
                 </button>
               ))}
