@@ -1,0 +1,17 @@
+{
+  "name": "FREE WAY",
+  "short_name": "FREE WAY",
+  "description": "Personal productivity workspace — tasks, boards, notes, calendar, habits, focus.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FBF7F3",
+  "theme_color": "#F2603C",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

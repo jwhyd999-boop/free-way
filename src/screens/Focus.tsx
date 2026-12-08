@@ -5,6 +5,12 @@ import { uid, sameDay, ymd } from '../core'
 
 const KEY = 'freeway.focus'
 
+// the Android foreground service keeps the countdown alive and shows it in the
+// notification shade; on the web these are no-ops
+const bridge = () => (window as any).FreeWayNative
+const nativeStart = (endsAt: number, label: string) => { try { bridge()?.startFocus?.(Math.round(endsAt), label) } catch { } }
+const nativeStop = () => { try { bridge()?.stopFocus?.() } catch { } }
+
 interface Running { startedAt: number; endsAt: number; mode: 'focus' | 'break'; taskId?: string; paused: boolean; remaining: number; total: number }
 
 export function Focus() {
@@ -38,6 +44,7 @@ export function Focus() {
         if ('Notification' in window && Notification.permission === 'granted') {
           try { new Notification('FREE WAY', { body: run.mode === 'focus' ? 'خلصت جلسة التركيز' : 'خلص وقت الراحة' }) } catch { /* ignore */ }
         }
+        nativeStop()
         setRun(null)
         setLeft(0)
       }
@@ -47,15 +54,25 @@ export function Focus() {
     return () => window.clearInterval(id)
   }, [run, addSession, notify])
 
+  const label = () => {
+    const tk = tasks.find(x => x.id === taskId)
+    return tk ? tk.title : 'FREE WAY'
+  }
   const start = (mode: 'focus' | 'break', minutes: number) => {
     const now = Date.now()
     setRun({ startedAt: now, endsAt: now + minutes * 60000, mode, taskId: taskId || undefined, paused: false, remaining: minutes * 60000, total: minutes * 60000 })
+    nativeStart(now + minutes * 60000, label())
     if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => { })
   }
   const togglePause = () => {
     if (!run) return
-    if (run.paused) setRun({ ...run, paused: false, endsAt: Date.now() + run.remaining })
-    else setRun({ ...run, paused: true, remaining: Math.max(0, run.endsAt - Date.now()) })
+    if (run.paused) {
+      setRun({ ...run, paused: false, endsAt: Date.now() + run.remaining })
+      nativeStart(Date.now() + run.remaining, label())
+    } else {
+      setRun({ ...run, paused: true, remaining: Math.max(0, run.endsAt - Date.now()) })
+      nativeStop()
+    }
   }
   const stop = () => {
     if (run) {
@@ -67,6 +84,7 @@ export function Focus() {
         })
       }
     }
+    nativeStop()
     setRun(null); setLeft(0)
   }
 

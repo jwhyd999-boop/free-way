@@ -50,5 +50,6 @@ dependencies {
 tasks.register('copyWeb', Copy) {
     from "${rootDir}/../myflow-scaffold/dist"
     into "src/main/assets/www"
+    doFirst { delete "src/main/assets/www" }
 }
 preBuild.dependsOn copyWeb
