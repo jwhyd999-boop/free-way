@@ -10,6 +10,8 @@ export interface Profile {
   onboarded: boolean
   /** the name Google sent, kept so a typed name can override it */
   googleName?: string
+  /** how the name is written in Arabic, editable from the account screen */
+  nameAr?: string
 }
 
 export interface User {
@@ -36,6 +38,32 @@ const MAIL_KEY = 'freeway.mail.config'
 
 /** First word of a full name, for greetings: "Mina Moneer" -> "Mina". */
 export const firstName = (full?: string) => (full || '').trim().split(/\s+/)[0] || ''
+
+/** Latin spellings we know how to write in Arabic. */
+const AR_NAMES: Record<string, string> = {
+  mina: 'مينا', monir: 'منير', moneer: 'منير', mohamed: 'محمد', mohammed: 'محمد', ahmed: 'أحمد',
+  mahmoud: 'محمود', mostafa: 'مصطفى', omar: 'عمر', ali: 'علي', hassan: 'حسن', youssef: 'يوسف',
+  mariam: 'مريم', maryam: 'مريم', sara: 'سارة', nour: 'نور', salma: 'سلمى', hana: 'هنا'
+}
+
+/**
+ * The name to greet with. Arabic UI always shows Arabic script: a stored Arabic
+ * name wins, otherwise a known Latin spelling is written in Arabic.
+ */
+export function displayName(full: string | undefined, lang: 'ar' | 'en', nameAr?: string) {
+  const first = firstName(full)
+  if (lang !== 'ar') return first
+  if (nameAr && nameAr.trim()) return nameAr.trim()
+  if (!first) return ''
+  if (!/^[A-Za-z]/.test(first)) return first
+  return AR_NAMES[first.toLowerCase()] || first
+}
+
+/** the Arabic form to store for a Latin name, when we know one */
+export const arabicNameFor = (full?: string) => {
+  const first = firstName(full)
+  return /^[A-Za-z]/.test(first) ? (AR_NAMES[first.toLowerCase()] || '') : first
+}
 
 export const emptyProfile: Profile = { name: '', age: null, job: '', hobbies: [], onboarded: false }
 
@@ -220,7 +248,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     const salt = rid()
     const user: User = {
       id: 'usr-' + rid(), email: mail, salt, hash: await hash(salt + password),
-      profile: { ...emptyProfile, name: mail.split('@')[0] },
+      profile: { ...emptyProfile, name: mail.split('@')[0], nameAr: arabicNameFor(mail.split('@')[0]) },
       createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
     }
     await authDb.users.put(user)

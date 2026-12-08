@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useApp } from '../store'
 import { useNav } from '../nav'
-import { useT, Sheet, Field } from '../ui'
+import { useT, Sheet, Field, Confirm } from '../ui'
 import { addDays, findConflicts, sameDay, startOfDay, uid, ymd, type CalEvent } from '../core'
 import { TimeGrid } from './TimeGrid'
 import { FwIcon } from '../icons'
@@ -19,6 +19,7 @@ export function CalendarScreen() {
   const [view, setView] = useState<'month' | 'week' | 'day'>('month')
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState('')
+  const [askDelete, setAskDelete] = useState<string | null>(null)
   const [start, setStart] = useState('')
   const [end, setEnd] = useState('')
 
@@ -152,7 +153,7 @@ export function CalendarScreen() {
             <span className="tm">{fmt(it.at)}</span>
             <span style={{ flex: 1 }}>{it.title}</span>
             {it.kind === 'task' ? <button className="pill" onClick={() => openTask(it.id)}>{t('edit')}</button>
-              : <button className="pill" onClick={() => removeEvent(it.id)} aria-label="delete"><FwIcon name="x" size={13} /></button>}
+              : <button className="pill" onClick={() => setAskDelete(it.id)} aria-label="delete"><FwIcon name="x" size={13} /></button>}
           </div>
         ))}
       </div>
@@ -167,6 +168,14 @@ export function CalendarScreen() {
         </div>
         <button className="btn primary block" onClick={addEvent}>{t('save')}</button>
       </Sheet>
+      <Confirm
+        open={!!askDelete}
+        title={t('delete') + '?'}
+        confirmLabel={t('delete')}
+        cancelLabel={t('cancel')}
+        onConfirm={() => { if (askDelete) removeEvent(askDelete); setAskDelete(null) }}
+        onClose={() => setAskDelete(null)}
+      />
     </div>
   )
 }

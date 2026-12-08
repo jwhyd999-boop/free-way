@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useApp } from './store'
 import { FwIcon } from './icons'
 import { useNav } from './nav'
-import { Sheet, Field, useT, PRIO_COLOR } from './ui'
+import { Sheet, Field, useT, PRIO_COLOR, Confirm } from './ui'
 import { uid, PRIORITIES, type Task, type Priority, type Status, type Recurrence } from './core'
 
 const ESTS = [5, 15, 30, 45, 60, 90, 120]
@@ -19,6 +19,7 @@ export function TaskEditor() {
   const t = useT()
   const { taskId, newTask, openTask, setNewTask } = useNav()
   const { tasks, projects, goals, createTask, saveTask, removeTask, duplicateTask, postponeTask } = useApp()
+  const [askDelete, setAskDelete] = useState(false)
   const [draft, setDraft] = useState<Task | null>(null)
   const [sub, setSub] = useState('')
 
@@ -164,9 +165,18 @@ export function TaskEditor() {
           <button className="btn sm" onClick={() => { duplicateTask(draft.id); close() }}>{t('duplicate')}</button>
           <button className="btn sm" onClick={() => { postponeTask(draft.id); close() }}>{t('postpone')}</button>
           <button className="btn sm" onClick={() => { patch({ status: draft.status === 'archived' ? 'todo' : 'archived' }) }}>{t('archive')}</button>
-          <button className="btn sm danger" onClick={() => { removeTask(draft.id); close() }}>{t('delete')}</button>
+          <button className="btn sm danger" onClick={() => setAskDelete(true)}>{t('delete')}</button>
         </div>
       )}
+      <Confirm
+        open={askDelete}
+        title={t('delete') + '?'}
+        body={draft.title}
+        confirmLabel={t('delete')}
+        cancelLabel={t('cancel')}
+        onConfirm={() => { removeTask(draft.id); close() }}
+        onClose={() => setAskDelete(false)}
+      />
     </Sheet>
   )
 }

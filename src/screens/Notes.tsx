@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useApp, newBlock } from '../store'
 import { useNav } from '../nav'
-import { useT, EmptyState } from '../ui'
+import { useT, EmptyState, Confirm, Stagger, StaggerItem } from '../ui'
 import { uid, today, type Block, type Page } from '../core'
 import { FwIcon, iconName } from '../icons'
 
@@ -17,6 +17,7 @@ export function Notes() {
   const { pages, savePage, removePage, projects } = useApp()
   const { pageId, setPageId } = useNav()
   const [q, setQ] = useState('')
+  const [askDelete, setAskDelete] = useState(false)
   const page = pages.find(p => p.id === pageId)
 
   const list = useMemo(() => pages
@@ -49,7 +50,16 @@ export function Notes() {
           </button>
           <input value={page.icon} onChange={e => savePage({ ...page, icon: e.target.value.slice(0, 2) })}
             style={{ width: 46, textAlign: 'center', fontSize: 20, background: 'var(--surface-2)', border: '1px solid var(--line)', borderRadius: 12, padding: '6px 0' }} />
-          <button className="btn sm" onClick={() => removePage(page.id)} style={{ marginInlineStart: 'auto' }}>{t('delete')}</button>
+          <button className="btn sm" onClick={() => setAskDelete(true)} style={{ marginInlineStart: 'auto' }}>{t('delete')}</button>
+          <Confirm
+            open={askDelete}
+            title={t('delete') + '?'}
+            body={page.title}
+            confirmLabel={t('delete')}
+            cancelLabel={t('cancel')}
+            onConfirm={() => { removePage(page.id); setAskDelete(false) }}
+            onClose={() => setAskDelete(false)}
+          />
         </div>
 
         <input value={page.title} onChange={e => savePage({ ...page, title: e.target.value })}
@@ -129,16 +139,18 @@ export function Notes() {
       </div>
       <button className="btn block" style={{ marginBottom: 12 }} onClick={() => createPage(true)}><FwIcon name="journal" size={16} /> {t('journal')} · {today()}</button>
 
+      <Stagger>
       {list.map(p => (
-        <button key={p.id} className="page-item" style={{ width: '100%' }} onClick={() => setPageId(p.id)}>
+        <StaggerItem key={p.id} className="page-item" onClick={() => setPageId(p.id)}>
           <span className="ic"><FwIcon name={iconName(p.icon || 'page')} size={16} /></span>
           <span style={{ flex: 1, textAlign: 'start' }}>
             <b style={{ fontSize: 14 }}>{p.title || t('newPage')}</b>
             <div className="muted" style={{ fontSize: 11.5 }}>{p.blocks.filter(b => b.text).slice(0, 1).map(b => b.text).join('').slice(0, 60) || '—'}</div>
           </span>
           {p.projectId && <span className="pill">{projects.find(x => x.id === p.projectId)?.name}</span>}
-        </button>
+        </StaggerItem>
       ))}
+      </Stagger>
       {list.length === 0 && (
         <EmptyState
           icon="notes"

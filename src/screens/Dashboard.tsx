@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactElement } from 'react'
 import { useApp } from '../store'
-import { useAuth, firstName } from '../auth'
+import { useAuth, displayName } from '../auth'
 import { useNav } from '../nav'
 import { FwIcon } from '../icons'
 import { iconName } from '../icons'
@@ -43,7 +43,7 @@ export function Dashboard() {
   const todayFocus = sessions.filter(s => s.mode === 'focus' && sameDay(s.startedAt, dayKey)).reduce((x, s) => x + s.minutes, 0)
   const proposal = useMemo(() => buildDayPlan(tasks, events, settings, now), [tasks, events, settings, now])
 
-  const nick = firstName(user?.profile.name === user?.email.split('@')[0] ? '' : user?.profile.name)
+  const nick = displayName(user?.profile.name === user?.email.split('@')[0] ? '' : user?.profile.name, lang, user?.profile.nameAr)
   const base = now.getHours() < 12 ? (lang === 'ar' ? 'صباح الخير' : 'Good morning') : now.getHours() < 18 ? (lang === 'ar' ? 'مساء الخير' : 'Good afternoon') : (lang === 'ar' ? 'مساء الخير' : 'Good evening')
   const greeting = nick ? (lang === 'ar' ? `${base} يا ${nick}` : `${base}, ${nick}`) : base
   const dateLabel = now.toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long' })

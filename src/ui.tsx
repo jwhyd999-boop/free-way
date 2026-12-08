@@ -66,6 +66,21 @@ export function Modal({ open, onClose, children }: { open: boolean; onClose: () 
   )
 }
 
+/** destructive confirmation: real popup, animated in */
+export function Confirm({ open, title, body, confirmLabel, cancelLabel, onConfirm, onClose }:
+  { open: boolean; title: string; body?: string; confirmLabel: string; cancelLabel: string; onConfirm: () => void; onClose: () => void }) {
+  return (
+    <Modal open={open} onClose={onClose}>
+      <h3 style={{ fontSize: 'var(--fs-17)', fontWeight: 'var(--fw-9)', marginBottom: 'var(--sp-1)' }}>{title}</h3>
+      {body && <p className="muted" style={{ fontSize: 'var(--fs-13)', marginBottom: 'var(--sp-3)' }}>{body}</p>}
+      <div style={{ display: 'flex', gap: 'var(--sp-2)', marginTop: 'var(--sp-4)' }}>
+        <button className="btn" style={{ flex: 1 }} onClick={onClose}>{cancelLabel}</button>
+        <button className="btn danger" style={{ flex: 1 }} onClick={() => { onConfirm(); onClose() }}>{confirmLabel}</button>
+      </div>
+    </Modal>
+  )
+}
+
 /** staggered list wrapper: children animate in one after another */
 export function Stagger({ children, className }: { children: ReactNode; className?: string }) {
   return (
@@ -75,9 +90,9 @@ export function Stagger({ children, className }: { children: ReactNode; classNam
   )
 }
 
-export function StaggerItem({ children, className }: { children: ReactNode; className?: string }) {
+export function StaggerItem({ children, className, onClick }: { children: ReactNode; className?: string; onClick?: () => void }) {
   return (
-    <motion.div className={className} variants={listItem}>
+    <motion.div className={className} variants={listItem} onClick={onClick} whileTap={onClick ? { scale: .985 } : undefined}>
       {children}
     </motion.div>
   )

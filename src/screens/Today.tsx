@@ -1,12 +1,12 @@
 import { useMemo } from 'react'
 import { FwIcon } from '../icons'
 import { useApp } from '../store'
-import { useAuth, firstName } from '../auth'
+import { useAuth, displayName } from '../auth'
 import { useNav } from '../nav'
 import { useT, Ring, fmtDate, EmptyState } from '../ui'
 import { recommend, sameDay, ymd } from '../core'
 import { availableMinutes, conflictTaskIds, overdueTaskIds } from '../engine'
-import { spotsLeftSync } from '../entitlement'
+import { useSpotsLeft } from '../entitlement'
 import { iconName } from '../icons'
 
 const Mark = ({ size }: { size?: 'lg' }) => (
@@ -21,6 +21,7 @@ const Mark = ({ size }: { size?: 'lg' }) => (
 export function Today() {
   const t = useT()
   const lang = useApp(s => s.settings.lang)
+  const left = useSpotsLeft()
   const { tasks, habits, habitLogs, events, sessions, settings, toggleHabit } = useApp()
   const { openTask, setScreen, setPalette, setNewTask, setOfferOpen } = useNav()
   const { user } = useAuth()
@@ -59,7 +60,7 @@ export function Today() {
     return Math.min(100, Math.max(0, Math.round(((now.getTime() - start) / (end - start)) * 100)))
   }, [settings.workStart, settings.workEnd])
 
-  const nick = firstName(user?.profile.name === user?.email.split('@')[0] ? '' : user?.profile.name)
+  const nick = displayName(user?.profile.name === user?.email.split('@')[0] ? '' : user?.profile.name, lang, user?.profile.nameAr)
   const base = now.getHours() < 12
     ? (lang === 'ar' ? 'صباح الخير' : 'Good morning')
     : now.getHours() < 18
@@ -191,7 +192,7 @@ export function Today() {
         <span className="ic" style={{ color: 'var(--accent)' }}><FwIcon name="gift" size={18} /></span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <b style={{ fontSize: 14 }}>{lang === 'ar' ? 'عرض الإطلاق' : 'Launch offer'}</b>
-          <div className="sub">{lang === 'ar' ? `أول ١٠ مشتركين سنة مجاناً · فاضل ${spotsLeftSync()} من 10` : `First 10 members get a free year · ${spotsLeftSync()} of 10 left`}</div>
+          <div className="sub">{lang === 'ar' ? `أول ١٠ مشتركين سنة مجاناً · فاضل ${left} من 10` : `First 10 members get a free year · ${left} of 10 left`}</div>
         </div>
         <button className="fw-btn ghost" style={{ padding: '8px 12px', fontSize: 'var(--fw-meta)' }} onClick={() => setOfferOpen(true)}>
           {lang === 'ar' ? 'شوف العرض' : 'See offer'}

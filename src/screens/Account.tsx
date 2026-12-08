@@ -1,6 +1,6 @@
 import { FwIcon } from '../icons'
 import { useState } from 'react'
-import { useAuth, firstName } from '../auth'
+import { useAuth, displayName as displayNameOf } from '../auth'
 import { useApp } from '../store'
 import { useNav } from '../nav'
 
@@ -15,6 +15,7 @@ export function Account() {
   const [name, setName] = useState(user?.profile.name ?? '')
   const [age, setAge] = useState(user?.profile.age ? String(user.profile.age) : '')
   const [job, setJob] = useState(user?.profile.job ?? '')
+  const [nameAr, setNameAr] = useState(user?.profile.nameAr ?? '')
   const [hobbies, setHobbies] = useState<string[]>(user?.profile.hobbies ?? [])
   const [hobbyDraft, setHobbyDraft] = useState('')
 
@@ -26,11 +27,11 @@ export function Account() {
 
   if (!user) return null
   const displayName = user.profile.name || user.email.split('@')[0]
-  const nick = firstName(user.profile.name === user.email.split('@')[0] ? '' : user.profile.name)
+  const nick = displayNameOf(user.profile.name === user.email.split('@')[0] ? '' : user.profile.name, lang, user.profile.nameAr)
   const initial = (displayName || user.email)[0]?.toUpperCase() ?? 'M'
 
   const saveEdits = async () => {
-    await saveProfile({ name: name.trim() || user.profile.name, age: age ? Number(age) : null, job: job.trim(), hobbies })
+    await saveProfile({ name: name.trim() || user.profile.name, nameAr: nameAr.trim(), age: age ? Number(age) : null, job: job.trim(), hobbies })
     setEditing(false)
     notify(L('اتحفظت بياناتك', 'Profile saved'))
   }
@@ -69,6 +70,8 @@ export function Account() {
           <div style={{ marginTop: 14 }}>
             <label className="auth-label">{L('الاسم', 'Name')}</label>
             <input className="auth-input" value={name} onChange={e => setName(e.target.value)} />
+            <label className="auth-label">{L('الاسم بالعربي', 'Name in Arabic')}</label>
+            <input className="auth-input" value={nameAr} onChange={e => setNameAr(e.target.value)} placeholder="مينا" />
             <label className="auth-label">{L('السن', 'Age')}</label>
             <input className="auth-input" inputMode="numeric" value={age} onChange={e => setAge(e.target.value.replace(/[^0-9]/g, ''))} />
             <label className="auth-label">{L('بتشتغل إيه؟', 'Job')}</label>

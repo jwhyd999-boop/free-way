@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useApp } from '../store'
 import { Sheet } from '../ui'
 import { SuccessCheck, haptic, useCountUp } from '../SuccessCheck'
-import { TOTAL_SPOTS, WHATSAPP_URL, claimSpot, spotsLeft } from '../entitlement'
+import { isValidCode, TOTAL_SPOTS, WHATSAPP_URL, claimSpot, spotsLeft } from '../entitlement'
 
 type Phase = 'idle' | 'busy' | 'done' | 'full' | 'error'
 
@@ -62,14 +62,17 @@ export function OfferSheet({ open, onClose, full, onClaimed }: {
       setSpot(r.spot); setLeft(r.left); setPhase('done')
       onClaimed?.()
       haptic([14, 40, 18])
-      setNote(r.provisional ? L('محجوز على جهازك لحد ما السيرفر يأكد', 'Held on your device until the server confirms') : '')
     } else if (r.reason === 'full') {
       setPhase('full')
       haptic([20, 60, 20])
     } else {
       setPhase('error')
       haptic([18, 50, 18])
-      setNote(r.reason === 'already' ? L('الكود ده اتحصّل قبل كده', 'That code was already claimed') : L('الكود مش صحيح', 'That code is not valid'))
+      setNote(
+        r.reason === 'used' ? L('الكود ده اتستخدم خلاص', 'That code has already been used')
+          : r.reason === 'offline' ? L('مفيش اتصال — جرب تاني', 'No connection, try again')
+            : L('الكود مش موجود', 'That code does not exist')
+      )
     }
   }
 
@@ -126,7 +129,7 @@ export function OfferSheet({ open, onClose, full, onClaimed }: {
           ) : (
             <>
               <label className="authv2-field offer-field">
-                <span>{L('كود الدعوة (لو معاك)', 'Invite code (if you have one)')}</span>
+                <span>{L('كود الدعوة', 'Invite code')}</span>
                 <input
                   value={code}
                   onChange={e => setCode(e.target.value.toUpperCase())}
@@ -139,14 +142,11 @@ export function OfferSheet({ open, onClose, full, onClaimed }: {
               </label>
               <button
                 className="btn primary block offer-cta"
-                disabled={phase === 'busy'}
+                disabled={phase === 'busy' || !isValidCode(code)}
                 onClick={claim}
               >
                 {phase === 'busy' ? L('لحظة…', 'One moment…') : L('تحصيل العرض', 'Claim the offer')}
               </button>
-              <p className="offer-note muted" style={{ fontSize: 11.5 }}>
-                {L('الحجز محلي على جهازك لحد ما يتأكد من السيرفر.', 'The claim is kept on your device until the server confirms it.')}
-              </p>
               {note && <p className="offer-note offer-shake">{note}</p>}
             </>
           )}

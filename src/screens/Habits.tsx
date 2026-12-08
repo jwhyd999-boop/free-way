@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useApp } from '../store'
-import { useT, Sheet, Field, EmptyState } from '../ui'
+import { useT, Sheet, Field, EmptyState, Stagger, StaggerItem } from '../ui'
 import { uid, ymd } from '../core'
 import { FwIcon, iconName } from '../icons'
 
@@ -38,11 +38,12 @@ export function Habits() {
         <p>{settings.lang === 'ar' ? 'علّم على كل يوم بتعمله فيه' : 'Check off every day you do it'}</p>
       </div>
 
+      <Stagger>
       {habits.filter(h => !h.archived).map(h => {
         const doneToday = habitLogs.some(l => l.habitId === h.id && l.date === day)
         const wc = weekCount(h.id)
         return (
-          <div key={h.id} className="card">
+          <StaggerItem key={h.id} className="card">
             <div className="h-row">
               <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
                 <div className={'habit-dot' + (doneToday ? ' on' : '')}><FwIcon name={iconName(h.icon)} size={17} /></div>
@@ -64,9 +65,10 @@ export function Habits() {
                   }} aria-label={d} />
               ))}
             </div>
-          </div>
+          </StaggerItem>
         )
       })}
+      </Stagger>
       {!habits.length && (
         <EmptyState
           icon="habits"
