@@ -1,5 +1,6 @@
 import { execSync } from 'node:child_process'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 
 // stamped into the bundle so the app can tell which build it is running
@@ -15,6 +16,6 @@ function buildId(): string {
 }
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   define: { __BUILD_ID__: JSON.stringify(buildId()) }
 })

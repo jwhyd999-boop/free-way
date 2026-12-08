@@ -51,7 +51,7 @@ export function Analytics() {
         <>
           <div className="card">
             <div className="h-row"><h3>{t('doneCount')}</h3><span className="pill accent">{a.doneTotal}</span></div>
-            <div style={{ height: 132, marginTop: 4 }} dir="ltr">
+            <div className="h-[132px] mt-1" dir="ltr">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={chart} margin={{ top: 6, right: 8, bottom: 0, left: -14 }}>
                   <defs>
@@ -83,7 +83,7 @@ export function Analytics() {
               <div className="stat"><b>{a.habitRate}%</b><span>{t('habits')}</span></div>
             </div>
             {a.focusTotal > 0 && (
-              <div style={{ height: 110, marginTop: 6 }} dir="ltr">
+              <div className="h-[110px] mt-1.5" dir="ltr">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={chart} margin={{ top: 6, right: 8, bottom: 0, left: -14 }}>
                     <defs>

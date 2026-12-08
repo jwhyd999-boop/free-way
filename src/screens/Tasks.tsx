@@ -1,4 +1,7 @@
 import { useMemo, useState } from 'react'
+import { DndContext, closestCenter, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
+import { SortableContext, useSortable, verticalListSortingStrategy, arrayMove } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import { useApp } from '../store'
 import { useNav } from '../nav'
 import { useT, TaskRow, EmptyState, Stagger, StaggerItem } from '../ui'
@@ -12,7 +15,7 @@ const groupCycle: ('none' | 'status' | 'priority' | 'project')[] = ['status', 'n
 
 export function Tasks() {
   const t = useT()
-  const { tasks, projects, settings, bulkUpdate } = useApp()
+  const { tasks, projects, settings, bulkUpdate, saveTask } = useApp()
   const { openTask, setNewTask } = useNav()
   const [q, setQ] = useState('')
   const [status, setStatus] = useState<Status | 'all'>('all')
@@ -56,6 +59,35 @@ export function Tasks() {
   const conflicts = useMemo(() => conflictTaskIds(tasks), [tasks])
 
   const toggleSel = (id: string) => setSelected(s => s.includes(id) ? s.filter(x => x !== id) : [...s, id])
+
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
+  const flat = groupBy === 'none' && !selecting && !q && status === 'all' && prio === 'all' && projectId === 'all'
+  const onDragEnd = (e: DragEndEvent) => {
+    const { active, over } = e
+    if (!over || active.id === over.id) return
+    const ids = filtered.map(x => x.id)
+    const from = ids.indexOf(String(active.id))
+    const to = ids.indexOf(String(over.id))
+    if (from < 0 || to < 0) return
+    const ordered = arrayMove(filtered, from, to)
+    const stamp = Date.now()
+    ordered.forEach((x, i) => { if (x.order !== stamp + i) saveTask({ ...x, order: stamp + i }) })
+  }
+
+  const SortableLine = ({ task }: { task: Task }) => {
+    const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: task.id })
+    return (
+      <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.6 : 1 }}
+        className="task-line drag-line">
+        <button className="drag-handle" {...attributes} {...listeners} aria-label="drag">
+          <FwIcon name="dots" size={15} />
+        </button>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <TaskRow task={task} onOpen={openTask} conflict={conflicts.has(task.id)} hot={task.dueAt ? new Date(task.dueAt) < new Date() && task.status !== 'done' : false} />
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div>
@@ -107,6 +139,13 @@ export function Tasks() {
       {groups.map(g => (
         <div key={g.key}>
           {groupBy !== 'none' && <div className="section-title">{g.label} · {g.items.length}</div>}
+          {flat ? (
+            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+              <SortableContext items={g.items.map(x => x.id)} strategy={verticalListSortingStrategy}>
+                {g.items.map(x => <SortableLine key={x.id} task={x} />)}
+              </SortableContext>
+            </DndContext>
+          ) : (
           <Stagger>
           {g.items.map(x => (
             <StaggerItem key={x.id} className="task-line">
@@ -124,6 +163,7 @@ export function Tasks() {
             </StaggerItem>
           ))}
           </Stagger>
+          )}
           {g.items.length === 0 && tasks.length > 0 && <div className="empty">{t('emptyTasks')}</div>}
         </div>
       ))}

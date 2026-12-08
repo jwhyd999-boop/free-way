@@ -202,7 +202,6 @@ export function habitLogFromRow(r: Row): HabitLog {
 
 export function settingsRow(s: Settings): Row {
   return {
-    user_id: undefined, // filled by the session on the server
     theme: s.theme,
     language: s.lang,
     notifications_enabled: s.notifications,

@@ -48,3 +48,25 @@ If code from item 8, 9 or 10 is added later, this file and the repository
 licence are updated in the same commit: AGPL-3.0 code (AppFlowy, Vikunja) makes
 the combined work AGPL-3.0, and MPL-2.0 files (BlockSuite) keep their own
 licence with their source available here.
+
+## Runtime libraries (npm, MIT / Apache-2.0)
+
+12. React and React DOM — https://github.com/facebook/react — MIT
+13. TypeScript — https://github.com/microsoft/TypeScript — Apache-2.0
+14. Vite — https://github.com/vitejs/vite — MIT
+15. Zustand — https://github.com/pmndrs/zustand — MIT
+16. Dexie — https://github.com/dexie/Dexie.js — Apache-2.0
+17. @supabase/supabase-js — https://github.com/supabase/supabase-js — MIT
+18. Framer Motion — https://github.com/framer/motion — MIT
+19. Tiptap (@tiptap/react, @tiptap/pm, starter-kit, extension-link,
+    extension-task-list, extension-task-item, extension-placeholder)
+    — https://github.com/ueberdosis/tiptap — MIT
+20. Recharts — https://github.com/recharts/recharts — MIT
+21. FullCalendar (@fullcalendar/react, core, daygrid, timegrid, interaction)
+    — https://github.com/fullcalendar/fullcalendar — MIT
+22. dnd-kit (@dnd-kit/core, @dnd-kit/sortable, @dnd-kit/utilities)
+    — https://github.com/clauderic/dnd-kit — MIT
+23. date-fns — https://github.com/date-fns/date-fns — MIT
+24. Tailwind CSS (tailwindcss, @tailwindcss/vite)
+    — https://github.com/tailwindlabs/tailwindcss — MIT
+25. Cairo typeface — https://github.com/googlefonts/cairo — SIL Open Font License 1.1
