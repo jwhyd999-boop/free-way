@@ -45,7 +45,10 @@ export async function signUpWithInvite(opts: { email: string; password: string; 
   const code = normaliseCode(opts.code)
   if (!code) return { ok: false, error: 'invite-required' }
   // The server checks the code inside signUp and burns it there, so the code travels in the
-  // user metadata and nothing here reserves it first. check_invite_code is only for messages.
+  // user metadata and nothing here reserves it first. This first call only makes a bad code
+  // fail with a plain message instead of a round trip.
+  const pre = await checkInvite(code)
+  if (pre.status !== 'offline' && !pre.valid) return { ok: false, error: inviteError(pre.status) }
   const { data, error } = await cloud.auth.signUp({
     email: opts.email.trim(),
     password: opts.password,
@@ -56,9 +59,13 @@ export async function signUpWithInvite(opts: { email: string; password: string; 
   })
   if (error) {
     const raw = error.message || ''
-    if (/invite_code_already_used|already_used|code_already/i.test(raw)) return { ok: false, error: 'invite-used' }
-    if (/invite_code_required/i.test(raw)) return { ok: false, error: 'invite-required' }
-    if (/invite_code|invite/i.test(raw)) return { ok: false, error: 'invite-bad' }
+    // GoTrue turns the invite trigger's raise into a bare 500, so the reason has to be asked
+    // for again; a code that is still valid means the signup itself failed.
+    if (/database error|invite/i.test(raw)) {
+      const post = await checkInvite(code)
+      if (post.status !== 'offline' && !post.valid) return { ok: false, error: inviteError(post.status) }
+      return { ok: false, error: 'signup-failed' }
+    }
     if (/already|registered|exists/i.test(raw)) return { ok: false, error: 'email-taken' }
     if (/network|fetch/i.test(raw)) return { ok: false, error: 'offline' }
     return { ok: false, error: raw }
@@ -66,6 +73,8 @@ export async function signUpWithInvite(opts: { email: string; password: string; 
   const needsConfirm = !data.session
   return { ok: true, email: opts.email.trim(), needsConfirm }
 }
+
+const inviteError = (status: string) => (/used/i.test(status) ? 'invite-used' : 'invite-bad')
 
 export async function signInCloud(email: string, password: string): Promise<CloudResult> {
   const { data, error } = await cloud.auth.signInWithPassword({ email: email.trim(), password })

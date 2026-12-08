@@ -67,6 +67,7 @@ export function AuthScreen() {
       'invite-required': ['محتاج كود دعوة', 'You need an invite code'],
       'invite-bad': ['الكود مش صح، راجع الكود اللي معاك', 'That invite code is not valid'],
       offline: ['مفيش اتصال بالسيرفر', 'No connection to the server'],
+      'signup-failed': ['السيرفر مش قادر يكمّل التسجيل دلوقتي، جرب تاني', 'The server could not finish the signup, try again'],
       'bad-password': ['الباسورد غلط', 'Wrong password'],
       mismatch: ['الباسوردين مش زي بعض', 'Passwords do not match']
     }
@@ -75,7 +76,7 @@ export function AuthScreen() {
   }
 
   const submit = async () => {
-    setErr(''); setBusy(true)
+    setErr(''); setCodeNote(null); setBusy(true)
     try {
       if (forgot) {
         if (!looksLikeEmail(email)) return setErr(errText('bad-email'))
