@@ -132,7 +132,7 @@ export function SettingsScreen() {
           <span className="muted">›</span>
         </button>
         <button className="settings-row" onClick={() => setScreen('about')}>
-          <span className="ic"><FwIcon name="sparkles" size={18} /></span>
+          <span className="ic"><FwIcon name="gear" size={18} /></span>
           <span className="lb"><b>{t('about')}</b><span>{t('aboutSub')}</span></span>
           <span className="muted">›</span>
         </button>
@@ -171,7 +171,7 @@ export function SettingsScreen() {
           }} />
         </div>
         <div className="settings-row">
-          <span className="ic"><FwIcon name="sparkles" size={18} /></span>
+          <span className="ic"><FwIcon name="gear" size={18} /></span>
           <span className="lb"><b>{t('planProposal')}</b><span>{settings.autoPlan ? 'on' : 'off'}</span></span>
           <Toggle on={settings.autoPlan} onChange={v => saveSettings({ autoPlan: v })} />
         </div>

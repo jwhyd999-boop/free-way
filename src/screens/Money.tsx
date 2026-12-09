@@ -8,14 +8,15 @@ import {
   type MoneyAccount, type Txn, type TxnKind, type Period, type CatRow, type Budget
 } from '../money'
 
+/* FREE WAY is black and gold. No indigo, no violet, no candy gradients. */
 const ACC_GRAD = [
-  'linear-gradient(135deg, #2f6bff 0%, #6a4cff 100%)',
-  'linear-gradient(135deg, #00a37a 0%, #2fd0a3 100%)',
-  'linear-gradient(135deg, #ff7a45 0%, #ff4d6d 100%)',
-  'linear-gradient(135deg, #7b3ff2 0%, #c04bff 100%)'
+  'linear-gradient(160deg, #1A1A1A 0%, #343434 100%)',
+  'linear-gradient(160deg, #8C6A1F 0%, #C9A227 100%)',
+  'linear-gradient(160deg, #26221C 0%, #5A4A2A 100%)',
+  'linear-gradient(160deg, #4A3F2A 0%, #7A6534 100%)'
 ]
 
-const CAT_COLOR = ['#6a4cff', '#2f6bff', '#2fd0a3', '#ffb020', '#ff6d8a', '#7b3ff2', '#9aa0b4']
+const CAT_COLOR = ['#C9A227', '#2B2B2B', '#8C6A1F', '#6B7A5A', '#B4552D', '#5C5C5C', '#9A8C6A']
 
 const ICON_PATH: Record<string, string> = {
   'أكل': 'M6 3v8a2 2 0 0 0 4 0V3M8 11v10M17 3c-1.5 2-2 3.5-2 5.5S16 12 17 12v9',
@@ -131,10 +132,10 @@ export function Money() {
         <>
           <div className="mw-acc-row">
             {accounts.map((a, i) => (
-              <div key={a.id} className="mw-acc" role="button" tabIndex={0} onClick={() => setAccOpen(a)} style={{ background: ACC_GRAD[i % ACC_GRAD.length] }}>
-                <div className="mw-acc-name">{a.name}</div>
-                <div className="mw-acc-num">{money(balance(a, txns))}<span>ج.م</span></div>
-              </div>
+              <button key={a.id} className="mw-acc" onClick={() => setAccOpen(a)} aria-label={`تفاصيل حساب ${a.name}`} style={{ background: ACC_GRAD[i % ACC_GRAD.length] }}>
+                <span className="mw-acc-name">{a.name}</span>
+                <span className="mw-acc-num">{money(balance(a, txns))}<span>ج.م</span></span>
+              </button>
             ))}
           </div>
 
@@ -168,15 +169,15 @@ export function Money() {
               <button className="mw-chip ghost" onClick={() => setBudgetEdit(EXPENSE_CATS[0])}>حدّد ميزانية لتصنيف</button>
             ) : (
               budgetRows(cats, budgets).map(b => (
-                <div key={b.category} className="mw-cat" role="button" tabIndex={0} onClick={() => setBudgetEdit(b.category)}>
+                <button key={b.category} className="mw-cat mw-cat-btn" onClick={() => setBudgetEdit(b.category)} aria-label={`ميزانية ${b.category}`}>
                   <div className="mw-cat-top">
                     <span>{b.category}</span>
                     <span className="mw-cat-num">{money(b.spent)} / {money(b.amount)}</span>
                   </div>
-                  <div className="mw-bar">
+                  <span className="mw-bar">
                     <i style={{ width: `${Math.max(4, Math.round(b.share * 100))}%`, background: b.share >= 1 ? 'linear-gradient(90deg,#ff4d6d,#e0355c)' : undefined }} />
-                  </div>
-                </div>
+                  </span>
+                </button>
               ))
             )}
           </section>
@@ -185,19 +186,21 @@ export function Money() {
             <div className="mw-card-title">الحركات</div>
             {inP.length === 0 && <div className="mw-none">مفيش حركات في الفترة دي</div>}
             {inP.slice(0, 14).map(t => (
-              <div key={t.id} className="mw-row" onClick={() => setEdit(t)} role="button" tabIndex={0}>
-                <div className={`mw-dot ${t.kind}`} aria-hidden="true" />
-                <div className="mw-row-mid">
-                  <div className="mw-row-cat">{t.category}</div>
-                  <div className="mw-row-meta">
+              <div key={t.id} className="mw-row">
+                <button className="mw-row-main" onClick={() => setEdit(t)} aria-label={`تعديل حركة ${t.category}`}>
+                <span className={`mw-dot ${t.kind}`} aria-hidden="true" />
+                <span className="mw-row-mid">
+                  <span className="mw-row-cat">{t.category}</span>
+                  <span className="mw-row-meta">
                     {t.kind === 'move' ? `${accName(t.accountId)} ← ${accName(t.toAccountId)}` : accName(t.accountId)}
                     {t.note ? ` · ${t.note}` : ''}
                     {t.tags && t.tags.length ? ` · ${t.tags.map(x => `#${x}`).join(' ')}` : ''}
-                  </div>
-                </div>
-                <div className={`mw-row-amt ${t.kind}`}>
+                  </span>
+                </span>
+                <span className={`mw-row-amt ${t.kind}`}>
                   {t.kind === 'in' ? '+' : t.kind === 'out' ? '−' : '⇄'}{money(t.amount)}
-                </div>
+                </span>
+                </button>
                 <button className="mw-row-del" aria-label="حذف" onClick={async e => { e.stopPropagation(); await removeTxn(t.id); void reload() }}>×</button>
               </div>
             ))}
@@ -246,7 +249,7 @@ function BudgetSheet({ category, current, onClose, onDone }: { category: string;
             <button key={c} className={`mw-chip ${cat === c ? 'on' : ''}`} onClick={() => setCat(c)}>{c}</button>
           ))}
         </div>
-        <input className="mw-input" inputMode="decimal" placeholder="المبلغ بالجنيه" value={value} onChange={e => setValue(e.target.value)} />
+        <input className="mw-input" aria-label="مبلغ الميزانية" inputMode="decimal" placeholder="المبلغ بالجنيه" value={value} onChange={e => setValue(e.target.value)} />
         <button className="mw-save" disabled={n <= 0} onClick={async () => { await setBudget(cat, n); onDone() }}>احفظ الميزانية</button>
         {current > 0 && (
           <button className="mw-chip danger" onClick={async () => { await setBudget(cat, 0); onDone() }}>امسح الميزانية</button>
@@ -265,7 +268,7 @@ function AccountSheet({ account, txns, onClose, onDone }: { account: MoneyAccoun
       <div className="mw-sheet mw-sheet-acc" onClick={e => e.stopPropagation()}>
         <div className="mw-sheet-grab" aria-hidden="true" />
         <div className="mw-lbl">اسم الحساب</div>
-        <input className="mw-input" value={name} onChange={e => setName(e.target.value)} />
+        <input className="mw-input" aria-label="اسم الحساب" value={name} onChange={e => setName(e.target.value)} />
         <div className="mw-acc-bal">{money(balance(account, txns))}<span>ج.م</span></div>
         <div className="mw-lbl">حركات الحساب ({mine.length})</div>
         <div className="mw-acc-list">
@@ -413,7 +416,7 @@ function AddSheet({ accounts, initial, onClose, onDone }: { accounts: MoneyAccou
           <>
             <div className="mw-lbl">الحساب</div>
             {accounts.length === 0 ? (
-              <input className="mw-input" placeholder="اسم الحساب (كاش، بنك…)" value={newAcc} onChange={e => setNewAcc(e.target.value)} />
+              <input className="mw-input" aria-label="اسم الحساب" placeholder="اسم الحساب (كاش، بنك…)" value={newAcc} onChange={e => setNewAcc(e.target.value)} />
             ) : (
               <div className="mw-chips">
                 {accounts.map(a => (
@@ -423,7 +426,7 @@ function AddSheet({ accounts, initial, onClose, onDone }: { accounts: MoneyAccou
               </div>
             )}
             {accounts.length > 0 && accId === '' && (
-              <input className="mw-input" placeholder="اسم الحساب الجديد" value={newAcc} onChange={e => setNewAcc(e.target.value)} />
+              <input className="mw-input" aria-label="اسم الحساب الجديد" placeholder="اسم الحساب الجديد" value={newAcc} onChange={e => setNewAcc(e.target.value)} />
             )}
           </>
         )}
@@ -434,8 +437,8 @@ function AddSheet({ accounts, initial, onClose, onDone }: { accounts: MoneyAccou
           ))}
         </div>
 
-        <input className="mw-input" placeholder="ملاحظة (اختياري)" value={note} onChange={e => setNote(e.target.value)} />
-        <input className="mw-input" placeholder="تاجات، بفاصلة (اختياري)" value={tags} onChange={e => setTags(e.target.value)} />
+        <input className="mw-input" aria-label="ملاحظة" placeholder="ملاحظة (اختياري)" value={note} onChange={e => setNote(e.target.value)} />
+        <input className="mw-input" aria-label="تاجات" placeholder="تاجات، بفاصلة (اختياري)" value={tags} onChange={e => setTags(e.target.value)} />
 
         <button className="mw-save" disabled={!canSave} onClick={save}>{initial ? 'احفظ التعديل' : 'سجّل'}</button>
       </div>

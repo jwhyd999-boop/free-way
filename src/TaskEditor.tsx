@@ -235,7 +235,7 @@ export function TaskEditor() {
       </Field>
 
       <Field label={t('tags')}>
-        <input value={draft.tags.join(', ')} placeholder="شغل, دراسة"
+        <input aria-label="شغل, دراسة" value={draft.tags.join(', ')} placeholder="شغل, دراسة"
           onChange={e => patch({ tags: e.target.value.split(',').map(s => s.trim()).filter(Boolean) })} />
       </Field>
 

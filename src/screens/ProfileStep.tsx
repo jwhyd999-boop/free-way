@@ -38,7 +38,7 @@ export function ProfileStep() {
         <input className="auth-input" value={name} onChange={e => setName(e.target.value)} placeholder={L('اسمك', 'Your name')} />
 
         <label className="auth-label">{L('السن', 'Age')}</label>
-        <input className="auth-input" inputMode="numeric" value={age} onChange={e => setAge(e.target.value.replace(/[^0-9]/g, ''))} placeholder="24" />
+        <input aria-label="24" className="auth-input" inputMode="numeric" value={age} onChange={e => setAge(e.target.value.replace(/[^0-9]/g, ''))} placeholder="24" />
 
         <label className="auth-label">{L('بتشتغل إيه؟', 'What do you do?')}</label>
         <input className="auth-input" value={job} onChange={e => setJob(e.target.value)} placeholder={L('طالب، مصمم، مهندس…', 'Student, designer, engineer…')} />

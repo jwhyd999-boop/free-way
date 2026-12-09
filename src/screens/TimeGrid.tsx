@@ -118,6 +118,9 @@ export function TimeGrid({
                   onPointerMove={moveDrag}
                   onPointerUp={() => endDrag(it, key)}
                   onClick={() => { if (it.kind === 'task') onOpenTask(it.id) }}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && it.kind === 'task') { e.preventDefault(); onOpenTask(it.id) } }}
                 >
                   <b>{it.title}</b>
                   <span>{at(key, it.start).toLocaleTimeString(lang === 'ar' ? 'ar-EG' : 'en-US', { hour: 'numeric', minute: '2-digit' })}</span>

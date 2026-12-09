@@ -17,7 +17,7 @@ export function About() {
 
       <div className="card tight">
         <div className="settings-row">
-          <span className="ic"><FwIcon name="sparkles" size={18} /></span>
+          <span className="ic"><FwIcon name="page" size={18} /></span>
           <span className="lb"><b>{APP_NAME}</b><span>{L('تطبيق تنظيم الوقت', 'A time-organising app')}</span></span>
         </div>
         <div className="settings-row">

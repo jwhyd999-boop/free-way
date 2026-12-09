@@ -94,3 +94,17 @@ textarea {
 .mw-catbtn {
   border-radius: var(--r-lg);
 }
+
+/* ---- unslop pass: one quiet page surface, no gradient wash ---- */
+.app {
+  background: var(--paper, #F6F1E7);
+  background-attachment: scroll;
+}
+html[data-theme='dark'] .app { background: #121212; }
+
+/* focus is never removed without something in its place */
+:focus-visible {
+  outline: 3px solid #8C6A1F;
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}

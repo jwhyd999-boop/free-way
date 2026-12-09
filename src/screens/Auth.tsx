@@ -147,13 +147,13 @@ export function AuthScreen() {
             {mode === 'up' && !forgot && (
               <label className="authw-field">
                 <span>{L('تأكيد الباسورد', 'Confirm password')}</span>
-                <input type="password" value={pw2} onChange={e => setPw2(e.target.value)} placeholder="••••••••" />
+                <input aria-label="••••••••" type="password" value={pw2} onChange={e => setPw2(e.target.value)} placeholder="••••••••" />
               </label>
             )}
             {mode === 'up' && !forgot && (
               <label className="authw-field">
                 <span>{L('كود الدعوة', 'Invite code')}</span>
-                <input value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="FW-XXXX-XXXX" autoCapitalize="characters" />
+                <input aria-label="FW-XXXX-XXXX" value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="FW-XXXX-XXXX" autoCapitalize="characters" />
               </label>
             )}
             {mode === 'up' && !forgot && codeNote && (

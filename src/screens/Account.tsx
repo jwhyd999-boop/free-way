@@ -86,7 +86,7 @@ export function Account() {
             <label className="auth-label">{L('الاسم', 'Name')}</label>
             <input className="auth-input" value={name} onChange={e => setName(e.target.value)} />
             <label className="auth-label">{L('الاسم بالعربي', 'Name in Arabic')}</label>
-            <input className="auth-input" value={nameAr} onChange={e => setNameAr(e.target.value)} placeholder="مينا" />
+            <input aria-label="مينا" className="auth-input" value={nameAr} onChange={e => setNameAr(e.target.value)} placeholder="مينا" />
             <label className="auth-label">{L('السن', 'Age')}</label>
             <input className="auth-input" inputMode="numeric" value={age} onChange={e => setAge(e.target.value.replace(/[^0-9]/g, ''))} />
             <label className="auth-label">{L('بتشتغل إيه؟', 'Job')}</label>

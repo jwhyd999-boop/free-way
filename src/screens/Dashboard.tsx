@@ -133,7 +133,7 @@ export function Dashboard() {
         ))}
         </Stagger>
         {settings.autoPlan && proposal.length > 0 && (
-          <button className="btn block" style={{ marginTop: 10 }} onClick={() => setPlanOpen(true)}><FwIcon name="sparkles" size={16} /> {t('planProposal')}</button>
+          <button className="btn block" style={{ marginTop: 10 }} onClick={() => setPlanOpen(true)}><FwIcon name="chart" size={16} /> {t('planProposal')}</button>
         )}
       </div>
     ),
