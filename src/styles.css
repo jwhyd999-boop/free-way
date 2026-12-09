@@ -33,10 +33,10 @@ h1,h2,h3,h4,p{margin:0}
 }
 .icon-btn:active{transform:scale(.95)}
 .main{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:0 var(--sp-8) calc(104px + env(safe-area-inset-bottom))}
-/* framer leaves an inline identity matrix here; any transform would make .screen
-   the containing block for position:fixed children, so keep it off entirely */
+/* no framer wrapper any more; the transform stays off so a position:fixed sheet
+   always measures against the viewport */
 .screen{max-width:720px;margin:0 auto;padding-top:var(--sp-3);transform:none !important}
-.screen-in{animation:rise .3s var(--ease)}
+.screen-in{animation:rise .2s var(--ease) both}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 

@@ -1,6 +1,4 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
-import { screenFade } from './motion'
 import { FwIcon, iconName } from './icons'
 import { haptic } from './SuccessCheck'
 import { useApp } from './store'
@@ -181,13 +179,16 @@ export default function App() {
   useEffect(() => { init() }, [init])
 
   useEffect(() => { load() }, [load])
-  // the launch offer is the gate after sign-in: it stays until a spot is taken
+  // the launch offer is shown once, on the first open after sign-in. It used to be
+  // gated on offerClaimed, which only turns true when an invite code is redeemed, so
+  // anyone who never had a code got the "spot is taken" screen on every single launch.
+  // offerSeen is the flag written when the screen is dismissed; it is read here now.
   const [offerFull, setOfferFull] = useState(false)
   useEffect(() => {
-    if (!loaded || !user || settings.offerClaimed) return
+    if (!loaded || !user || settings.offerSeen || settings.offerClaimed) return
     const t = window.setTimeout(() => { setOfferFull(true); setOfferOpen(true) }, 700)
     return () => window.clearTimeout(t)
-  }, [loaded, user, settings.offerClaimed, setOfferOpen])
+  }, [loaded, user, settings.offerSeen, settings.offerClaimed, setOfferOpen])
   useEffect(() => { syncWidget(tasks, settings.lang) }, [tasks, settings.lang])
   useEffect(() => {
     const on = () => setOnline(true), off = () => setOnline(false)
@@ -321,20 +322,15 @@ export default function App() {
       </header>}
 
       <main className="main">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            className="screen"
-            key={screen}
-            variants={screenFade}
-            initial="initial"
-            animate="animate"
-            exit="exit"
-          >
-            {/* the rise lives on this inner div: a transform left on .screen would
-                make it the containing block for every position:fixed sheet */}
-            <div className="screen-in">{screens[screen] ?? <Dashboard />}</div>
-          </motion.div>
-        </AnimatePresence>
+        {/* one animation only. The old wrapper ran a framer fade (0.24s in, 0.16s out)
+            with mode="wait" and then a 0.3s CSS rise on the inner div, so every tap
+            showed a blank frame and then a second slide. The screen now swaps at once
+            and only the new one animates in. */}
+        <div className="screen" key={screen}>
+          {/* the rise lives on this inner div: a transform left on .screen would
+              make it the containing block for every position:fixed sheet */}
+          <div className="screen-in">{screens[screen] ?? <Dashboard />}</div>
+        </div>
       </main>
 
       <div className="fw-scrim" aria-hidden="true" />

@@ -21,6 +21,8 @@ const Mark = ({ size }: { size?: 'lg' }) => (
 export function Today() {
   const t = useT()
   const lang = useApp(s => s.settings.lang)
+  // the launch offer card is only for someone who has not seen the offer yet
+  const offerSeen = useApp(s => s.settings.offerSeen)
   const left = useSpotsLeft()
   const { tasks, habits, habitLogs, events, sessions, settings, toggleHabit } = useApp()
   const { openTask, setScreen, setPalette, setNewTask, setOfferOpen } = useNav()
@@ -191,6 +193,7 @@ export function Today() {
       </section>
 
       </>)}
+      {!offerSeen && (
       <section className="fw-card">
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <span className="ic" style={{ color: 'var(--accent)' }}><FwIcon name="gift" size={18} /></span>
@@ -205,6 +208,7 @@ export function Today() {
             : `First 10 members get a free year · ${left} of 10 left`}
         </div>
       </section>
+      )}
 
       <section className="fw-card">
         <h3>{t('habitsToday')}</h3>

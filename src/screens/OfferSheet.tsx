@@ -39,6 +39,8 @@ export function OfferSheet({ open, onClose, full }: {
   full?: boolean
 }) {
   const lang = useApp(s => s.settings.lang)
+  // "your spot is taken" is only true for an account that redeemed an invite code
+  const claimed = useApp(s => s.settings.offerClaimed)
   const L = (ar: string, en: string) => (lang === 'ar' ? ar : en)
   // Latin digits read cleaner than Arabic-Indic at display sizes in this typeface
   const N = (v: number | string) => String(v)
@@ -135,7 +137,7 @@ export function OfferSheet({ open, onClose, full }: {
     return (
       <div className="offer-full" role="dialog" aria-modal="true">
         <div className="offer-full-inner">
-          {done}
+          {claimed ? done : body}
         </div>
       </div>
     )
