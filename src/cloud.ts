@@ -28,25 +28,28 @@ export interface InviteSummary { left: number; used: number; total: number }
    A code is required before the app opens, for a new account and for an
    existing one. The server owns both answers; the client only reports them.
    Function names live here so a rename is a one-line change. */
-const RPC_CLAIM_STATUS = 'get_claimed'
-const RPC_REDEEM = 'redeem_code'
+const RPC_CLAIM_STATUS = 'my_invite_status'
+const RPC_REDEEM = 'redeem_invite_code'
 
-export interface ClaimState { ok: boolean; claimed: boolean }
+export interface ClaimState { ok: boolean; claimed: boolean; code?: string }
 
 /** Has this account redeemed a code? `ok: false` means we could not ask. */
 export async function claimStatus(): Promise<ClaimState> {
   const { data, error } = await cloud.rpc(RPC_CLAIM_STATUS)
   if (error || data == null) return { ok: false, claimed: false }
-  const d = data as { claimed?: boolean; has_claimed?: boolean; offer_claimed?: boolean } | boolean
+  const d = data as { ok?: boolean; redeemed?: boolean; code?: string } | boolean
   if (typeof d === 'boolean') return { ok: true, claimed: d }
-  return { ok: true, claimed: !!(d.claimed ?? d.has_claimed ?? d.offer_claimed) }
+  if (d.ok === false) return { ok: false, claimed: false }
+  return { ok: true, claimed: !!d.redeemed, code: d.code }
 }
 
 /** Redeem a code for the signed-in account. The server decides, never the client. */
 export async function redeemInvite(code: string): Promise<InviteCheck> {
   const { data, error } = await cloud.rpc(RPC_REDEEM, { p_code: normaliseCode(code) })
   if (error) return { valid: false, status: /not found|does not exist/i.test(error.message) ? 'no-rpc' : 'error', message: error.message }
-  return data as InviteCheck
+  const d = data as { ok?: boolean; error?: string; spot?: number; left?: number; code?: string }
+  if (d && d.ok === false) return { valid: false, status: d.error || 'invalid' }
+  return { valid: true, status: 'ok', spot: d?.spot, left: d?.left }
 }
 
 /** Is this code real and unused? The server answers; the client never decides. */

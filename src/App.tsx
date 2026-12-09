@@ -31,6 +31,7 @@ import { About as AboutScreen } from './screens/About'
 import { OfferSheet } from './screens/OfferSheet'
 import { Notifications } from './screens/Notifications'
 import { useAuth } from './auth'
+import { installSessionRestore } from './sessionVault'
 import { syncNativeReminders } from './native'
 
 const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24"><path d={d} /></svg>
@@ -177,7 +178,8 @@ export default function App() {
   const [unlocked, setUnlocked] = useState(false)
   const hiddenAt = useRef(0)
   const [online, setOnline] = useState(navigator.onLine)
-  useEffect(() => { init() }, [init])
+  // a cold start with no local session first asks Block Store, then loads
+  useEffect(() => { installSessionRestore().then(() => init()) }, [init])
   // every way in (password, Google, a restored session) asks the server the same
   // question: has this account redeemed a code? The gate opens only on a yes.
   useEffect(() => { if (user) checkClaim() }, [user, checkClaim])

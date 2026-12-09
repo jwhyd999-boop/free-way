@@ -443,6 +443,36 @@ public class MainActivity extends ComponentActivity {
             });
         }
 
+        private SessionVault vault;
+
+        private SessionVault vault() {
+            if (vault == null) vault = new SessionVault(MainActivity.this);
+            return vault;
+        }
+
+        /** Keep a small account reference in Block Store so a reinstall can find it. */
+        @android.webkit.JavascriptInterface
+        public void saveSession(final String json) {
+            try {
+                vault().save(json, ok -> { });
+            } catch (Throwable ignored) {
+            }
+        }
+
+        /** Ask Block Store for the account reference. Always answers, empty when absent. */
+        @android.webkit.JavascriptInterface
+        public void restoreSession() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        vault().load(json -> jsCall("__fwSessionRestored", json == null ? "" : json));
+                    } catch (Throwable t) {
+                        jsCall("__fwSessionRestored", "");
+                    }
+                }
+            });
+        }
+
         @JavascriptInterface
         public String capabilities() {
             JSONObject o = new JSONObject();

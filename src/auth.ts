@@ -3,6 +3,7 @@ import Dexie, { type Table } from 'dexie'
 import { create } from 'zustand'
 import { signUpWithInvite, signInCloud, changePasswordCloud, requestPasswordReset, claimStatus, redeemInvite } from './cloud'
 import { pullAll } from './sync'
+import { persistSession } from './sessionVault'
 import { useApp } from './store'
 
 export type ClaimGate = 'unknown' | 'needed' | 'ok'
@@ -265,6 +266,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     await authDb.users.put(user)
     localStorage.setItem(SESSION_KEY, user.id)
     set({ user })
+    persistSession()
     return { ok: true, needsConfirm: r.needsConfirm }
   },
 
@@ -282,6 +284,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     if (!existing) await authDb.users.put(u)
     localStorage.setItem(SESSION_KEY, u.id)
     set({ user: u })
+    persistSession()
     // pull what this account holds so a fresh install is not empty
     const pulled = await pullAll()
     if (pulled.ok) await useApp.getState().load()
@@ -330,6 +333,7 @@ export const useAuth = create<AuthState>((set, get) => ({
       }
       localStorage.setItem(SESSION_KEY, next.id)
       set({ user: next })
+      persistSession()
       return { ok: true }
     }
     const salt = rid()
@@ -355,6 +359,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     const next: User = { ...u, profile: { ...u.profile, ...patch }, updatedAt: new Date().toISOString() }
     await authDb.users.put(next)
     set({ user: next })
+    persistSession()
   },
 
   changePassword: async (_current, next) => {
