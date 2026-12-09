@@ -31,12 +31,16 @@ export interface Txn {
 }
 
 /* ============================== DB ============================== */
+export interface Budget { category: string; amount: number }
+
 class MoneyDB extends Dexie {
   accounts!: Table<MoneyAccount, string>
   txns!: Table<Txn, string>
+  budgets!: Table<Budget, string>
   constructor() {
     super('freeway-money')
     this.version(1).stores({ accounts: 'id, createdAt', txns: 'id, accountId, at' })
+    this.version(2).stores({ budgets: 'category' })
   }
 }
 export const moneyDb = new MoneyDB()
@@ -214,6 +218,22 @@ export async function deleteAccount(id: string): Promise<void> {
 
 export async function removeTxn(id: string): Promise<void> {
   await moneyDb.txns.delete(id)
+}
+
+/** How much of each budget is used, biggest pressure first. */
+export function budgetRows(cats: CatRow[], budgets: Budget[]): { category: string; spent: number; amount: number; share: number }[] {
+  return budgets
+    .filter(b => b.amount > 0)
+    .map(b => {
+      const spent = cats.find(c => c.category === b.category)?.total || 0
+      return { category: b.category, spent, amount: b.amount, share: Math.min(1, spent / b.amount) }
+    })
+    .sort((a, b) => b.share - a.share)
+}
+
+export async function setBudget(category: string, amount: number): Promise<void> {
+  if (amount > 0) await moneyDb.budgets.put({ category, amount: cents(amount) })
+  else await moneyDb.budgets.delete(category)
 }
 
 export const EXPENSE_CATS = ['أكل', 'مواصلات', 'فواتير', 'بيت', 'صحة', 'تعليم', 'ترفيه', 'تاني']

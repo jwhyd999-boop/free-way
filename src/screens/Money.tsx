@@ -3,8 +3,9 @@ import { createPortal } from 'react-dom'
 import {
   moneyDb, balance, totalBalance, sumOf, catsOf, periodTxns, monthKey, monthLabel, money,
   evalExpr, parseAmount, addAccount, addTxn, addMove, removeTxn, updateTxn, parseTags, renameAccount, deleteAccount,
+  budgetRows, setBudget,
   EXPENSE_CATS, INCOME_CATS, PERIOD_LABEL,
-  type MoneyAccount, type Txn, type TxnKind, type Period, type CatRow
+  type MoneyAccount, type Txn, type TxnKind, type Period, type CatRow, type Budget
 } from '../money'
 
 const ACC_GRAD = [
@@ -78,12 +79,15 @@ export function Money() {
   const [open, setOpen] = useState(false)
   const [edit, setEdit] = useState<Txn | null>(null)
   const [accOpen, setAccOpen] = useState<MoneyAccount | null>(null)
+  const [budgets, setBudgets] = useState<Budget[]>([])
+  const [budgetEdit, setBudgetEdit] = useState<string | null>(null)
   const [period, setPeriod] = useState<Period>('month')
   const key = monthKey(new Date())
 
   const reload = async () => {
-    const [a, t] = await Promise.all([moneyDb.accounts.toArray(), moneyDb.txns.toArray()])
+    const [a, t, bg] = await Promise.all([moneyDb.accounts.toArray(), moneyDb.txns.toArray(), moneyDb.budgets.toArray()])
     setAccounts(a)
+    setBudgets(bg)
     setTxns(t.sort((x, y) => y.at.localeCompare(x.at)))
     setReady(true)
   }
@@ -159,6 +163,25 @@ export function Money() {
           )}
 
           <section className="mw-card">
+            <div className="mw-card-title">الميزانية الشهرية</div>
+            {budgetRows(cats, budgets).length === 0 ? (
+              <button className="mw-chip ghost" onClick={() => setBudgetEdit(EXPENSE_CATS[0])}>حدّد ميزانية لتصنيف</button>
+            ) : (
+              budgetRows(cats, budgets).map(b => (
+                <div key={b.category} className="mw-cat" role="button" tabIndex={0} onClick={() => setBudgetEdit(b.category)}>
+                  <div className="mw-cat-top">
+                    <span>{b.category}</span>
+                    <span className="mw-cat-num">{money(b.spent)} / {money(b.amount)}</span>
+                  </div>
+                  <div className="mw-bar">
+                    <i style={{ width: `${Math.max(4, Math.round(b.share * 100))}%`, background: b.share >= 1 ? 'linear-gradient(90deg,#ff4d6d,#e0355c)' : undefined }} />
+                  </div>
+                </div>
+              ))
+            )}
+          </section>
+
+          <section className="mw-card">
             <div className="mw-card-title">الحركات</div>
             {inP.length === 0 && <div className="mw-none">مفيش حركات في الفترة دي</div>}
             {inP.slice(0, 14).map(t => (
@@ -182,6 +205,14 @@ export function Money() {
         </>
       )}
 
+      {budgetEdit && createPortal(
+        <BudgetSheet
+          category={budgetEdit}
+          current={budgets.find(b => b.category === budgetEdit)?.amount || 0}
+          onClose={() => setBudgetEdit(null)}
+          onDone={async () => { setBudgetEdit(null); await reload() }}
+        />, document.body)}
+
       {accOpen && createPortal(
         <AccountSheet
           account={accOpen}
@@ -197,6 +228,30 @@ export function Money() {
           onClose={() => { setOpen(false); setEdit(null) }}
           onDone={async () => { setOpen(false); setEdit(null); await reload() }}
         />, document.body)}
+    </div>
+  )
+}
+
+function BudgetSheet({ category, current, onClose, onDone }: { category: string; current: number; onClose: () => void; onDone: () => void }) {
+  const [value, setValue] = useState(current ? String(current) : '')
+  const [cat, setCat] = useState(category)
+  const n = parseAmount(value)
+  return (
+    <div className="mw-sheet-wrap" onClick={onClose}>
+      <div className="mw-sheet mw-sheet-acc" onClick={e => e.stopPropagation()}>
+        <div className="mw-sheet-grab" aria-hidden="true" />
+        <div className="mw-lbl">ميزانية الشهر للتصنيف</div>
+        <div className="mw-chips">
+          {EXPENSE_CATS.map(c => (
+            <button key={c} className={`mw-chip ${cat === c ? 'on' : ''}`} onClick={() => setCat(c)}>{c}</button>
+          ))}
+        </div>
+        <input className="mw-input" inputMode="decimal" placeholder="المبلغ بالجنيه" value={value} onChange={e => setValue(e.target.value)} />
+        <button className="mw-save" disabled={n <= 0} onClick={async () => { await setBudget(cat, n); onDone() }}>احفظ الميزانية</button>
+        {current > 0 && (
+          <button className="mw-chip danger" onClick={async () => { await setBudget(cat, 0); onDone() }}>امسح الميزانية</button>
+        )}
+      </div>
     </div>
   )
 }
