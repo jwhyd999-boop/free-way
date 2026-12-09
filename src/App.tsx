@@ -23,6 +23,7 @@ import { SettingsScreen } from './screens/SettingsScreen'
 import { More } from './screens/More'
 import { Goals } from './screens/Goals'
 import { AuthScreen } from './screens/Auth'
+import { InviteGate } from './screens/InviteGate'
 import { ProfileStep } from './screens/ProfileStep'
 import { Account } from './screens/Account'
 import { Themes } from './screens/Themes'
@@ -172,11 +173,14 @@ export default function App() {
   const t = useT()
   const { loaded, load, settings, tasks, events, habits, saveSettings } = useApp()
   const { screen, setScreen, setCapture, setPalette, newTask, setNewTask, capture, palette, taskId, openTask, offerOpen, setOfferOpen } = useNav()
-  const { user, ready, init, signOut } = useAuth()
+  const { user, ready, init, signOut, claimGate, checkClaim } = useAuth()
   const [unlocked, setUnlocked] = useState(false)
   const hiddenAt = useRef(0)
   const [online, setOnline] = useState(navigator.onLine)
   useEffect(() => { init() }, [init])
+  // every way in (password, Google, a restored session) asks the server the same
+  // question: has this account redeemed a code? The gate opens only on a yes.
+  useEffect(() => { if (user) checkClaim() }, [user, checkClaim])
 
   useEffect(() => { load() }, [load])
   // the launch offer is shown once, on the first open after sign-in. It used to be
@@ -280,6 +284,7 @@ export default function App() {
   }
 
   if (!user) return <AuthScreen />
+  if (claimGate === 'needed') return <InviteGate />
   if (!user.profile.onboarded) return <ProfileStep />
 
   // the lock sits in front of everything except sign-in and onboarding

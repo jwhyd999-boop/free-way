@@ -24,6 +24,31 @@ export const isValidCode = (raw: string) => /^FW-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(
 export interface InviteCheck { valid: boolean; status: string; message?: string; spot?: number; left?: number }
 export interface InviteSummary { left: number; used: number; total: number }
 
+/* ---- the invite gate -------------------------------------------------------
+   A code is required before the app opens, for a new account and for an
+   existing one. The server owns both answers; the client only reports them.
+   Function names live here so a rename is a one-line change. */
+const RPC_CLAIM_STATUS = 'get_claimed'
+const RPC_REDEEM = 'redeem_code'
+
+export interface ClaimState { ok: boolean; claimed: boolean }
+
+/** Has this account redeemed a code? `ok: false` means we could not ask. */
+export async function claimStatus(): Promise<ClaimState> {
+  const { data, error } = await cloud.rpc(RPC_CLAIM_STATUS)
+  if (error || data == null) return { ok: false, claimed: false }
+  const d = data as { claimed?: boolean; has_claimed?: boolean; offer_claimed?: boolean } | boolean
+  if (typeof d === 'boolean') return { ok: true, claimed: d }
+  return { ok: true, claimed: !!(d.claimed ?? d.has_claimed ?? d.offer_claimed) }
+}
+
+/** Redeem a code for the signed-in account. The server decides, never the client. */
+export async function redeemInvite(code: string): Promise<InviteCheck> {
+  const { data, error } = await cloud.rpc(RPC_REDEEM, { p_code: normaliseCode(code) })
+  if (error) return { valid: false, status: /not found|does not exist/i.test(error.message) ? 'no-rpc' : 'error', message: error.message }
+  return data as InviteCheck
+}
+
 /** Is this code real and unused? The server answers; the client never decides. */
 export async function checkInvite(code: string): Promise<InviteCheck> {
   const { data, error } = await cloud.rpc('check_invite_code', { p_code: normaliseCode(code) })

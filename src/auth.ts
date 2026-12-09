@@ -1,9 +1,11 @@
 import { setGoogleError, clearGoogleError } from './googleDebug'
 import Dexie, { type Table } from 'dexie'
 import { create } from 'zustand'
-import { signUpWithInvite, signInCloud, changePasswordCloud, requestPasswordReset } from './cloud'
+import { signUpWithInvite, signInCloud, changePasswordCloud, requestPasswordReset, claimStatus, redeemInvite } from './cloud'
 import { pullAll } from './sync'
 import { useApp } from './store'
+
+export type ClaimGate = 'unknown' | 'needed' | 'ok'
 
 export interface Profile {
   name: string
@@ -224,6 +226,10 @@ interface AuthState {
   signUp: (email: string, password: string, code: string) => Promise<{ ok: boolean; error?: string; needsConfirm?: boolean }>
   signIn: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>
   signInWithGoogle: () => Promise<{ ok: boolean; error?: string }>
+  /** 'needed' blocks the whole app until the account redeems a code */
+  claimGate: ClaimGate
+  checkClaim: () => Promise<void>
+  redeemClaim: (code: string) => Promise<{ ok: boolean; error?: string }>
   signOut: () => void
   saveProfile: (patch: Partial<Profile>) => Promise<void>
   changePassword: (current: string, next: string) => Promise<{ ok: boolean; error?: string }>
@@ -279,6 +285,24 @@ export const useAuth = create<AuthState>((set, get) => ({
     // pull what this account holds so a fresh install is not empty
     const pulled = await pullAll()
     if (pulled.ok) await useApp.getState().load()
+    return { ok: true }
+  },
+
+  claimGate: 'unknown',
+  /** Ask the server whether this account has redeemed a code. If the server
+      cannot answer (offline, or the RPC is not deployed yet) the gate stays
+      open: a broken call must never lock a real user out of their app. */
+  checkClaim: async () => {
+    const s = await claimStatus()
+    if (!s.ok) { set({ claimGate: 'ok' }); return }
+    set({ claimGate: s.claimed ? 'ok' : 'needed' })
+  },
+  redeemClaim: async (code: string) => {
+    const r = await redeemInvite(code)
+    if (!r.valid) return { ok: false, error: r.status === 'used' ? 'invite-used' : r.status === 'no-rpc' ? 'no-rpc' : 'invite-bad' }
+    // a redeemed code is exactly the "offer claimed" state the offer screen reports
+    await useApp.getState().saveSettings({ offerClaimed: true })
+    set({ claimGate: 'ok' })
     return { ok: true }
   },
 
