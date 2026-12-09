@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-export type ScreenName = 'home' | 'tasks' | 'boards' | 'notes' | 'more' | 'calendar' | 'habits' | 'focus' | 'analytics' | 'settings' | 'goals' | 'account' | 'themes' | 'notifications' | 'about'
+export type ScreenName = 'home' | 'tasks' | 'boards' | 'money' | 'notes' | 'more' | 'calendar' | 'habits' | 'focus' | 'analytics' | 'settings' | 'goals' | 'account' | 'themes' | 'notifications' | 'about'
 
 interface NavState {
   screen: ScreenName
@@ -21,7 +21,7 @@ interface NavState {
   setPageId: (id: string | null) => void
 }
 
-const SCREENS: ScreenName[] = ['home','tasks','boards','notes','more','calendar','habits','focus','analytics','settings','goals','account','themes','notifications']
+const SCREENS: ScreenName[] = ['home','tasks','money','boards','notes','more','calendar','habits','focus','analytics','settings','goals','account','themes','notifications']
 const hashScreen = (): ScreenName => {
   const h = (typeof location !== 'undefined' ? location.hash.replace('#', '') : '') as ScreenName
   return SCREENS.includes(h) ? h : 'home'

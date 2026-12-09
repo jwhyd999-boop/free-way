@@ -1,0 +1,137 @@
+import Dexie, { type Table } from 'dexie'
+import { uid } from './core'
+
+/* ============================== TYPES ============================== */
+export type TxnKind = 'in' | 'out'
+export type AccountKind = 'cash' | 'bank' | 'wallet'
+
+export interface MoneyAccount {
+  id: string
+  name: string
+  kind: AccountKind
+  /** opening balance in piastres-safe floats (EGP) */
+  start: number
+  createdAt: string
+}
+
+export interface Txn {
+  id: string
+  accountId: string
+  kind: TxnKind
+  amount: number
+  category: string
+  note?: string
+  /** ISO timestamp */
+  at: string
+}
+
+/* ============================== DB ============================== */
+class MoneyDB extends Dexie {
+  accounts!: Table<MoneyAccount, string>
+  txns!: Table<Txn, string>
+  constructor() {
+    super('freeway-money')
+    this.version(1).stores({ accounts: 'id, createdAt', txns: 'id, accountId, at' })
+  }
+}
+export const moneyDb = new MoneyDB()
+
+/* ============================== PURE MATH ============================== */
+const cents = (n: number) => Math.round(n * 100) / 100
+
+/** Balance of one account: opening + income - expense. */
+export function balance(account: MoneyAccount, txns: Txn[]): number {
+  let sum = account.start || 0
+  for (const t of txns) {
+    if (t.accountId !== account.id) continue
+    sum += t.kind === 'in' ? t.amount : -t.amount
+  }
+  return cents(sum)
+}
+
+/** Total across every account. */
+export function totalBalance(accounts: MoneyAccount[], txns: Txn[]): number {
+  return cents(accounts.reduce((s, a) => s + balance(a, txns), 0))
+}
+
+/** `2026-12` key of a timestamp, in local time. */
+export function monthKey(d: Date | string): string {
+  const x = typeof d === 'string' ? new Date(d) : d
+  const m = `${x.getMonth() + 1}`.padStart(2, '0')
+  return `${x.getFullYear()}-${m}`
+}
+
+export interface MonthSummary { income: number; expense: number; net: number }
+
+/** Income, expense and net for one month key (`YYYY-MM`). */
+export function monthSummary(txns: Txn[], key: string): MonthSummary {
+  let income = 0
+  let expense = 0
+  for (const t of txns) {
+    if (monthKey(t.at) !== key) continue
+    if (t.kind === 'in') income += t.amount
+    else expense += t.amount
+  }
+  income = cents(income)
+  expense = cents(expense)
+  return { income, expense, net: cents(income - expense) }
+}
+
+export interface CatRow { category: string; total: number; share: number }
+
+/** Expense per category for a month, biggest first. `share` is 0..1. */
+export function byCategory(txns: Txn[], key: string): CatRow[] {
+  const map = new Map<string, number>()
+  for (const t of txns) {
+    if (t.kind !== 'out' || monthKey(t.at) !== key) continue
+    map.set(t.category, cents((map.get(t.category) || 0) + t.amount))
+  }
+  const rows = [...map.entries()].map(([category, total]) => ({ category, total }))
+  const sum = rows.reduce((s, r) => s + r.total, 0)
+  return rows
+    .map(r => ({ ...r, share: sum > 0 ? r.total / sum : 0 }))
+    .sort((a, b) => b.total - a.total)
+}
+
+/** Arabic month name for a `YYYY-MM` key. */
+export function monthLabel(key: string): string {
+  const [y, m] = key.split('-').map(Number)
+  const names = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
+  return `${names[(m || 1) - 1]} ${y}`
+}
+
+/** 1234.5 -> "1,234.5" ; whole numbers get no decimals. */
+export function money(n: number): string {
+  const v = Math.abs(cents(n))
+  const s = v.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 })
+  return n < 0 ? `-${s}` : s
+}
+
+/** Amount typed by the user ("12.50", "١٢") -> number, or 0 when unusable. */
+export function parseAmount(raw: string): number {
+  const arabic = '٠١٢٣٤٥٦٧٨٩'
+  const latin = raw.replace(/[٠-٩]/g, d => String(arabic.indexOf(d)))
+  const clean = latin.replace(/[^\d.]/g, '')
+  const n = Number(clean)
+  return Number.isFinite(n) && n > 0 ? cents(n) : 0
+}
+
+/* ============================== WRITES ============================== */
+export async function addAccount(name: string, kind: AccountKind = 'cash', start = 0): Promise<MoneyAccount> {
+  const a: MoneyAccount = { id: uid(), name: name.trim() || 'كاش', kind, start: cents(start), createdAt: new Date().toISOString() }
+  await moneyDb.accounts.add(a)
+  return a
+}
+
+export async function addTxn(t: Omit<Txn, 'id' | 'at'> & { at?: string }): Promise<Txn> {
+  const row: Txn = { ...t, id: uid(), at: t.at || new Date().toISOString(), amount: cents(t.amount) }
+  await moneyDb.txns.add(row)
+  return row
+}
+
+export async function removeTxn(id: string): Promise<void> {
+  await moneyDb.txns.delete(id)
+}
+
+export const EXPENSE_CATS = ['أكل', 'مواصلات', 'فواتير', 'بيت', 'صحة', 'تعليم', 'ترفيه', 'تاني']
+export const INCOME_CATS = ['راتب', 'شغل حر', 'هدية', 'تحويل', 'تاني']

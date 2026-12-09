@@ -12,6 +12,7 @@ import { Dashboard } from './screens/Dashboard'
 import { Today } from './screens/Today'
 import { Tasks } from './screens/Tasks'
 import { Boards } from './screens/Boards'
+import { Money } from './screens/Money'
 import { Notes } from './screens/Notes'
 import { Lock } from './screens/Lock'
 import { RELOCK_MS } from './lock'
@@ -295,7 +296,7 @@ export default function App() {
   }
 
   const screens: Record<string, ReactElement> = {
-    home: <Today />, tasks: <Tasks />, boards: <Boards />, notes: <Notes />, more: <More />,
+    home: <Today />, tasks: <Tasks />, money: <Money />, boards: <Boards />, notes: <Notes />, more: <More />,
     calendar: <CalendarScreen />, habits: <Habits />, focus: <Focus />, analytics: <Analytics />,
     settings: <SettingsScreen />, goals: <Goals />, account: <Account />, themes: <Themes />,
     notifications: <Notifications />, about: <AboutScreen />
@@ -350,6 +351,9 @@ export default function App() {
         </button>
         <button className="cmd" aria-label={t('quickAdd')} onClick={() => setCapture(true)}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+        </button>
+        <button className={screen === 'money' ? 'on' : ''} onClick={() => setScreen('money')}>
+          <Icon d="M12 3v18M8 7h6a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h6" /><span>فلوس</span>
         </button>
         <button className={screen === 'boards' ? 'on' : ''} onClick={() => setScreen('boards')}>
           <Icon d="M4 4h5v16H4zM10.5 4h5v10h-5zM17 4h3v7h-3z" /><span>{t('boards')}</span>
