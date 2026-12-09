@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   moneyDb, balance, totalBalance, sumOf, catsOf, periodTxns, monthKey, monthLabel, money,
-  evalExpr, parseAmount, addAccount, addTxn, addMove, removeTxn,
+  evalExpr, parseAmount, addAccount, addTxn, addMove, removeTxn, updateTxn, parseTags,
   EXPENSE_CATS, INCOME_CATS, PERIOD_LABEL,
   type MoneyAccount, type Txn, type TxnKind, type Period, type CatRow
 } from '../money'
@@ -76,6 +76,7 @@ export function Money() {
   const [txns, setTxns] = useState<Txn[]>([])
   const [ready, setReady] = useState(false)
   const [open, setOpen] = useState(false)
+  const [edit, setEdit] = useState<Txn | null>(null)
   const [period, setPeriod] = useState<Period>('month')
   const key = monthKey(new Date())
 
@@ -160,30 +161,32 @@ export function Money() {
             <div className="mw-card-title">الحركات</div>
             {inP.length === 0 && <div className="mw-none">مفيش حركات في الفترة دي</div>}
             {inP.slice(0, 14).map(t => (
-              <div key={t.id} className="mw-row">
+              <div key={t.id} className="mw-row" onClick={() => setEdit(t)} role="button" tabIndex={0}>
                 <div className={`mw-dot ${t.kind}`} aria-hidden="true" />
                 <div className="mw-row-mid">
                   <div className="mw-row-cat">{t.category}</div>
                   <div className="mw-row-meta">
                     {t.kind === 'move' ? `${accName(t.accountId)} ← ${accName(t.toAccountId)}` : accName(t.accountId)}
                     {t.note ? ` · ${t.note}` : ''}
+                    {t.tags && t.tags.length ? ` · ${t.tags.map(x => `#${x}`).join(' ')}` : ''}
                   </div>
                 </div>
                 <div className={`mw-row-amt ${t.kind}`}>
                   {t.kind === 'in' ? '+' : t.kind === 'out' ? '−' : '⇄'}{money(t.amount)}
                 </div>
-                <button className="mw-row-del" aria-label="حذف" onClick={async () => { await removeTxn(t.id); void reload() }}>×</button>
+                <button className="mw-row-del" aria-label="حذف" onClick={async e => { e.stopPropagation(); await removeTxn(t.id); void reload() }}>×</button>
               </div>
             ))}
           </section>
         </>
       )}
 
-      {open && createPortal(
+      {(open || edit) && createPortal(
         <AddSheet
           accounts={accounts}
-          onClose={() => setOpen(false)}
-          onDone={async () => { setOpen(false); await reload() }}
+          initial={edit || undefined}
+          onClose={() => { setOpen(false); setEdit(null) }}
+          onDone={async () => { setOpen(false); setEdit(null); await reload() }}
         />, document.body)}
     </div>
   )
@@ -191,15 +194,16 @@ export function Money() {
 
 const KEYS = ['7', '8', '9', '⌫', '4', '5', '6', '+', '1', '2', '3', '−', '.', '0', '00', '=']
 
-function AddSheet({ accounts, onClose, onDone }: { accounts: MoneyAccount[]; onClose: () => void; onDone: () => void }) {
-  const [kind, setKind] = useState<TxnKind>('out')
-  const [expr, setExpr] = useState('')
-  const [accId, setAccId] = useState(accounts[0]?.id || '')
-  const [toId, setToId] = useState(accounts[1]?.id || '')
+function AddSheet({ accounts, initial, onClose, onDone }: { accounts: MoneyAccount[]; initial?: Txn; onClose: () => void; onDone: () => void }) {
+  const [kind, setKind] = useState<TxnKind>(initial?.kind || 'out')
+  const [expr, setExpr] = useState(initial ? String(initial.amount) : '')
+  const [accId, setAccId] = useState(initial?.accountId || accounts[0]?.id || '')
+  const [toId, setToId] = useState(initial?.toAccountId || accounts[1]?.id || '')
   const [newAcc, setNewAcc] = useState('')
-  const [cat, setCat] = useState('أكل')
-  const [note, setNote] = useState('')
-  const [day, setDay] = useState(ymd(new Date()))
+  const [cat, setCat] = useState(initial?.category || 'أكل')
+  const [note, setNote] = useState(initial?.note || '')
+  const [tags, setTags] = useState((initial?.tags || []).join('، '))
+  const [day, setDay] = useState(initial ? ymd(new Date(initial.at)) : ymd(new Date()))
   const sheetRef = useRef<HTMLDivElement>(null)
   useEffect(() => { sheetRef.current?.scrollTo({ top: 0 }) }, [])
 
@@ -231,14 +235,19 @@ function AddSheet({ accounts, onClose, onDone }: { accounts: MoneyAccount[]; onC
     const now = new Date()
     const at = new Date(`${day}T${`${now.getHours()}`.padStart(2, '0')}:${`${now.getMinutes()}`.padStart(2, '0')}:00`).toISOString()
     if (kind === 'move') {
-      await addMove(accId, toId, value, note.trim() || undefined, at)
+      if (initial) await updateTxn({ ...initial, kind: 'move', accountId: accId, toAccountId: toId, amount: value, category: 'تحويل', note: note.trim() || undefined, tags: parseTags(tags), at })
+      else await addMove(accId, toId, value, note.trim() || undefined, at)
       onDone()
       return
     }
     let id = accId
     if (!id) id = (await addAccount(newAcc)).id
     const category = cats.includes(cat) ? cat : cats[cats.length - 1]
-    await addTxn({ accountId: id, kind, amount: value, category, note: note.trim() || undefined, at })
+    if (initial) {
+      await updateTxn({ ...initial, accountId: id, toAccountId: undefined, kind, amount: value, category, note: note.trim() || undefined, tags: parseTags(tags), at })
+    } else {
+      await addTxn({ accountId: id, kind, amount: value, category, note: note.trim() || undefined, tags: parseTags(tags), at })
+    }
     onDone()
   }
 
@@ -320,8 +329,9 @@ function AddSheet({ accounts, onClose, onDone }: { accounts: MoneyAccount[]; onC
         </div>
 
         <input className="mw-input" placeholder="ملاحظة (اختياري)" value={note} onChange={e => setNote(e.target.value)} />
+        <input className="mw-input" placeholder="تاجات، بفاصلة (اختياري)" value={tags} onChange={e => setTags(e.target.value)} />
 
-        <button className="mw-save" disabled={!canSave} onClick={save}>سجّل</button>
+        <button className="mw-save" disabled={!canSave} onClick={save}>{initial ? 'احفظ التعديل' : 'سجّل'}</button>
       </div>
     </div>
   )

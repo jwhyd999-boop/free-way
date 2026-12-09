@@ -24,6 +24,8 @@ export interface Txn {
   amount: number
   category: string
   note?: string
+  /** free-form labels, lowercased and trimmed */
+  tags?: string[]
   /** ISO timestamp */
   at: string
 }
@@ -186,6 +188,16 @@ export async function addMove(fromId: string, toId: string, amount: number, note
   }
   await moneyDb.txns.add(row)
   return row
+}
+
+export async function updateTxn(row: Txn): Promise<void> {
+  await moneyDb.txns.put({ ...row, amount: cents(row.amount) })
+}
+
+/** "قهوة، شغل ,  قهوة" -> ["قهوة","شغل"] */
+export function parseTags(raw: string): string[] {
+  const parts = raw.split(/[,،\n]/).map(t => t.trim()).filter(Boolean)
+  return [...new Set(parts)].slice(0, 6)
 }
 
 export async function removeTxn(id: string): Promise<void> {
