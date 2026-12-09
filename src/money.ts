@@ -135,3 +135,17 @@ export async function removeTxn(id: string): Promise<void> {
 
 export const EXPENSE_CATS = ['أكل', 'مواصلات', 'فواتير', 'بيت', 'صحة', 'تعليم', 'ترفيه', 'تاني']
 export const INCOME_CATS = ['راتب', 'شغل حر', 'هدية', 'تحويل', 'تاني']
+
+/** Tiny +/− calculator for the keypad: "12+5-3" -> 14. Never negative. */
+export function evalExpr(raw: string): number {
+  if (!raw) return 0
+  const arabic = '٠١٢٣٤٥٦٧٨٩'
+  const clean = raw
+    .replace(/[٠-٩]/g, d => String(arabic.indexOf(d)))
+    .replace(/[−–—]/g, '-')
+    .replace(/[^0-9+\-.]/g, '')
+  const parts = clean.match(/[+-]?[0-9]*\.?[0-9]+/g)
+  if (!parts) return 0
+  const sum = parts.reduce((s, p) => s + (Number(p) || 0), 0)
+  return cents(Math.max(0, sum))
+}

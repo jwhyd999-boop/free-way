@@ -60,7 +60,7 @@ export function Habits() {
               {last8.map(d => (
                 <button key={d} onClick={() => toggleHabit(h.id, d)}
                   style={{
-                    flex: 1, height: 26, borderRadius: 8, border: 0,
+                    flex: 1, height: 26, borderRadius: 'var(--r-8)', border: 0,
                     background: habitLogs.some(l => l.habitId === h.id && l.date === d) ? 'var(--accent)' : 'var(--surface-2)'
                   }} aria-label={d} />
               ))}

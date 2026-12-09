@@ -5,6 +5,7 @@ import './tw.css'
 import './tokens.css'
 import './styles.css'
 import './identity.css'
+import './radius.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

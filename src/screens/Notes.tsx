@@ -157,7 +157,7 @@ export function Notes() {
       </div>
       <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
         <input value={q} onChange={e => setQ(e.target.value)} placeholder={t('search')}
-          style={{ flex: 1, background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 14, padding: '11px 14px', fontSize: 14 }} />
+          style={{ flex: 1, background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 'var(--r-xl)', padding: '11px 14px', fontSize: 14 }} />
         <button className="btn primary" onClick={() => createPage(false)}>+</button>
       </div>
       <button className="btn block" style={{ marginBottom: 12 }} onClick={() => createPage(true)}><FwIcon name="journal" size={16} /> {t('journal')} · {today()}</button>

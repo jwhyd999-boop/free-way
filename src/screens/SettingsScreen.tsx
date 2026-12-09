@@ -149,9 +149,9 @@ export function SettingsScreen() {
           <span className="lb"><b>{t('workHours')}</b><span>{settings.workStart} – {settings.workEnd}</span></span>
           <div style={{ display: 'flex', gap: 6 }}>
             <input type="time" lang="en-GB" value={settings.workStart} onChange={e => saveSettings({ workStart: e.target.value })}
-              style={{ width: 96, background: 'var(--surface-2)', border: '1px solid var(--line)', borderRadius: 10, padding: '6px 8px', fontSize: 12.5 }} />
+              style={{ width: 96, background: 'var(--surface-2)', border: '1px solid var(--line)', borderRadius: 'var(--r-lg)', padding: '6px 8px', fontSize: 12.5 }} />
             <input type="time" lang="en-GB" value={settings.workEnd} onChange={e => saveSettings({ workEnd: e.target.value })}
-              style={{ width: 96, background: 'var(--surface-2)', border: '1px solid var(--line)', borderRadius: 10, padding: '6px 8px', fontSize: 12.5 }} />
+              style={{ width: 96, background: 'var(--surface-2)', border: '1px solid var(--line)', borderRadius: 'var(--r-lg)', padding: '6px 8px', fontSize: 12.5 }} />
           </div>
         </div>
         <div className="settings-row">

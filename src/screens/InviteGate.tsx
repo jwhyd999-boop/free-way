@@ -53,7 +53,7 @@ export function InviteGate() {
                 inputMode="text"
                 style={{
                   width: '100%', marginTop: 16, padding: '14px 16px', fontSize: 17, letterSpacing: 2,
-                  textAlign: 'center', borderRadius: 16, border: '1px solid var(--line)',
+                  textAlign: 'center', borderRadius: 'var(--r-xl)', border: '1px solid var(--line)',
                   background: 'var(--surface)', color: 'var(--text)',
                 }}
               />

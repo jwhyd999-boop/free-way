@@ -98,7 +98,7 @@ export function Tasks() {
 
       <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
         <input value={q} onChange={e => setQ(e.target.value)} placeholder={t('search')}
-          style={{ flex: 1, background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 14, padding: '11px 14px', fontSize: 14 }} />
+          style={{ flex: 1, background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 'var(--r-xl)', padding: '11px 14px', fontSize: 14 }} />
         <button className="btn" onClick={() => { setSelecting(v => !v); setSelected([]) }}>{selecting ? t('cancel') : <FwIcon name="checkSquare" size={16} />}</button>
         <button className="btn primary" onClick={() => setNewTask(true)}>+</button>
       </div>

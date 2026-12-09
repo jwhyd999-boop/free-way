@@ -1,0 +1,96 @@
+/* ============================================================
+   v2.8 — ONE radius scale for the whole app.
+   Mina's rule: no element may have a sharp corner. Cards and
+   sheets are very rounded, buttons/chips/inputs are capsules.
+   Every screen already reads its radii from these tokens, so a
+   new screen can't quietly bring the old small corners back.
+   ============================================================ */
+:root {
+  /* the numeric scale the screens already use */
+  --r-8: 16px;
+  --r-10: 18px;
+  --r-11: 20px;
+  --r-12: 22px;
+  --r-13: 24px;
+  --r-14: 26px;
+  --r-16: 28px;
+  --r-18: 30px;
+  --r-20: 32px;
+  --r-22: 34px;
+  --r-26: 38px;
+  --r-28: 40px;
+  /* the semantic scale */
+  --r-xs: 16px;
+  --r-sm: 20px;
+  --r-md: 26px;
+  --r-lg: 32px;
+  --r-xl: 38px;
+  --r-2xl: 44px;
+  --r: var(--r-md);
+  --r-pill: 999px;
+  --fw-r-card: var(--r-lg);
+  --fw-r-sheet: var(--r-2xl);
+}
+
+/* cards, sheets, dialogs, panels: very rounded */
+.fw-card,
+.card,
+.fw-hero,
+.fw-stat,
+.fw-strip,
+.fw-sheet,
+.sheet,
+.modal,
+.dialog,
+.panel,
+.palette-inner,
+.offer-card,
+.mw-card,
+.mw-hero,
+.mw-acc,
+.mw-empty,
+.mw-catbtn,
+[class*='-card'],
+[class*='-sheet'],
+[class*='-dialog'],
+[class*='-panel'],
+[class*='-box'] {
+  border-radius: var(--r-lg);
+}
+
+/* buttons, chips, inputs, pills: capsule */
+button,
+.fw-btn,
+.btn,
+.pill,
+.chip,
+.cap-chip,
+.cap-input,
+.mw-chip,
+.mw-day,
+.mw-add-pill,
+.mw-cta,
+.mw-input,
+.mw-save,
+.palette-item,
+input,
+select {
+  border-radius: var(--r-pill);
+}
+
+/* multi-line fields keep a big soft corner, not a full capsule */
+textarea {
+  border-radius: var(--r-md);
+}
+
+/* sheets docked to the bottom: big radius on the top corners */
+.mw-sheet,
+.fw-sheet-dock {
+  border-radius: var(--r-2xl) var(--r-2xl) 0 0;
+}
+
+/* the category grid keeps a soft squircle, not a capsule: an icon
+   above a label inside a full pill reads as a lozenge */
+.mw-catbtn {
+  border-radius: var(--r-lg);
+}

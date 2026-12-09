@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   moneyDb, balance, totalBalance, monthSummary, byCategory, monthKey, monthLabel, money,
-  parseAmount, addAccount, addTxn, removeTxn, EXPENSE_CATS, INCOME_CATS,
+  evalExpr, parseAmount, addAccount, addTxn, removeTxn, EXPENSE_CATS, INCOME_CATS,
   type MoneyAccount, type Txn, type TxnKind
 } from '../money'
 
@@ -11,6 +12,31 @@ const ACC_GRAD = [
   'linear-gradient(135deg, #ff7a45 0%, #ff4d6d 100%)',
   'linear-gradient(135deg, #7b3ff2 0%, #c04bff 100%)'
 ]
+
+const ICON_PATH: Record<string, string> = {
+  'أكل': 'M6 3v8a2 2 0 0 0 4 0V3M8 11v10M17 3c-1.5 2-2 3.5-2 5.5S16 12 17 12v9',
+  'مواصلات': 'M4 16V9l2-4h12l2 4v7M4 16h16M7 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3M17 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3',
+  'فواتير': 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+  'بيت': 'M3 10.5 12 3l9 7.5V21H3z',
+  'صحة': 'M12 20s-7-4.5-7-9a4 4 0 0 1 7-2.5A4 4 0 0 1 19 11c0 4.5-7 9-7 9z',
+  'تعليم': 'M4 5h7v15H4zM13 5h7v15h-7z',
+  'ترفيه': 'M4 5h16v14H4zM10 9l5 3-5 3z',
+  'تاني': 'M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18',
+  'راتب': 'M3 8h18v11H3zM9 8V6h6v2M3 13h18',
+  'شغل حر': 'M4 6h16v11H4zM9 20h6',
+  'هدية': 'M4 9h16v4H4zM5 13h14v8H5zM12 9v12M8.5 9a2.5 2.5 0 1 1 3.5-2.5A2.5 2.5 0 1 1 15.5 9',
+  'تحويل': 'M4 8h13l-3-3M20 16H7l3 3'
+}
+
+function CatIcon({ name }: { name: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={ICON_PATH[name] || ICON_PATH['تاني']} />
+    </svg>
+  )
+}
+
+const ymd = (d: Date) => `${d.getFullYear()}-${`${d.getMonth() + 1}`.padStart(2, '0')}-${`${d.getDate()}`.padStart(2, '0')}`
 
 export function Money() {
   const [accounts, setAccounts] = useState<MoneyAccount[]>([])
@@ -105,53 +131,92 @@ export function Money() {
         </>
       )}
 
-      {open && (
+      {open && createPortal(
         <AddSheet
           accounts={accounts}
           onClose={() => setOpen(false)}
           onDone={async () => { setOpen(false); await reload() }}
-        />
-      )}
+        />, document.body)}
     </div>
   )
 }
 
+const KEYS = ['7', '8', '9', '⌫', '4', '5', '6', '+', '1', '2', '3', '−', '.', '0', '00', '=']
+
 function AddSheet({ accounts, onClose, onDone }: { accounts: MoneyAccount[]; onClose: () => void; onDone: () => void }) {
   const [kind, setKind] = useState<TxnKind>('out')
-  const [amount, setAmount] = useState('')
+  const [expr, setExpr] = useState('')
   const [accId, setAccId] = useState(accounts[0]?.id || '')
   const [newAcc, setNewAcc] = useState('')
   const [cat, setCat] = useState('أكل')
   const [note, setNote] = useState('')
+  const [day, setDay] = useState(ymd(new Date()))
+  const sheetRef = useRef<HTMLDivElement>(null)
+  useEffect(() => { sheetRef.current?.scrollTo({ top: 0 }) }, [])
   const cats = kind === 'out' ? EXPENSE_CATS : INCOME_CATS
-  const value = parseAmount(amount)
+
+  const value = evalExpr(expr)
   const canSave = value > 0 && (accId !== '' || newAcc.trim() !== '')
+  const yesterday = ymd(new Date(Date.now() - 864e5))
+  const today = ymd(new Date())
+
+  const tap = (k: string) => {
+    if (k === '⌫') { setExpr(e => e.slice(0, -1)); return }
+    if (k === '=') { setExpr(e => (evalExpr(e) > 0 ? String(evalExpr(e)) : e)); return }
+    setExpr(e => {
+      const op = k === '+' ? '+' : k === '−' ? '-' : k
+      if (op === '.' || op === '+' || op === '-') {
+        const seg = e.split(/[+\-]/).pop() || ''
+        if (op === '.' && seg.includes('.')) return e
+        if ((op === '+' || op === '-') && (e === '' || /[+\-]$/.test(e))) return e
+      }
+      if (/[+\-]$/.test(e) && /[+\-]/.test(op) && op !== '.') return e.slice(0, -1) + op
+      return (e + op).slice(0, 14)
+    })
+  }
 
   const save = async () => {
     if (!canSave) return
     let id = accId
     if (!id) id = (await addAccount(newAcc)).id
     const category = cats.includes(cat) ? cat : cats[cats.length - 1]
-    await addTxn({ accountId: id, kind, amount: value, category, note: note.trim() || undefined })
+    const now = new Date()
+    const at = new Date(`${day}T${`${now.getHours()}`.padStart(2, '0')}:${`${now.getMinutes()}`.padStart(2, '0')}:00`).toISOString()
+    await addTxn({ accountId: id, kind, amount: value, category, note: note.trim() || undefined, at })
     onDone()
   }
 
   return (
     <div className="mw-sheet-wrap" onClick={onClose}>
-      <div className="mw-sheet" onClick={e => e.stopPropagation()}>
+      <div className="mw-sheet" ref={sheetRef} onClick={e => e.stopPropagation()}>
         <div className="mw-sheet-grab" aria-hidden="true" />
+
         <div className="mw-seg">
           <button className={kind === 'out' ? 'on' : ''} onClick={() => { setKind('out'); setCat('أكل') }}>مصروف</button>
           <button className={kind === 'in' ? 'on' : ''} onClick={() => { setKind('in'); setCat('راتب') }}>دخل</button>
         </div>
 
-        <div className="mw-amount">
-          <input
-            autoFocus inputMode="decimal" placeholder="0"
-            value={amount} onChange={e => setAmount(e.target.value)}
-            aria-label="المبلغ"
-          />
-          <span>ج.م</span>
+        <div className={`mw-amount ${kind}`}>
+          <span className="mw-cur">ج.م</span>
+          <div className="mw-expr">{expr || '0'}</div>
+        </div>
+
+        <div className="mw-days">
+          <button className={`mw-day ${day === today ? 'on' : ''}`} onClick={() => setDay(today)}>النهاردة</button>
+          <button className={`mw-day ${day === yesterday ? 'on' : ''}`} onClick={() => setDay(yesterday)}>امبارح</button>
+          <label className={`mw-day ${day !== today && day !== yesterday ? 'on' : ''}`}>
+            تاريخ
+            <input type="date" value={day} onChange={e => setDay(e.target.value || today)} />
+          </label>
+        </div>
+
+        <div className="mw-cats">
+          {cats.map(c => (
+            <button key={c} className={`mw-catbtn ${cat === c ? 'on' : ''}`} onClick={() => setCat(c)}>
+              <span className="mw-catbtn-ico"><CatIcon name={c} /></span>
+              <span className="mw-catbtn-lbl">{c}</span>
+            </button>
+          ))}
         </div>
 
         <div className="mw-lbl">الحساب</div>
@@ -169,10 +234,9 @@ function AddSheet({ accounts, onClose, onDone }: { accounts: MoneyAccount[]; onC
           <input className="mw-input" placeholder="اسم الحساب الجديد" value={newAcc} onChange={e => setNewAcc(e.target.value)} />
         )}
 
-        <div className="mw-lbl">النوع</div>
-        <div className="mw-chips">
-          {cats.map(c => (
-            <button key={c} className={`mw-chip ${cat === c ? 'on' : ''}`} onClick={() => setCat(c)}>{c}</button>
+        <div className="mw-keys">
+          {KEYS.map(k => (
+            <button key={k} className={`mw-key ${/[+−=]/.test(k) ? 'op' : ''} ${k === '⌫' ? 'del' : ''}`} onClick={() => tap(k)}>{k}</button>
           ))}
         </div>
 

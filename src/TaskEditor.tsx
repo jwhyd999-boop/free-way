@@ -140,7 +140,7 @@ export function TaskEditor() {
         <div className="chips">
           {PRIORITIES.map(p => (
             <button key={p} className={'chip' + (draft.priority === p ? ' on' : '')} onClick={() => patch({ priority: p as Priority })}>
-              <span style={{ display: 'inline-block', width: 7, height: 7, borderRadius: 99, background: PRIO_COLOR[p], marginInlineEnd: 6 }} />
+              <span style={{ display: 'inline-block', width: 7, height: 7, borderRadius: '99px', background: PRIO_COLOR[p], marginInlineEnd: 6 }} />
               {t(p)}
             </button>
           ))}
@@ -207,7 +207,7 @@ export function TaskEditor() {
           ))}
           <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
             <input value={sub} onChange={e => setSub(e.target.value)} placeholder={t('addSubtask')}
-              style={{ flex: 1, background: 'var(--surface-2)', border: '1px solid var(--line)', borderRadius: 12, padding: '9px 12px', fontSize: 13.5 }}
+              style={{ flex: 1, background: 'var(--surface-2)', border: '1px solid var(--line)', borderRadius: 'var(--r-xl)', padding: '9px 12px', fontSize: 13.5 }}
               onKeyDown={e => { if (e.key === 'Enter' && sub.trim()) { patch({ subtasks: [...draft.subtasks, { id: uid(), title: sub.trim(), done: false }] }); setSub('') } }} />
             <button className="btn sm" onClick={() => { if (sub.trim()) { patch({ subtasks: [...draft.subtasks, { id: uid(), title: sub.trim(), done: false }] }); setSub('') } }}>+</button>
           </div>

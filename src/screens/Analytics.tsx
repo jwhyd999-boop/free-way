@@ -63,7 +63,7 @@ export function Analytics() {
                   <CartesianGrid stroke="var(--line)" strokeDasharray="3 4" vertical={false} />
                   <XAxis dataKey="day" tick={{ fontSize: 10, fill: 'var(--muted)' }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
                   <YAxis tick={{ fontSize: 10, fill: 'var(--muted)' }} axisLine={false} tickLine={false} allowDecimals={false} width={30} />
-                  <Tooltip contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 12, fontSize: 12 }} labelStyle={{ color: 'var(--muted)' }} />
+                  <Tooltip contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 'var(--r-xl)', fontSize: 12 }} labelStyle={{ color: 'var(--muted)' }} />
                   <Area type="monotone" dataKey="done" stroke="var(--accent)" strokeWidth={2.4} fill="url(#fwDone)" dot={false} activeDot={{ r: 4 }} />
                 </AreaChart>
               </ResponsiveContainer>
@@ -93,7 +93,7 @@ export function Analytics() {
                       </linearGradient>
                     </defs>
                     <XAxis dataKey="day" tick={{ fontSize: 10, fill: 'var(--muted)' }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
-                    <Tooltip contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 12, fontSize: 12 }} labelStyle={{ color: 'var(--muted)' }} />
+                    <Tooltip contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 'var(--r-xl)', fontSize: 12 }} labelStyle={{ color: 'var(--muted)' }} />
                     <Area type="monotone" dataKey="focus" stroke="var(--accent-2, #8b5cf6)" strokeWidth={2.2} fill="url(#fwFocus)" dot={false} activeDot={{ r: 4 }} />
                   </AreaChart>
                 </ResponsiveContainer>
