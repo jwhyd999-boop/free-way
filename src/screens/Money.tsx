@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  moneyDb, balance, totalBalance, monthSummary, byCategory, monthKey, monthLabel, money,
-  evalExpr, parseAmount, addAccount, addTxn, removeTxn, EXPENSE_CATS, INCOME_CATS,
-  type MoneyAccount, type Txn, type TxnKind
+  moneyDb, balance, totalBalance, sumOf, catsOf, periodTxns, monthKey, monthLabel, money,
+  evalExpr, parseAmount, addAccount, addTxn, addMove, removeTxn,
+  EXPENSE_CATS, INCOME_CATS, PERIOD_LABEL,
+  type MoneyAccount, type Txn, type TxnKind, type Period, type CatRow
 } from '../money'
 
 const ACC_GRAD = [
@@ -12,6 +13,8 @@ const ACC_GRAD = [
   'linear-gradient(135deg, #ff7a45 0%, #ff4d6d 100%)',
   'linear-gradient(135deg, #7b3ff2 0%, #c04bff 100%)'
 ]
+
+const CAT_COLOR = ['#6a4cff', '#2f6bff', '#2fd0a3', '#ffb020', '#ff6d8a', '#7b3ff2', '#9aa0b4']
 
 const ICON_PATH: Record<string, string> = {
   'أكل': 'M6 3v8a2 2 0 0 0 4 0V3M8 11v10M17 3c-1.5 2-2 3.5-2 5.5S16 12 17 12v9',
@@ -38,12 +41,43 @@ function CatIcon({ name }: { name: string }) {
 
 const ymd = (d: Date) => `${d.getFullYear()}-${`${d.getMonth() + 1}`.padStart(2, '0')}-${`${d.getDate()}`.padStart(2, '0')}`
 
+function Donut({ rows, total }: { rows: CatRow[]; total: number }) {
+  const R = 54
+  const C = 2 * Math.PI * R
+  let off = 0
+  return (
+    <div className="mw-donut-wrap">
+      <svg viewBox="0 0 140 140" className="mw-donut" aria-hidden="true">
+        <circle cx="70" cy="70" r={R} fill="none" stroke="rgba(120,120,160,.14)" strokeWidth="17" />
+        {rows.slice(0, 7).map((r, i) => {
+          const len = total > 0 ? (r.total / total) * C : 0
+          const el = (
+            <circle
+              key={r.category} cx="70" cy="70" r={R} fill="none"
+              stroke={CAT_COLOR[i % CAT_COLOR.length]} strokeWidth="17"
+              strokeDasharray={`${Math.max(0, len - 2)} ${C - Math.max(0, len - 2)}`}
+              strokeDashoffset={-off} strokeLinecap="round" transform="rotate(-90 70 70)"
+            />
+          )
+          off += len
+          return el
+        })}
+      </svg>
+      <div className="mw-donut-mid">
+        <div className="mw-donut-num">{money(total)}</div>
+        <div className="mw-donut-lbl">مصروف</div>
+      </div>
+    </div>
+  )
+}
+
 export function Money() {
   const [accounts, setAccounts] = useState<MoneyAccount[]>([])
   const [txns, setTxns] = useState<Txn[]>([])
   const [ready, setReady] = useState(false)
   const [open, setOpen] = useState(false)
-  const [key, setKey] = useState(monthKey(new Date()))
+  const [period, setPeriod] = useState<Period>('month')
+  const key = monthKey(new Date())
 
   const reload = async () => {
     const [a, t] = await Promise.all([moneyDb.accounts.toArray(), moneyDb.txns.toArray()])
@@ -54,10 +88,10 @@ export function Money() {
   useEffect(() => { void reload() }, [])
 
   const total = useMemo(() => totalBalance(accounts, txns), [accounts, txns])
-  const sum = useMemo(() => monthSummary(txns, key), [txns, key])
-  const cats = useMemo(() => byCategory(txns, key), [txns, key])
-  const monthTxns = useMemo(() => txns.filter(t => monthKey(t.at) === key), [txns, key])
-  const accName = (id: string) => accounts.find(a => a.id === id)?.name || '—'
+  const inP = useMemo(() => periodTxns(txns, period), [txns, period])
+  const sum = useMemo(() => sumOf(inP), [inP])
+  const cats = useMemo(() => catsOf(inP), [inP])
+  const accName = (id?: string) => accounts.find(a => a.id === id)?.name || '—'
 
   return (
     <div className="mw">
@@ -98,32 +132,46 @@ export function Money() {
             ))}
           </div>
 
+          <div className="mw-tabs">
+            {(['day', 'week', 'month', 'year'] as Period[]).map(p => (
+              <button key={p} className={`mw-tab ${period === p ? 'on' : ''}`} onClick={() => setPeriod(p)}>{PERIOD_LABEL[p]}</button>
+            ))}
+          </div>
+
           {cats.length > 0 && (
-            <section className="mw-card">
-              <div className="mw-card-title">فلوسك راحت فين</div>
-              {cats.slice(0, 4).map(c => (
-                <div key={c.category} className="mw-cat">
-                  <div className="mw-cat-top">
-                    <span>{c.category}</span>
-                    <span className="mw-cat-num">{money(c.total)}</span>
-                  </div>
-                  <div className="mw-bar"><i style={{ width: `${Math.max(6, Math.round(c.share * 100))}%` }} /></div>
+            <section className="mw-card mw-an">
+              <div className="mw-an-body">
+                <Donut rows={cats} total={sum.expense} />
+                <div className="mw-an-list">
+                  {cats.slice(0, 6).map((c, i) => (
+                    <div key={c.category} className="mw-an-row">
+                      <i className="mw-an-dot" style={{ background: CAT_COLOR[i % CAT_COLOR.length] }} />
+                      <span className="mw-an-cat">{c.category}</span>
+                      <span className="mw-an-pct">{Math.round(c.share * 100)}%</span>
+                      <span className="mw-an-amt">{money(c.total)}</span>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              </div>
             </section>
           )}
 
           <section className="mw-card">
-            <div className="mw-card-title">آخر الحركات</div>
-            {monthTxns.length === 0 && <div className="mw-none">مفيش حركات الشهر ده</div>}
-            {monthTxns.slice(0, 12).map(t => (
+            <div className="mw-card-title">الحركات</div>
+            {inP.length === 0 && <div className="mw-none">مفيش حركات في الفترة دي</div>}
+            {inP.slice(0, 14).map(t => (
               <div key={t.id} className="mw-row">
                 <div className={`mw-dot ${t.kind}`} aria-hidden="true" />
                 <div className="mw-row-mid">
                   <div className="mw-row-cat">{t.category}</div>
-                  <div className="mw-row-meta">{accName(t.accountId)}{t.note ? ` · ${t.note}` : ''}</div>
+                  <div className="mw-row-meta">
+                    {t.kind === 'move' ? `${accName(t.accountId)} ← ${accName(t.toAccountId)}` : accName(t.accountId)}
+                    {t.note ? ` · ${t.note}` : ''}
+                  </div>
                 </div>
-                <div className={`mw-row-amt ${t.kind}`}>{t.kind === 'in' ? '+' : '−'}{money(t.amount)}</div>
+                <div className={`mw-row-amt ${t.kind}`}>
+                  {t.kind === 'in' ? '+' : t.kind === 'out' ? '−' : '⇄'}{money(t.amount)}
+                </div>
                 <button className="mw-row-del" aria-label="حذف" onClick={async () => { await removeTxn(t.id); void reload() }}>×</button>
               </div>
             ))}
@@ -147,18 +195,21 @@ function AddSheet({ accounts, onClose, onDone }: { accounts: MoneyAccount[]; onC
   const [kind, setKind] = useState<TxnKind>('out')
   const [expr, setExpr] = useState('')
   const [accId, setAccId] = useState(accounts[0]?.id || '')
+  const [toId, setToId] = useState(accounts[1]?.id || '')
   const [newAcc, setNewAcc] = useState('')
   const [cat, setCat] = useState('أكل')
   const [note, setNote] = useState('')
   const [day, setDay] = useState(ymd(new Date()))
   const sheetRef = useRef<HTMLDivElement>(null)
   useEffect(() => { sheetRef.current?.scrollTo({ top: 0 }) }, [])
-  const cats = kind === 'out' ? EXPENSE_CATS : INCOME_CATS
 
+  const cats = kind === 'out' ? EXPENSE_CATS : kind === 'in' ? INCOME_CATS : []
   const value = evalExpr(expr)
-  const canSave = value > 0 && (accId !== '' || newAcc.trim() !== '')
-  const yesterday = ymd(new Date(Date.now() - 864e5))
-  const today = ymd(new Date())
+  const needsAccount = kind !== 'move'
+  const canSave = value > 0 &&
+    (kind === 'move'
+      ? accId !== '' && toId !== '' && accId !== toId
+      : accId !== '' || newAcc.trim() !== '')
 
   const tap = (k: string) => {
     if (k === '⌫') { setExpr(e => e.slice(0, -1)); return }
@@ -177,11 +228,16 @@ function AddSheet({ accounts, onClose, onDone }: { accounts: MoneyAccount[]; onC
 
   const save = async () => {
     if (!canSave) return
+    const now = new Date()
+    const at = new Date(`${day}T${`${now.getHours()}`.padStart(2, '0')}:${`${now.getMinutes()}`.padStart(2, '0')}:00`).toISOString()
+    if (kind === 'move') {
+      await addMove(accId, toId, value, note.trim() || undefined, at)
+      onDone()
+      return
+    }
     let id = accId
     if (!id) id = (await addAccount(newAcc)).id
     const category = cats.includes(cat) ? cat : cats[cats.length - 1]
-    const now = new Date()
-    const at = new Date(`${day}T${`${now.getHours()}`.padStart(2, '0')}:${`${now.getMinutes()}`.padStart(2, '0')}:00`).toISOString()
     await addTxn({ accountId: id, kind, amount: value, category, note: note.trim() || undefined, at })
     onDone()
   }
@@ -194,6 +250,7 @@ function AddSheet({ accounts, onClose, onDone }: { accounts: MoneyAccount[]; onC
         <div className="mw-seg">
           <button className={kind === 'out' ? 'on' : ''} onClick={() => { setKind('out'); setCat('أكل') }}>مصروف</button>
           <button className={kind === 'in' ? 'on' : ''} onClick={() => { setKind('in'); setCat('راتب') }}>دخل</button>
+          <button className={kind === 'move' ? 'on' : ''} onClick={() => { setKind('move'); setCat('تحويل') }}>تحويل</button>
         </div>
 
         <div className={`mw-amount ${kind}`}>
@@ -202,36 +259,58 @@ function AddSheet({ accounts, onClose, onDone }: { accounts: MoneyAccount[]; onC
         </div>
 
         <div className="mw-days">
-          <button className={`mw-day ${day === today ? 'on' : ''}`} onClick={() => setDay(today)}>النهاردة</button>
-          <button className={`mw-day ${day === yesterday ? 'on' : ''}`} onClick={() => setDay(yesterday)}>امبارح</button>
-          <label className={`mw-day ${day !== today && day !== yesterday ? 'on' : ''}`}>
+          <button className={`mw-day ${day === ymd(new Date()) ? 'on' : ''}`} onClick={() => setDay(ymd(new Date()))}>النهاردة</button>
+          <button className={`mw-day ${day === ymd(new Date(Date.now() - 864e5)) ? 'on' : ''}`} onClick={() => setDay(ymd(new Date(Date.now() - 864e5)))}>امبارح</button>
+          <label className={`mw-day ${day !== ymd(new Date()) && day !== ymd(new Date(Date.now() - 864e5)) ? 'on' : ''}`}>
             تاريخ
-            <input type="date" value={day} onChange={e => setDay(e.target.value || today)} />
+            <input type="date" value={day} onChange={e => setDay(e.target.value || ymd(new Date()))} />
           </label>
         </div>
 
-        <div className="mw-cats">
-          {cats.map(c => (
-            <button key={c} className={`mw-catbtn ${cat === c ? 'on' : ''}`} onClick={() => setCat(c)}>
-              <span className="mw-catbtn-ico"><CatIcon name={c} /></span>
-              <span className="mw-catbtn-lbl">{c}</span>
-            </button>
-          ))}
-        </div>
-
-        <div className="mw-lbl">الحساب</div>
-        {accounts.length === 0 ? (
-          <input className="mw-input" placeholder="اسم الحساب (كاش، بنك…)" value={newAcc} onChange={e => setNewAcc(e.target.value)} />
-        ) : (
-          <div className="mw-chips">
-            {accounts.map(a => (
-              <button key={a.id} className={`mw-chip ${accId === a.id ? 'on' : ''}`} onClick={() => setAccId(a.id)}>{a.name}</button>
+        {kind !== 'move' && (
+          <div className="mw-cats">
+            {cats.map(c => (
+              <button key={c} className={`mw-catbtn ${cat === c ? 'on' : ''}`} onClick={() => setCat(c)}>
+                <span className="mw-catbtn-ico"><CatIcon name={c} /></span>
+                <span className="mw-catbtn-lbl">{c}</span>
+              </button>
             ))}
-            <button className={`mw-chip ghost ${accId === '' ? 'on' : ''}`} onClick={() => setAccId('')}>+ جديد</button>
           </div>
         )}
-        {accounts.length > 0 && accId === '' && (
-          <input className="mw-input" placeholder="اسم الحساب الجديد" value={newAcc} onChange={e => setNewAcc(e.target.value)} />
+
+        {kind === 'move' ? (
+          <>
+            <div className="mw-lbl">من حساب</div>
+            <div className="mw-chips">
+              {accounts.map(a => (
+                <button key={a.id} className={`mw-chip ${accId === a.id ? 'on' : ''}`} onClick={() => { setAccId(a.id); if (a.id === toId) setToId('') }}>{a.name}</button>
+              ))}
+            </div>
+            <div className="mw-lbl">إلى حساب</div>
+            <div className="mw-chips">
+              {accounts.filter(a => a.id !== accId).map(a => (
+                <button key={a.id} className={`mw-chip ${toId === a.id ? 'on' : ''}`} onClick={() => setToId(a.id)}>{a.name}</button>
+              ))}
+              {accounts.length < 2 && <span className="mw-none">محتاج حسابين على الأقل للتحويل</span>}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="mw-lbl">الحساب</div>
+            {accounts.length === 0 ? (
+              <input className="mw-input" placeholder="اسم الحساب (كاش، بنك…)" value={newAcc} onChange={e => setNewAcc(e.target.value)} />
+            ) : (
+              <div className="mw-chips">
+                {accounts.map(a => (
+                  <button key={a.id} className={`mw-chip ${accId === a.id ? 'on' : ''}`} onClick={() => setAccId(a.id)}>{a.name}</button>
+                ))}
+                <button className={`mw-chip ghost ${accId === '' ? 'on' : ''}`} onClick={() => setAccId('')}>+ جديد</button>
+              </div>
+            )}
+            {accounts.length > 0 && accId === '' && (
+              <input className="mw-input" placeholder="اسم الحساب الجديد" value={newAcc} onChange={e => setNewAcc(e.target.value)} />
+            )}
+          </>
         )}
 
         <div className="mw-keys">
