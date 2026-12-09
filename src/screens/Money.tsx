@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   moneyDb, balance, totalBalance, sumOf, catsOf, periodTxns, monthKey, monthLabel, money,
-  evalExpr, parseAmount, addAccount, addTxn, addMove, removeTxn, updateTxn, parseTags,
+  evalExpr, parseAmount, addAccount, addTxn, addMove, removeTxn, updateTxn, parseTags, renameAccount, deleteAccount,
   EXPENSE_CATS, INCOME_CATS, PERIOD_LABEL,
   type MoneyAccount, type Txn, type TxnKind, type Period, type CatRow
 } from '../money'
@@ -77,6 +77,7 @@ export function Money() {
   const [ready, setReady] = useState(false)
   const [open, setOpen] = useState(false)
   const [edit, setEdit] = useState<Txn | null>(null)
+  const [accOpen, setAccOpen] = useState<MoneyAccount | null>(null)
   const [period, setPeriod] = useState<Period>('month')
   const key = monthKey(new Date())
 
@@ -126,7 +127,7 @@ export function Money() {
         <>
           <div className="mw-acc-row">
             {accounts.map((a, i) => (
-              <div key={a.id} className="mw-acc" style={{ background: ACC_GRAD[i % ACC_GRAD.length] }}>
+              <div key={a.id} className="mw-acc" role="button" tabIndex={0} onClick={() => setAccOpen(a)} style={{ background: ACC_GRAD[i % ACC_GRAD.length] }}>
                 <div className="mw-acc-name">{a.name}</div>
                 <div className="mw-acc-num">{money(balance(a, txns))}<span>ج.م</span></div>
               </div>
@@ -181,6 +182,14 @@ export function Money() {
         </>
       )}
 
+      {accOpen && createPortal(
+        <AccountSheet
+          account={accOpen}
+          txns={txns}
+          onClose={() => setAccOpen(null)}
+          onDone={async () => { setAccOpen(null); await reload() }}
+        />, document.body)}
+
       {(open || edit) && createPortal(
         <AddSheet
           accounts={accounts}
@@ -188,6 +197,48 @@ export function Money() {
           onClose={() => { setOpen(false); setEdit(null) }}
           onDone={async () => { setOpen(false); setEdit(null); await reload() }}
         />, document.body)}
+    </div>
+  )
+}
+
+function AccountSheet({ account, txns, onClose, onDone }: { account: MoneyAccount; txns: Txn[]; onClose: () => void; onDone: () => void }) {
+  const [name, setName] = useState(account.name)
+  const [confirm, setConfirm] = useState(false)
+  const mine = txns.filter(t => t.accountId === account.id || t.toAccountId === account.id)
+  return (
+    <div className="mw-sheet-wrap" onClick={onClose}>
+      <div className="mw-sheet mw-sheet-acc" onClick={e => e.stopPropagation()}>
+        <div className="mw-sheet-grab" aria-hidden="true" />
+        <div className="mw-lbl">اسم الحساب</div>
+        <input className="mw-input" value={name} onChange={e => setName(e.target.value)} />
+        <div className="mw-acc-bal">{money(balance(account, txns))}<span>ج.م</span></div>
+        <div className="mw-lbl">حركات الحساب ({mine.length})</div>
+        <div className="mw-acc-list">
+          {mine.length === 0 && <div className="mw-none">مفيش حركات على الحساب ده</div>}
+          {mine.slice(0, 30).map(t => (
+            <div key={t.id} className="mw-row">
+              <div className={`mw-dot ${t.kind}`} aria-hidden="true" />
+              <div className="mw-row-mid">
+                <div className="mw-row-cat">{t.category}</div>
+                <div className="mw-row-meta">{new Date(t.at).toLocaleDateString('ar-EG')}{t.note ? ` · ${t.note}` : ''}</div>
+              </div>
+              <div className={`mw-row-amt ${t.kind}`}>{t.kind === 'in' ? '+' : t.kind === 'out' ? '−' : '⇄'}{money(t.amount)}</div>
+            </div>
+          ))}
+        </div>
+        <button className="mw-save" onClick={async () => { await renameAccount(account.id, name); onDone() }}>احفظ الاسم</button>
+        {confirm ? (
+          <div className="mw-confirm">
+            <span>هتحذف الحساب وكل حركاته. متأكد؟</span>
+            <div className="mw-confirm-row">
+              <button className="mw-danger" onClick={async () => { await deleteAccount(account.id); onDone() }}>احذف</button>
+              <button className="mw-chip" onClick={() => setConfirm(false)}>إلغاء</button>
+            </div>
+          </div>
+        ) : (
+          <button className="mw-chip danger" onClick={() => setConfirm(true)}>حذف الحساب</button>
+        )}
+      </div>
     </div>
   )
 }

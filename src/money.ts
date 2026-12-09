@@ -200,6 +200,18 @@ export function parseTags(raw: string): string[] {
   return [...new Set(parts)].slice(0, 6)
 }
 
+export async function renameAccount(id: string, name: string): Promise<void> {
+  await moneyDb.accounts.update(id, { name: name.trim() || 'حساب' })
+}
+
+/** Deletes an account and every movement that touches it. */
+export async function deleteAccount(id: string): Promise<void> {
+  const all = await moneyDb.txns.toArray()
+  const kill = all.filter(t => t.accountId === id || t.toAccountId === id).map(t => t.id)
+  if (kill.length) await moneyDb.txns.bulkDelete(kill)
+  await moneyDb.accounts.delete(id)
+}
+
 export async function removeTxn(id: string): Promise<void> {
   await moneyDb.txns.delete(id)
 }

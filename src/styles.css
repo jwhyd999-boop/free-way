@@ -607,3 +607,13 @@ button:active, [role='button']:active, .chip:active, .palette-item:active, .sett
 .mw-an-amt { font-weight: var(--fw-7); }
 .mw-dot.move { background: radial-gradient(circle at 35% 30%, #dcd6ff, #7b3ff2); }
 .mw-row-amt.move { color: #6a4cff; }
+
+/* ---- account details sheet ---- */
+.mw-sheet-acc { max-height: 92vh; }
+.mw-acc-bal { font-size: 30px; font-weight: var(--fw-9); text-align: center; margin: 4px 0 6px; }
+.mw-acc-bal span { font-size: 13px; font-weight: var(--fw-6); opacity: .6; margin-inline-start: 6px; }
+.mw-acc-list { max-height: 34vh; overflow-y: auto; }
+.mw-chip.danger { background: rgba(224,53,92,.12); color: #e0355c; align-self: center; }
+.mw-confirm { display: flex; flex-direction: column; gap: 8px; align-items: center; font-size: var(--fw-meta); }
+.mw-confirm-row { display: flex; gap: 8px; align-items: center; }
+.mw-danger { border: 0; border-radius: 999px; padding: 11px 24px; font: inherit; font-weight: var(--fw-7); color: #fff; background: #e0355c; }
