@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import './shell2.css'
+import './design/app.css'
 import { FwIcon, iconName } from './icons'
 import { haptic } from './SuccessCheck'
 import { useApp } from './store'
