@@ -519,7 +519,7 @@ button:active, [role='button']:active, .chip:active, .palette-item:active, .sett
 .mw-dot.in { background: radial-gradient(circle at 35% 30%, #E7EBDD, #6B7A5A); }
 .mw-row-mid { flex: 1 1 auto; min-width: 0; }
 .mw-row-cat { font-size: var(--fw-body); font-weight: var(--fw-6); }
-.mw-row-meta { font-size: var(--fw-micro); color: var(--ink-3, #8b8b95); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mw-row-meta { font-size: var(--fw-micro); color: #5A5A5A; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mw-row-amt { font-size: var(--fw-body); font-weight: var(--fw-7); }
 .mw-row-amt.in { color: #12a97a; }
 .mw-row-amt.out { color: #e0355c; }
@@ -545,7 +545,7 @@ button:active, [role='button']:active, .chip:active, .palette-item:active, .sett
 .mw-amount { display: flex; align-items: baseline; gap: 8px; justify-content: center; padding: 6px 0 2px; }
 .mw-amount input { border: 0; background: transparent; font: inherit; font-size: 40px; font-weight: var(--fw-9); text-align: center; width: 62%; outline: 2px solid transparent; }
 .mw-amount span { font-size: var(--fw-meta); color: var(--ink-3, #8b8b95); }
-.mw-lbl { font-size: var(--fw-micro); color: var(--ink-3, #8b8b95); margin-top: 4px; }
+.mw-lbl { font-size: var(--fw-meta); font-weight: var(--fw-7); color: #3A3428; margin: 14px 2px 6px; }
 .mw-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .mw-chip { border: 0; border-radius: 999px; padding: 9px 15px; font: inherit; font-size: var(--fw-meta); background: rgba(120,120,160,.12); color: inherit; }
 .mw-chip.on { background: #1F1F1F; color: #fff; }
@@ -608,8 +608,8 @@ button:active, [role='button']:active, .chip:active, .palette-item:active, .sett
 
 /* ---- account details sheet ---- */
 .mw-sheet-acc { max-height: 92vh; }
-.mw-acc-bal { font-size: 30px; font-weight: var(--fw-9); text-align: center; margin: 4px 0 6px; }
-.mw-acc-bal span { font-size: 13px; font-weight: var(--fw-6); opacity: .6; margin-inline-start: 6px; }
+.mw-acc-bal { font-size: 30px; font-weight: var(--fw-9); text-align: center; margin: 4px 0 6px; direction: ltr; font-variant-numeric: tabular-nums; }
+.mw-acc-bal span { font-size: 13px; font-weight: var(--fw-6); opacity: .85; margin-inline-start: 10px; }
 .mw-acc-list { max-height: 34vh; overflow-y: auto; }
 .mw-chip.danger { background: rgba(224,53,92,.12); color: #e0355c; align-self: center; }
 .mw-confirm { display: flex; flex-direction: column; gap: 8px; align-items: center; font-size: var(--fw-meta); }
