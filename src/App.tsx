@@ -3,7 +3,7 @@ import { FwIcon, iconName } from './icons'
 import { haptic } from './SuccessCheck'
 import { useApp } from './store'
 import { syncWidget } from './widget'
-import { useNav, type ScreenName } from './nav'
+import { useNav, goBackOneStep, type ScreenName } from './nav'
 import { useT, Sheet, fmtDate } from './ui'
 import { TaskEditor } from './TaskEditor'
 import { recommend, today, ymd } from './core'
@@ -220,14 +220,7 @@ export default function App() {
       else if (kind === 'habit') setScreen('habits')
       else if (kind === 'focus') setScreen('focus')
     }
-    window.__fwBack = () => {
-      if (capture) { setCapture(false); return true }
-      if (palette) { setPalette(false); return true }
-      if (newTask) { setNewTask(false); return true }
-      if (taskId) { openTask(null); return true }
-      if (screen !== 'home') { setScreen('home'); return true }
-      return false
-    }
+    window.__fwBack = () => goBackOneStep()
   }, [capture, palette, newTask, taskId, screen, setScreen, setCapture, setPalette, setNewTask, openTask])
 
   useEffect(() => {

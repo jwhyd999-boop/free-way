@@ -27,9 +27,21 @@ const hashScreen = (): ScreenName => {
   return SCREENS.includes(h) ? h : 'home'
 }
 
-export const useNav = create<NavState>(set => ({
+/* Where the user has been. Android's back button walks this list back one step at a
+   time; it only leaves the app once the list is empty and the screen is home. */
+let backStack: ScreenName[] = []
+const MAX_STACK = 40
+
+export const useNav = create<NavState>((set, get) => ({
   screen: hashScreen(),
-  setScreen: s => set({ screen: s }),
+  setScreen: s => {
+    const now = get().screen
+    if (s !== now) {
+      backStack.push(now)
+      if (backStack.length > MAX_STACK) backStack.shift()
+    }
+    set({ screen: s })
+  },
   taskId: null,
   openTask: id => set({ taskId: id }),
   newTask: false,
@@ -45,3 +57,20 @@ export const useNav = create<NavState>(set => ({
   pageId: null,
   setPageId: id => set({ pageId: id })
 }))
+
+/** One step back inside the app. Returns false only when there is nowhere left to go,
+    which is the one case where Android is allowed to close the app. */
+export function goBackOneStep(): boolean {
+  const n = useNav.getState()
+  if (n.capture) { n.setCapture(false); return true }
+  if (n.palette) { n.setPalette(false); return true }
+  if (n.newTask) { n.setNewTask(false); return true }
+  if (n.taskId) { n.openTask(null); return true }
+  if (n.pageId) { n.setPageId(null); return true }
+  if (n.boardProject) { n.setBoardProject(null); return true }
+  if (n.offerOpen) { n.setOfferOpen(false); return true }
+  const prev = backStack.pop()
+  if (prev && prev !== n.screen) { useNav.setState({ screen: prev }); return true }
+  if (n.screen !== 'home') { useNav.setState({ screen: 'home' }); return true }
+  return false
+}
