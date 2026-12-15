@@ -54,7 +54,7 @@ h1,h2,h3,h4,p{margin:0}
 .nav button.on{color:var(--accent)}
 .nav svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .nav .fab{
-  flex:0 0 auto;width:58px;height:58px;border-radius:50%;margin-top:-26px;
+  flex:0 0 auto;width:54px;height:54px;border-radius:50%;margin-top:-18px;
   background:linear-gradient(150deg,var(--accent),color-mix(in srgb,var(--accent) 70%,var(--brand-200)));
   color:var(--c-white);display:grid;place-items:center;box-shadow:0 12px 26px var(--accent-soft),0 4px 10px var(--ink-4);
   border:4px solid var(--surface);
@@ -467,9 +467,9 @@ button:active, [role='button']:active, .chip:active, .palette-item:active, .sett
 /* ============================== MONEY ============================== */
 /* rounded, organic: no square corners anywhere on this screen */
 .mw { padding: 18px 16px 120px; display: flex; flex-direction: column; gap: 16px; }
-.mw-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.mw-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .mw-eyebrow { font-size: var(--fw-micro); color: var(--ink-3, #8b8b95); letter-spacing: .2px; }
-.mw-h1 { margin: 2px 0 0; font-size: var(--fw-title); font-weight: var(--fw-8); }
+.mw-h1 { margin: 0; font-size: var(--fw-title); font-weight: var(--fw-8); line-height: 1.1; }
 .mw-add-pill {
   border: 0; border-radius: 999px; padding: 10px 18px; font: inherit; font-weight: var(--fw-7);
   font-size: var(--fw-meta); color: #fff; background: var(--accent);
@@ -486,8 +486,9 @@ button:active, [role='button']:active, .chip:active, .palette-item:active, .sett
   filter: blur(2px); pointer-events: none;
 }
 .mw-hero-label { font-size: var(--fw-meta); opacity: .72; }
-.mw-hero-num { font-size: 40px; font-weight: var(--fw-9); line-height: 1.05; margin-top: 6px; letter-spacing: -1px; }
-.mw-hero-num span { font-size: 15px; font-weight: var(--fw-6); opacity: .7; margin-inline-start: 8px; }
+.mw-hero-num { display: flex; align-items: baseline; gap: 10px; margin-top: 8px; }
+.mw-hero-amt { font-size: 40px; font-weight: var(--fw-9); line-height: 1.05; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+.mw-hero-cur { font-size: 15px; font-weight: var(--fw-6); opacity: .75; }
 .mw-hero-row { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
 .mw-hero-chip { border-radius: 999px; padding: 6px 12px; font-size: var(--fw-micro); font-weight: var(--fw-6); background: rgba(255,255,255,.12); }
 .mw-hero-chip.up { background: rgba(63,214,160,.22); color: #9df3d0; }
@@ -500,7 +501,7 @@ button:active, [role='button']:active, .chip:active, .palette-item:active, .sett
   scroll-snap-align: start; box-shadow: 0 16px 30px -20px rgba(20,20,50,.8);
 }
 .mw-acc-name { display: block; font-size: var(--fw-meta); opacity: .9; }
-.mw-acc-num { display: block; font-size: 22px; font-weight: var(--fw-8); margin-top: 8px; }
+.mw-acc-num { display: block; font-size: 22px; font-weight: var(--fw-8); margin-top: 8px; direction: ltr; text-align: right; font-variant-numeric: tabular-nums; }
 .mw-acc-num span { font-size: 11px; opacity: .8; margin-inline-start: 5px; }
 
 .mw-card { background: var(--fw-glass, #fff); border-radius: 28px; padding: 16px 18px; box-shadow: var(--fw-glow-soft, 0 10px 24px -18px rgba(0,0,0,.4)); }
@@ -594,8 +595,8 @@ button:active, [role='button']:active, .chip:active, .palette-item:active, .sett
 .mw-donut-wrap { position: relative; width: 148px; height: 148px; flex: 0 0 auto; }
 .mw-donut { width: 100%; height: 100%; display: block; }
 .mw-donut-mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.mw-donut-num { font-size: 19px; font-weight: var(--fw-8); }
-.mw-donut-lbl { font-size: 10.5px; color: #555; }
+.mw-donut-num { font-size: 21px; font-weight: var(--fw-8); line-height: 1.1; }
+.mw-donut-lbl { font-size: 11.5px; color: #4A4A4A; margin-top: 2px; }
 .mw-an-list { flex: 1 1 auto; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
 .mw-an-row { display: flex; align-items: center; gap: 7px; font-size: var(--fw-micro); }
 .mw-an-dot { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; }

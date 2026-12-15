@@ -103,17 +103,17 @@ export function Money() {
   return (
     <div className="mw">
       <header className="mw-top">
-        <div>
-          <div className="mw-eyebrow">فلوسك</div>
-          <h1 className="mw-h1">الفلوس</h1>
-        </div>
+        <h1 className="mw-h1">الفلوس</h1>
         <button className="mw-add-pill" onClick={() => setOpen(true)}>+ حركة</button>
       </header>
 
       <section className="mw-hero">
         <div className="mw-hero-blob" aria-hidden="true" />
         <div className="mw-hero-label">إجمالي اللي معاك</div>
-        <div className="mw-hero-num">{money(total)}<span>ج.م</span></div>
+        <div className="mw-hero-num">
+          <span className="mw-hero-amt" dir="ltr">{money(total)}</span>
+          <span className="mw-hero-cur">ج.م</span>
+        </div>
         <div className="mw-hero-row">
           <span className="mw-hero-chip up">دخل {money(sum.income)}</span>
           <span className="mw-hero-chip down">مصروف {money(sum.expense)}</span>
