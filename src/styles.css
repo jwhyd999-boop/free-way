@@ -637,3 +637,47 @@ button:active, [role='button']:active, .chip:active, .palette-item:active, .sett
 .authw-closed b{display:block; font-size:15px; color:#14110C; margin-bottom:4px}
 .authw-closed p{margin:0 0 6px}
 .authw-closed a{color:#8C6A1F; font-weight:800; text-decoration:none; font-size:17px; letter-spacing:.5px}
+
+/* ---- one palette, one surface language: warm paper, ink, a single gold ----
+   Nothing is a rectangle: every panel is a soft round, sits on glass, and
+   arrives with a small motion instead of appearing all at once. */
+.mw { background: transparent; }
+.mw-top { padding-inline: 2px; }
+.mw-add-pill {
+  background: linear-gradient(160deg, #1A1712, #3A3020);
+  color: #F3E4BE;
+  box-shadow: 0 14px 28px -16px rgba(20,16,10,.65), inset 0 1px 0 rgba(255,255,255,.10);
+}
+.mw-hero {
+  border-radius: 34px;
+  background:
+    radial-gradient(120% 90% at 88% -20%, rgba(201,162,39,.30), transparent 62%),
+    linear-gradient(158deg, #17140F 0%, #221C12 58%, #2C2416 100%);
+  box-shadow: 0 30px 60px -34px rgba(20,16,10,.75), inset 0 1px 0 rgba(255,255,255,.07);
+  animation: mwRise .5s cubic-bezier(.22,.9,.24,1) both;
+}
+.mw-empty, .mw-an-card, .mw-budget, .mw-tx-card {
+  border-radius: 32px;
+  background: linear-gradient(180deg, rgba(255,255,255,.86), rgba(255,255,255,.66));
+  backdrop-filter: blur(22px) saturate(120%);
+  -webkit-backdrop-filter: blur(22px) saturate(120%);
+  border: 1px solid rgba(255,255,255,.7);
+  box-shadow: 0 24px 50px -34px rgba(20,16,10,.42), inset 0 1px 0 rgba(255,255,255,.85);
+  animation: mwRise .5s cubic-bezier(.22,.9,.24,1) both;
+}
+.mw-an-card, .mw-budget, .mw-tx-card { animation-delay: .06s; }
+.mw-empty { animation-delay: .04s; }
+.mw-cta, .mw-save {
+  background: linear-gradient(160deg, #1A1712, #3A3020);
+  color: #F3E4BE;
+  box-shadow: 0 18px 34px -20px rgba(20,16,10,.7), inset 0 1px 0 rgba(255,255,255,.10);
+}
+.mw-seg { border-radius: 999px; background: rgba(20,16,10,.06); padding: 5px; }
+.mw-seg button.on { background: #fff; box-shadow: 0 8px 18px -10px rgba(20,16,10,.5); }
+.mw-acc {
+  border-radius: 30px;
+  box-shadow: 0 22px 44px -28px rgba(20,16,10,.55), inset 0 1px 0 rgba(255,255,255,.08);
+}
+.mw-row { border-radius: 22px; }
+@keyframes mwRise { from { opacity: 0; transform: translateY(14px) scale(.985) } to { opacity: 1; transform: none } }
+@media (prefers-reduced-motion: reduce) { .mw-hero, .mw-empty, .mw-an-card, .mw-budget, .mw-tx-card { animation: none } }

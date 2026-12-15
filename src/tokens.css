@@ -11,10 +11,10 @@
 
   --brand-700: #C4410C;
   --brand-600: #E14E1F;
-  --brand-500: #F2603C;
-  --brand-400: #FF8A5B;
+  --brand-500: #B58B1F;
+  --brand-400: #C9A227;
   --brand-300: #FF9A6A;
-  --brand-200: #FFC29B;
+  --brand-200: #E3CE8E;
   --brand-100: #FFE7D8;
 
   --violet-500: #7C6CF0;
@@ -74,7 +74,7 @@
   --line-strong: var(--ink-4);
 
   /* ---------- accent ---------- */
-  --accent: var(--brand-500);
+  --accent: #B58B1F;
   --accent-ink: var(--c-white);
   --accent-2: var(--violet-500);
   --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
@@ -376,7 +376,7 @@ html[data-theme='midnight'] {
 }
 
 /* ---------- accent swatches ---------- */
-html[data-accent='ember'] { --accent: var(--brand-500); }
+html[data-accent='ember'] { --accent: #B58B1F; }
 html[data-accent='violet'] { --accent: var(--violet-500); }
 html[data-accent='mint'] { --accent: var(--green-600); }
 html[data-accent='ocean'] { --accent: var(--blue-700); }
