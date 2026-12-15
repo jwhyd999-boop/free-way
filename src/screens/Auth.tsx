@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth, isGmail, passwordStrength, looksLikeEmail } from '../auth'
 import { checkInvite, isValidCode } from '../cloud'
+import { useSpots } from '../entitlement'
 import { useApp } from '../store'
 
 type Mode = 'in' | 'up'
@@ -16,6 +17,8 @@ export function AuthScreen() {
   const lang = useApp(s => s.settings.lang)
   const L = (ar: string, en: string) => (lang === 'ar' ? ar : en)
   const { signIn, signUp, resetPassword } = useAuth()
+  const spots = useSpots()
+  const closed = spots.live && spots.left <= 0
 
   const [mode, setMode] = useState<Mode>('in')
   const [email, setEmail] = useState('')
@@ -25,8 +28,7 @@ export function AuthScreen() {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [forgot, setForgot] = useState(false)
-  const [copied, setCopied] = useState(false)
-  const [reset, setReset] = useState<{ password: string; delivered: boolean } | null>(null)
+  const [resetSent, setResetSent] = useState(false)
   const [codeNote, setCodeNote] = useState<{ ok: boolean; text: string } | null>(null)
 
   // the server owns the answer; this only says it out loud before the person commits
@@ -57,7 +59,9 @@ export function AuthScreen() {
       offline: ['مفيش اتصال بالسيرفر', 'No connection to the server'],
       'signup-failed': ['السيرفر مش قادر يكمّل التسجيل دلوقتي، جرب تاني', 'The server could not finish the signup, try again'],
       'bad-password': ['الباسورد غلط', 'Wrong password'],
-      mismatch: ['الباسوردين مش زي بعض', 'Passwords do not match']
+      mismatch: ['الباسوردين مش زي بعض', 'Passwords do not match'],
+      'mail-failed': ['مش قادرين نبعت الإيميل دلوقتي — جرب تاني بعد شوية', 'We could not send the email right now — try again shortly'],
+      'mail-limit': ['بعتنالك إيميلات كتير في وقت قصير، استنى شوية وجرب تاني', 'Too many reset emails in a short time, wait a bit and try again']
     }
     const hit = code ? map[code] : undefined
     return hit ? hit[lang === 'ar' ? 0 : 1] : L('حصل خطأ، جرب تاني', 'Something went wrong, try again')
@@ -69,8 +73,8 @@ export function AuthScreen() {
       if (forgot) {
         if (!looksLikeEmail(email)) return setErr(errText('bad-email'))
         const r = await resetPassword(email)
-        if (!r.ok || !r.password) setErr(errText(r.error))
-        else setReset({ password: r.password, delivered: !!r.delivered })
+        if (!r.ok) setErr(errText(r.error))
+        else setResetSent(true)
         return
       }
       if (mode === 'up') {
@@ -88,13 +92,8 @@ export function AuthScreen() {
     } finally { setBusy(false) }
   }
 
-  const copy = async () => {
-    if (!reset) return
-    try { await navigator.clipboard.writeText(reset.password); setCopied(true); setTimeout(() => setCopied(false), 1800) } catch { /* ignore */ }
-  }
-
   const strength = passwordStrength(pw)
-  const switchMode = (m: Mode) => { setMode(m); setErr(''); setForgot(false); setReset(null) }
+  const switchMode = (m: Mode) => { setMode(m); setErr(''); setForgot(false); setResetSent(false) }
 
   return (
     <div className="authw compact">
@@ -150,30 +149,35 @@ export function AuthScreen() {
                 <input aria-label="••••••••" type="password" value={pw2} onChange={e => setPw2(e.target.value)} placeholder="••••••••" />
               </label>
             )}
-            {mode === 'up' && !forgot && (
+            {mode === 'up' && !forgot && !closed && (
               <label className="authw-field">
                 <span>{L('كود الدعوة', 'Invite code')}</span>
                 <input aria-label="FW-XXXX-XXXX" value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="FW-XXXX-XXXX" autoCapitalize="characters" />
               </label>
             )}
+            {mode === 'up' && !forgot && closed && (
+              <div className="authw-closed">
+                <b>{L('التسجيل مقفول', 'Registration is closed')}</b>
+                <p>{L('الأماكن العشرة الأولى اتاخدت. للاشتراك تواصل مع المسؤول:', 'The first ten places are taken. To subscribe, contact the admin:')}</p>
+                <a href="https://wa.me/201282676848?text=%D9%85%D8%B3%D8%A7%D8%A1%20%D8%A7%D9%84%D8%AE%D9%8A%D8%B1%20%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A7%D8%B4%D8%AA%D8%B1%D9%83%20%D9%81%D9%8A%20FREE%20WAY" target="_blank" rel="noreferrer">01282676848</a>
+              </div>
+            )}
             {mode === 'up' && !forgot && codeNote && (
               <p className={codeNote.ok ? 'authw-warn' : 'authw-err'}>{codeNote.text}</p>
             )}
 
-            {reset ? (
+            {resetSent ? (
               <div className="authw-reset">
                 <p className="authw-hint">
-                  {reset.delivered
-                    ? L(`بعتناه على ${email.trim().toLowerCase()}`, `Sent to ${email.trim().toLowerCase()}`)
-                    : L('لسه مفيش مرسل إيميل متوصل، فانسخه من هنا', 'No mail sender connected yet, so copy it from here')}
+                  {L(`بعتنالك لينك على ${email.trim().toLowerCase()} — افتحه واختار كلمة سر جديدة.`,
+                     `We sent a link to ${email.trim().toLowerCase()} — open it and choose a new password.`)}
                 </p>
-                <div className="authw-pass">
-                  <code>{reset.password}</code>
-                  <button onClick={copy}>{copied ? L('اتنسخ', 'Copied') : L('انسخ', 'Copy')}</button>
-                </div>
+                <p className="authw-hint">
+                  {L('مش لاقيه؟ بص في الـSpam، واللينك شغال ساعة واحدة.', 'Not there? Check spam; the link works for one hour.')}
+                </p>
               </div>
             ) : (
-              <button className="authw-submit" disabled={busy} onClick={submit}>
+              <button className="authw-submit" disabled={busy || (mode === 'up' && closed && !forgot)} onClick={submit}>
                 {busy ? L('لحظة…', 'One moment…')
                   : forgot ? L('ابعت باسورد جديد', 'Send a new password')
                     : mode === 'up' ? L('اعمل الحساب', 'Create the account')
@@ -185,7 +189,7 @@ export function AuthScreen() {
 
             <div className="authw-links">
               {mode === 'in' && !forgot && <button onClick={() => { setForgot(true); setErr('') }}>{L('نسيت الباسورد؟', 'Forgot password?')}</button>}
-              {forgot && <button onClick={() => { setForgot(false); setReset(null); setErr('') }}>{L('رجوع للدخول', 'Back to sign in')}</button>}
+              {forgot && <button onClick={() => { setForgot(false); setResetSent(false); setErr('') }}>{L('رجوع للدخول', 'Back to sign in')}</button>}
               {!forgot && (
                 <button onClick={() => switchMode(mode === 'in' ? 'up' : 'in')}>
                   {mode === 'in' ? L('معنديش حساب', 'No account yet') : L('عندي حساب', 'I have an account')}

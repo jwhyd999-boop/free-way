@@ -18,6 +18,11 @@ export const cloud = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   },
 })
 
+/* Where a reset link lands. It has to be a real page a phone browser can open, not the
+   app's own origin: a Capacitor app serves itself from localhost, and a link pointing
+   there dies on every device. This page asks for the new password and saves it. */
+export const RESET_URL = 'https://jwhyd999-boop.github.io/free-way/reset.html'
+
 export const normaliseCode = (raw: string) => raw.trim().toUpperCase().replace(/\s+/g, '')
 export const isValidCode = (raw: string) => /^FW-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(normaliseCode(raw))
 
@@ -128,7 +133,7 @@ export async function changePasswordCloud(next: string): Promise<CloudResult> {
 }
 
 export async function requestPasswordReset(email: string): Promise<CloudResult> {
-  const { error } = await cloud.auth.resetPasswordForEmail(email.trim(), { redirectTo: location.origin })
+  const { error } = await cloud.auth.resetPasswordForEmail(email.trim(), { redirectTo: RESET_URL })
   if (error) return { ok: false, error: error.message }
   return { ok: true }
 }

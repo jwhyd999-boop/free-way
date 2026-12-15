@@ -375,23 +375,12 @@ export const useAuth = create<AuthState>((set, get) => ({
   resetPassword: async email => {
     const mail = email.trim().toLowerCase()
     if (!looksLikeEmail(mail)) return { ok: false, error: 'bad-email' }
-    // the server mails a reset link; no password is generated in the app any more
+    /* The server mails a real reset link to the person's own inbox, and the link opens
+       a page where they choose a new password. The app never invents a password: a
+       password made up here would be unknown to the server and would lock the account
+       out of every other device, which is exactly the data loss this must not cause. */
     const r = await requestPasswordReset(mail)
-    if (r.ok) return { ok: true, delivered: true }
-    const u = await authDb.users.where('email').equals(mail).first()
-    if (!u) return { ok: false, error: 'no-account' }
-    const pw = newPassword()
-    const salt = rid()
-    await authDb.users.put({ ...u, salt, hash: await hash(salt + pw), updatedAt: new Date().toISOString() })
-    const body = [
-      'FREE WAY — new password',
-      '',
-      `Your new FREE WAY password is: ${pw}`,
-      '',
-      'Open the app, sign in with this password, then change it from Account, then Change password.',
-      'If you did not ask for this, reply to this message immediately.'
-    ].join('\n')
-    const sent = await deliverMail(mail, 'FREE WAY — your new password', body)
-    return { ok: true, password: pw, delivered: sent.ok, mailReason: sent.reason }
+    if (!r.ok) return { ok: false, error: /rate|limit|too many/i.test(r.error || '') ? 'mail-limit' : 'mail-failed' }
+    return { ok: true, delivered: true }
   }
 }))

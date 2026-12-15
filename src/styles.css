@@ -627,3 +627,12 @@ button:active, [role='button']:active, .chip:active, .palette-item:active, .sett
 .tiptap:focus-visible, .mw-amount input:focus-visible, .mw-input:focus-visible {
   outline: 2px solid var(--accent); outline-offset: 2px;
 }
+
+/* registration closed: the door shuts after ten places */
+.authw-closed{
+  margin-top:14px; padding:14px 16px; border-radius:20px; background:#FBF3DC; color:#5A4A2A;
+  font-size:13px; line-height:1.7; text-align:center;
+}
+.authw-closed b{display:block; font-size:15px; color:#14110C; margin-bottom:4px}
+.authw-closed p{margin:0 0 6px}
+.authw-closed a{color:#8C6A1F; font-weight:800; text-decoration:none; font-size:17px; letter-spacing:.5px}

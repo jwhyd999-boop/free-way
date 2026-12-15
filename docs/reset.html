@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>FREE WAY — استعادة كلمة السر</title>
+<link rel="icon" href="./icon.png" />
+<style>
+  :root{
+    --ink:#14110C; --paper:#F6F1E7; --gold:#C9A227; --gold-2:#8C6A1F;
+    --accent:#F2603C; --line:rgba(20,17,12,.10); --muted:#6B6558;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:var(--paper); color:var(--ink);
+    font-family:"Cairo","Tajawal",-apple-system,"Segoe UI",Tahoma,sans-serif;
+    display:flex; align-items:center; justify-content:center; padding:24px;
+  }
+  .card{
+    width:100%; max-width:420px; background:#fff; border-radius:28px;
+    padding:28px 24px 24px; box-shadow:0 18px 44px -28px rgba(20,17,12,.35);
+  }
+  .mark{
+    width:56px; height:56px; border-radius:18px; margin:0 auto 14px;
+    background:linear-gradient(160deg,var(--ink),#3A2F1C);
+    display:flex; align-items:center; justify-content:center; color:var(--gold);
+    font-size:26px; font-weight:900;
+  }
+  h1{font-size:22px; margin:0 0 6px; text-align:center; letter-spacing:-.3px}
+  p.sub{margin:0 0 20px; text-align:center; color:var(--muted); font-size:13.5px; line-height:1.7}
+  label{display:block; font-size:12.5px; font-weight:700; margin:14px 0 6px; color:#3A3428}
+  input{
+    width:100%; border:1px solid var(--line); border-radius:16px; padding:14px 16px;
+    font:inherit; font-size:15px; background:#FBF8F2; color:var(--ink);
+  }
+  input:focus-visible{outline:2px solid var(--gold); outline-offset:2px; border-color:var(--gold)}
+  button{
+    width:100%; margin-top:18px; border:0; border-radius:999px; padding:15px 0;
+    font:inherit; font-weight:800; font-size:15px; color:#fff; background:var(--accent);
+    cursor:pointer;
+  }
+  button:disabled{opacity:.5; cursor:default}
+  button:focus-visible{outline:2px solid var(--gold); outline-offset:3px}
+  .msg{margin-top:14px; font-size:13.5px; line-height:1.7; text-align:center; min-height:20px}
+  .msg.err{color:#B42318}
+  .msg.ok{color:#067647}
+  .foot{margin-top:22px; text-align:center; font-size:11.5px; color:#9A9384}
+  .hide{display:none !important}
+  .app-hint{
+    margin-top:16px; padding:12px 14px; border-radius:16px; background:#FBF3DC;
+    color:#5A4A2A; font-size:12.5px; line-height:1.7; text-align:center;
+  }
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="mark">→</div>
+  <h1 id="title">اختيار كلمة سر جديدة</h1>
+  <p class="sub" id="sub">اكتب كلمة السر الجديدة مرتين، وهتدخل بيها على طول من التطبيق.</p>
+
+  <form id="form" class="hide" autocomplete="on">
+    <label for="pw">كلمة السر الجديدة</label>
+    <input id="pw" type="password" minlength="8" required autocomplete="new-password" placeholder="٨ حروف على الأقل" />
+    <label for="pw2">تأكيد كلمة السر</label>
+    <input id="pw2" type="password" minlength="8" required autocomplete="new-password" placeholder="اكتبها تاني" />
+    <button id="go" type="submit">احفظ كلمة السر</button>
+    <div class="msg" id="msg" role="status" aria-live="polite"></div>
+  </form>
+
+  <div class="app-hint hide" id="hint"></div>
+  <div class="foot">FREE WAY — Designed by Mina Monir</div>
+</main>
+
+<script type="module">
+const SUPABASE_URL = 'https://cmebnrzqdfkqvolnpyvu.supabase.co'
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNtZWJucnpxZGZrcXZvbG5weXZ1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3NTM1OTQsImV4cCI6MjExMjMyOTU5NH0.qvcqFRSuMkdTWOt_S2s7pNHvhpF26anxbaa9l2sxpXI'
+
+const $ = id => document.getElementById(id)
+const msg = (t, cls = '') => { const el = $('msg'); el.textContent = t; el.className = 'msg ' + cls }
+const fail = (t) => { $('title').textContent = 'اللينك مش شغال'; $('sub').textContent = ''; msg(t, 'err'); $('hint').classList.remove('hide'); $('hint').textContent = 'اطلب لينك جديد من شاشة «نسيت الباسورد» جوه التطبيق، وافتحه في نفس المتصفح.' }
+
+let supabase = null
+try {
+  const mod = await import('https://esm.sh/@supabase/supabase-js@2.45.4')
+  supabase = mod.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, flowType: 'pkce' }
+  })
+} catch (e) {
+  fail('مفيش اتصال بالسيرفر. اتأكد من النت وجرّب تاني.')
+}
+
+const qs = new URLSearchParams(location.search)
+const hash = new URLSearchParams(location.hash.replace(/^#/, ''))
+const type = qs.get('type') || hash.get('type') || ''
+const errDesc = qs.get('error_description') || hash.get('error_description')
+
+let ready = false
+
+async function boot() {
+  if (!supabase) return
+  if (errDesc) { fail(decodeURIComponent(errDesc).replace(/\+/g, ' ')); return }
+
+  // 1) PKCE link: ?code=...
+  const code = qs.get('code')
+  if (code) {
+    const { error } = await supabase.auth.exchangeCodeForSession(code)
+    if (error) { fail('اللينك انتهت صلاحيته أو اتفتح قبل كده. اطلب لينك جديد.'); return }
+    ready = true
+  }
+
+  // 2) implicit link: #access_token=...&refresh_token=...&type=recovery
+  const at = hash.get('access_token'), rt = hash.get('refresh_token')
+  if (!ready && at && rt) {
+    const { error } = await supabase.auth.setSession({ access_token: at, refresh_token: rt })
+    if (error) { fail('اللينك انتهت صلاحيته أو اتفتح قبل كده. اطلب لينك جديد.'); return }
+    ready = true
+  }
+
+  // 3) already have a session in this browser (page refreshed)
+  if (!ready) {
+    const { data } = await supabase.auth.getSession()
+    if (data && data.session) ready = true
+  }
+
+  if (type === 'signup' || type === 'email_change') {
+    $('title').textContent = 'تم تأكيد الإيميل'
+    $('sub').textContent = 'حسابك جاهز. افتح تطبيق FREE WAY وسجّل الدخول.'
+    $('hint').classList.remove('hide'); $('hint').textContent = 'FREE WAY'
+    return
+  }
+
+  if (!ready) { fail('اللينك ناقص أو انتهت صلاحيته. اطلب لينك جديد من التطبيق.'); return }
+  $('form').classList.remove('hide')
+  $('pw').focus()
+}
+
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault()
+  const a = $('pw').value, b = $('pw2').value
+  if (a.length < 8) { msg('كلمة السر لازم ٨ حروف على الأقل.', 'err'); return }
+  if (a !== b) { msg('الكلمتين مش زي بعض.', 'err'); return }
+  $('go').disabled = true
+  msg('بيتحفظ…')
+  const { error } = await supabase.auth.updateUser({ password: a })
+  $('go').disabled = false
+  if (error) {
+    msg(error.message.includes('should be different') ? 'كلمة السر الجديدة لازم تكون مختلفة عن القديمة.' : 'مش عرفنا نحفظ كلمة السر. جرّب تاني أو اطلب لينك جديد.', 'err')
+    return
+  }
+  $('form').classList.add('hide')
+  $('title').textContent = 'تم تغيير كلمة السر'
+  $('sub').textContent = 'كلمة السر الجديدة شغالة. افتح تطبيق FREE WAY وسجّل الدخول بيها.'
+  $('hint').classList.remove('hide'); $('hint').textContent = 'كل بياناتك موجودة زي ما هي — مفيش حاجة اتأثرت.'
+})
+
+boot()
+</script>
+</body>
+</html>
