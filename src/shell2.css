@@ -1,0 +1,49 @@
+/* FREE WAY shell: the bottom bar and chrome from the approved app design */
+:root{
+  --gold:#F0BE72;--gold2:#E0A44B;--txt:#F6F3EE;
+  --mut:rgba(246,243,238,.52);--mut2:rgba(246,243,238,.34);
+  --stroke:rgba(255,255,255,.075);--stroke2:rgba(255,255,255,.05);
+}
+
+body .fw-shelf{
+  position:fixed;left:0;right:0;bottom:0;
+  height:calc(86px + env(safe-area-inset-bottom));
+  padding:8px 8px env(safe-area-inset-bottom);
+  display:flex;align-items:flex-start;justify-content:space-between;
+  background:linear-gradient(180deg,rgba(10,12,16,.55),rgba(8,9,12,.95) 52%);
+  border-top:1px solid rgba(255,255,255,.05);
+  backdrop-filter:blur(26px) saturate(160%);-webkit-backdrop-filter:blur(26px) saturate(160%);
+  border-radius:0;box-shadow:none;z-index:40;
+}
+body .fw-shelf > button{
+  flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;
+  padding-top:5px;background:none;border:0;border-radius:0;box-shadow:none;
+  color:rgba(246,243,238,.32);font-family:inherit;font-size:9px;font-weight:500;line-height:1;
+}
+body .fw-shelf > button.on{color:var(--gold);}
+body .fw-shelf > button svg{width:20px;height:20px;flex:0 0 20px;}
+body .fw-shelf > button span{font-size:9px;font-weight:500;white-space:nowrap;}
+body .fw-shelf > button.cmd{
+  flex:0 0 50px;width:50px;height:50px;min-width:50px;margin-top:-13px;padding:0;border-radius:18px;
+  display:grid;place-items:center;
+  background:linear-gradient(145deg,#FFDCA4,#E0A44B 58%,#C5862F);color:#251802;
+  box-shadow:0 14px 26px -10px rgba(224,164,75,.8),0 1px 0 rgba(255,255,255,.55) inset;
+}
+body .fw-shelf > button.cmd svg{width:22px;height:22px;}
+
+/* nothing hides under the bar, on any screen size */
+body .main{padding-bottom:calc(92px + env(safe-area-inset-bottom));}
+@media (max-height:700px){
+  body .fw-shelf{height:calc(78px + env(safe-area-inset-bottom));}
+  body .fw-shelf > button{padding-top:2px;gap:3px;}
+  body .fw-shelf > button.cmd{width:46px;height:46px;flex-basis:46px;border-radius:16px;margin-top:-11px;}
+  body .main{padding-bottom:calc(84px + env(safe-area-inset-bottom));}
+}
+
+body .fw-shelf > button{border:0;outline:0;box-shadow:none;}
+body .fw-shelf > button.cmd{border:0;box-shadow:0 14px 26px -10px rgba(224,164,75,.8),0 1px 0 rgba(255,255,255,.55) inset;}
+body .fw-shelf > button span{color:inherit;font-size:9px;}
+body .fw-shelf > button:not(.on) span{color:rgba(246,243,238,.34);}
+body .fw-shelf > button.on span{color:var(--gold);}
+body .fw-shelf > button:not(.on) svg{color:rgba(246,243,238,.34);}
+body .fw-shelf > button.on svg{color:var(--gold);}
