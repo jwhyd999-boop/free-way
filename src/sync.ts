@@ -9,6 +9,7 @@ import {
   db, type Task, type Page, type Habit, type HabitLog, type CalEvent, type Settings, type Status,
   type Attachment, type Template,
 } from './core'
+import type { MoneyAccount, Txn, Budget, AccountKind, TxnKind } from './money'
 
 type Row = Record<string, unknown>
 
@@ -20,6 +21,9 @@ const LOGS = 'habit_logs'
 const SETTINGS = 'settings'
 const ATTACHMENTS = 'attachments'
 const TEMPLATES = 'templates'
+const MONEY_ACC = 'money_accounts'
+const MONEY_TXN = 'money_txns'
+const MONEY_BUDGET = 'money_budgets'
 export const BUCKET = 'fw-attachments'
 
 /** tasks.priority is a smallint: 1 low, 2 medium, 3 high, 4 critical */
@@ -236,6 +240,53 @@ export function attachmentFromRow(r: Row): Attachment {
   }
 }
 
+/* ---- money: accounts, movements, budgets. Same rule as the rest: a field the
+   server has no column for never gets dropped silently, and ids are the join key. */
+export function moneyAccountRow(a: MoneyAccount): Row {
+  return { id: a.id, name: a.name, kind: a.kind, start: a.start, created_at: a.createdAt }
+}
+export function moneyAccountFromRow(r: Row): MoneyAccount {
+  return {
+    id: String(r.id),
+    name: String(r.name ?? ''),
+    kind: ((r.kind as AccountKind) || 'cash'),
+    start: Number(r.start ?? 0),
+    createdAt: String(r.created_at ?? new Date().toISOString()),
+  }
+}
+export function txnRow(t: Txn): Row {
+  return {
+    id: t.id,
+    account_id: t.accountId,
+    to_account_id: t.toAccountId ?? null,
+    kind: t.kind,
+    amount: t.amount,
+    category: t.category ?? '',
+    note: t.note ?? null,
+    tags: t.tags && t.tags.length ? t.tags : null,
+    at: t.at,
+  }
+}
+export function txnFromRow(r: Row): Txn {
+  return {
+    id: String(r.id),
+    accountId: String(r.account_id),
+    toAccountId: r.to_account_id ? String(r.to_account_id) : undefined,
+    kind: ((r.kind as TxnKind) || 'out'),
+    amount: Number(r.amount ?? 0),
+    category: String(r.category ?? ''),
+    note: r.note ? String(r.note) : undefined,
+    tags: Array.isArray(r.tags) ? (r.tags as string[]) : undefined,
+    at: String(r.at ?? new Date().toISOString()),
+  }
+}
+export function budgetRow(b: Budget): Row {
+  return { id: b.category, category: b.category, amount: b.amount }
+}
+export function budgetFromRow(r: Row): Budget {
+  return { category: String(r.category ?? r.id), amount: Number(r.amount ?? 0) }
+}
+
 export function templateRow(tp: Template): Row {
   return {
     id: tp.id,
@@ -286,7 +337,12 @@ async function flush() {
   if (flushing || !navigator.onLine) return
   flushing = true
   try {
+    // a write that lands while this loop is running enqueues and calls flush(), which
+    // returns early because we are busy. So keep going until the queue is actually empty,
+    // otherwise the last movement of a session can sit on the device unsent.
+    for (let pass = 0; pass < 5; pass++) {
     let q = readQueue()
+    if (!q.length) break
     const rotated = new Set<string>()
     while (q.length) {
       const job = q[0]
@@ -308,6 +364,9 @@ async function flush() {
       q = q.slice(1)
       writeQueue(q)
     }
+    }
+    // anything still queued is a network hiccup, not a bad row: try again shortly
+    if (readQueue().length) setTimeout(() => { void flush() }, 8000)
   } finally {
     flushing = false
   }
@@ -330,6 +389,9 @@ export const pushHabit = (h: Habit) => enqueue(HABITS, habitRow(h))
 export const pushHabitLog = (l: HabitLog) => enqueue(LOGS, habitLogRow(l), 'habit_id,done_on')
 export const pushSettings = (s: Settings) => enqueue(SETTINGS, settingsRow(s), 'user_id')
 export const pushTemplate = (tp: Template) => enqueue(TEMPLATES, templateRow(tp))
+export const pushMoneyAccount = (a: MoneyAccount) => enqueue(MONEY_ACC, moneyAccountRow(a))
+export const pushTxn = (t: Txn) => enqueue(MONEY_TXN, txnRow(t))
+export const pushBudget = (b: Budget) => enqueue(MONEY_BUDGET, budgetRow(b), 'user_id,id')
 
 /** soft delete: the row stays for the other device to see the tombstone */
 export function pushDelete(table: string, id: string) {
@@ -381,6 +443,11 @@ export async function wipeRemote(): Promise<void> {
     const { data } = await cloud.from(table).select('id').is('deleted_at', null)
     for (const r of data ?? []) pushDelete(table, String((r as { id: string }).id))
   }
+  for (const table of [MONEY_ACC, MONEY_TXN, MONEY_BUDGET]) {
+    const { data } = await cloud.from(table).select('id')
+    const ids = (data ?? []).map(r => String((r as { id: string }).id))
+    if (ids.length) await cloud.from(table).delete().in('id', ids)
+  }
   for (const table of [HABITS, LOGS, TEMPLATES]) {
     const { data } = await cloud.from(table).select('id')
     const ids = (data ?? []).map(r => String((r as { id: string }).id))
@@ -411,7 +478,7 @@ export async function pullAll(): Promise<PullResult> {
   const session = (await cloud.auth.getSession()).data.session
   if (!session) return { ok: false, error: 'no-session' }
   try {
-    const [tasks, notes, events, habits, logs, settings, files, tpls] = await Promise.all([
+    const [tasks, notes, events, habits, logs, settings, files, tpls, mAcc, mTxn, mBud] = await Promise.all([
       cloud.from(TASKS).select('*').is('deleted_at', null),
       cloud.from(NOTES).select('*').is('deleted_at', null),
       cloud.from(EVENTS).select('*').is('deleted_at', null),
@@ -420,8 +487,11 @@ export async function pullAll(): Promise<PullResult> {
       cloud.from(SETTINGS).select('*').maybeSingle(),
       cloud.from(ATTACHMENTS).select('*').is('deleted_at', null),
       cloud.from(TEMPLATES).select('*'),
+      cloud.from(MONEY_ACC).select('*').is('deleted_at', null),
+      cloud.from(MONEY_TXN).select('*').is('deleted_at', null),
+      cloud.from(MONEY_BUDGET).select('*').is('deleted_at', null),
     ])
-    const first = [tasks, notes, events, habits, logs, files, tpls].find(r => r.error)
+    const first = [tasks, notes, events, habits, logs, files, tpls, mAcc, mTxn, mBud].find(r => r.error)
     if (first?.error) return { ok: false, error: first.error.message }
 
     await db.transaction('rw', [db.tasks, db.pages, db.events, db.habits, db.habitLogs, db.settings, db.attachments, db.templates], async () => {
@@ -436,6 +506,12 @@ export async function pullAll(): Promise<PullResult> {
       if (tpls.data?.length) await db.templates.bulkPut(tpls.data.map(templateFromRow))
     })
 
+    // money lives in its own local database, so it is written outside the core transaction
+    const { moneyDb } = await import('./money')
+    if (mAcc.data?.length) await moneyDb.accounts.bulkPut(mAcc.data.map(moneyAccountFromRow))
+    if (mTxn.data?.length) await moneyDb.txns.bulkPut(mTxn.data.map(txnFromRow))
+    if (mBud.data?.length) await moneyDb.budgets.bulkPut(mBud.data.map(budgetFromRow))
+
     return {
       ok: true,
       counts: {
@@ -446,6 +522,9 @@ export async function pullAll(): Promise<PullResult> {
         logs: logs.data?.length ?? 0,
         attachments: files.data?.length ?? 0,
         templates: tpls.data?.length ?? 0,
+        accounts: mAcc.data?.length ?? 0,
+        txns: mTxn.data?.length ?? 0,
+        budgets: mBud.data?.length ?? 0,
       },
     }
   } catch (e) {

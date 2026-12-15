@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie'
 import { uid } from './core'
+import { pushMoneyAccount, pushTxn, pushBudget, pushDelete } from './sync'
 
 /* ============================== TYPES ============================== */
 export type TxnKind = 'in' | 'out' | 'move'
@@ -175,12 +176,14 @@ export function evalExpr(raw: string): number {
 export async function addAccount(name: string, kind: AccountKind = 'cash', start = 0): Promise<MoneyAccount> {
   const a: MoneyAccount = { id: uid(), name: name.trim() || 'كاش', kind, start: cents(start), createdAt: new Date().toISOString() }
   await moneyDb.accounts.add(a)
+  pushMoneyAccount(a)
   return a
 }
 
 export async function addTxn(t: Omit<Txn, 'id' | 'at'> & { at?: string }): Promise<Txn> {
   const row: Txn = { ...t, id: uid(), at: t.at || new Date().toISOString(), amount: cents(t.amount) }
   await moneyDb.txns.add(row)
+  pushTxn(row)
   return row
 }
 
@@ -191,11 +194,14 @@ export async function addMove(fromId: string, toId: string, amount: number, note
     amount: cents(amount), category: 'تحويل', note, at: at || new Date().toISOString()
   }
   await moneyDb.txns.add(row)
+  pushTxn(row)
   return row
 }
 
 export async function updateTxn(row: Txn): Promise<void> {
-  await moneyDb.txns.put({ ...row, amount: cents(row.amount) })
+  const next = { ...row, amount: cents(row.amount) }
+  await moneyDb.txns.put(next)
+  pushTxn(next)
 }
 
 /** "قهوة، شغل ,  قهوة" -> ["قهوة","شغل"] */
@@ -206,6 +212,8 @@ export function parseTags(raw: string): string[] {
 
 export async function renameAccount(id: string, name: string): Promise<void> {
   await moneyDb.accounts.update(id, { name: name.trim() || 'حساب' })
+  const a = await moneyDb.accounts.get(id)
+  if (a) pushMoneyAccount(a)
 }
 
 /** Deletes an account and every movement that touches it. */
@@ -214,10 +222,13 @@ export async function deleteAccount(id: string): Promise<void> {
   const kill = all.filter(t => t.accountId === id || t.toAccountId === id).map(t => t.id)
   if (kill.length) await moneyDb.txns.bulkDelete(kill)
   await moneyDb.accounts.delete(id)
+  kill.forEach(tid => pushDelete('money_txns', tid))
+  pushDelete('money_accounts', id)
 }
 
 export async function removeTxn(id: string): Promise<void> {
   await moneyDb.txns.delete(id)
+  pushDelete('money_txns', id)
 }
 
 /** How much of each budget is used, biggest pressure first. */
@@ -232,8 +243,14 @@ export function budgetRows(cats: CatRow[], budgets: Budget[]): { category: strin
 }
 
 export async function setBudget(category: string, amount: number): Promise<void> {
-  if (amount > 0) await moneyDb.budgets.put({ category, amount: cents(amount) })
-  else await moneyDb.budgets.delete(category)
+  if (amount > 0) {
+    const row: Budget = { category, amount: cents(amount) }
+    await moneyDb.budgets.put(row)
+    pushBudget(row)
+  } else {
+    await moneyDb.budgets.delete(category)
+    pushDelete('money_budgets', category)
+  }
 }
 
 export const EXPENSE_CATS = ['أكل', 'مواصلات', 'فواتير', 'بيت', 'صحة', 'تعليم', 'ترفيه', 'تاني']
