@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import '../money2.css'
 import {
@@ -68,6 +68,7 @@ function sparkPath(txns: Txn[], days: number): { line: string; x: number; y: num
   return { line, x: Math.min(W - 6, last[0]), y: last[1] }
 }
 
+const MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر']
 const ymd = (d: Date) => `${d.getFullYear()}-${`${d.getMonth() + 1}`.padStart(2, '0')}-${`${d.getDate()}`.padStart(2, '0')}`
 
 function Donut({ rows, total }: { rows: CatRow[]; total: number }) {
@@ -501,90 +502,123 @@ function AddSheet({ accounts, initial, onClose, onDone }: { accounts: MoneyAccou
     onDone()
   }
 
+  const accName = accounts.find(a => a.id === accId)?.name || newAcc.trim() || 'الحساب'
+  const toName = accounts.find(a => a.id === toId)?.name || ''
+  const hint = value <= 0
+    ? 'اكتب المبلغ'
+    : kind === 'move'
+      ? `من «${accName}» إلى «${toName || '—'}»`
+      : kind === 'out'
+        ? `هيتخصم من «${accName}»`
+        : `هيتضاف على «${accName}»`
+
   return (
-    <div className="mw-sheet-wrap" onClick={onClose}>
-      <div className="mw-sheet" ref={sheetRef} onClick={e => e.stopPropagation()}>
-        <div className="mw-sheet-grab" aria-hidden="true" />
-
-        <div className="mw-seg">
-          <button className={kind === 'out' ? 'on' : ''} onClick={() => { setKind('out'); setCat('أكل') }}>مصروف</button>
-          <button className={kind === 'in' ? 'on' : ''} onClick={() => { setKind('in'); setCat('راتب') }}>دخل</button>
-          <button className={kind === 'move' ? 'on' : ''} onClick={() => { setKind('move'); setCat('تحويل') }}>تحويل</button>
+    <div className="mw2sheet" onClick={onClose}>
+      <div className="scrim" />
+      <div className="sheet" onClick={e => e.stopPropagation()}>
+        <div className="handle" />
+        <div className="sh-top">
+          <div className="t">{initial ? 'تعديل حركة' : 'حركة جديدة'}</div>
+          <div className="xbtn" onClick={onClose}>
+            <svg className="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></svg>
+          </div>
         </div>
 
-        <div className={`mw-amount ${kind}`}>
-          <span className="mw-cur">ج.م</span>
-          <div className="mw-expr">{expr || '0'}</div>
+        <div className="seg">
+          <div className={kind === 'out' ? 'on' : ''} onClick={() => { setKind('out'); setCat('أكل') }}>
+            <svg className="ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5" /></svg> مصروف
+          </div>
+          <div className={kind === 'in' ? 'on' : ''} onClick={() => { setKind('in'); setCat('راتب') }}>
+            <svg className="ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M6.5 13.5 12 19l5.5-5.5" /></svg> دخل
+          </div>
+          <div className={kind === 'move' ? 'on' : ''} onClick={() => { setKind('move'); setCat('تحويل') }}>
+            <svg className="ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9h13l-3.4-3.4M20 15H7l3.4 3.4" /></svg> تحويل
+          </div>
         </div>
 
-        <div className="mw-days">
-          <button className={`mw-day ${day === ymd(new Date()) ? 'on' : ''}`} onClick={() => setDay(ymd(new Date()))}>النهاردة</button>
-          <button className={`mw-day ${day === ymd(new Date(Date.now() - 864e5)) ? 'on' : ''}`} onClick={() => setDay(ymd(new Date(Date.now() - 864e5)))}>امبارح</button>
-          <label className={`mw-day ${day !== ymd(new Date()) && day !== ymd(new Date(Date.now() - 864e5)) ? 'on' : ''}`}>
-            تاريخ
-            <input type="date" value={day} onChange={e => setDay(e.target.value || ymd(new Date()))} />
-          </label>
+        <div className="amount">
+          <div className="v">
+            <b>{expr ? expr.replace(/[+\-]/g, m => (m === '-' ? '−' : '+')) : '0'}</b>
+            <i className="caret" />
+            <span>ج.م</span>
+          </div>
+          <div className="hint">{hint}</div>
         </div>
 
         {kind !== 'move' && (
-          <div className="mw-cats">
+          <div className="chips">
             {cats.map(c => (
-              <button key={c} className={`mw-catbtn ${cat === c ? 'on' : ''}`} onClick={() => setCat(c)}>
-                <span className="mw-catbtn-ico"><CatIcon name={c} /></span>
-                <span className="mw-catbtn-lbl">{c}</span>
-              </button>
+              <div key={c} className={`cchip ${cat === c ? 'on' : ''}`} onClick={() => setCat(c)}>
+                <svg className="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{CAT_PATH[c] || CAT_PATH['تاني']}</svg>
+                <span>{c}</span>
+              </div>
             ))}
           </div>
         )}
 
-        {kind === 'move' ? (
-          <>
-            <div className="mw-lbl">من حساب</div>
-            <div className="mw-chips">
-              {accounts.map(a => (
-                <button key={a.id} className={`mw-chip ${accId === a.id ? 'on' : ''}`} onClick={() => { setAccId(a.id); if (a.id === toId) setToId('') }}>{a.name}</button>
-              ))}
+        <div className="meta">
+          <div className="mpill dpill">
+            <svg className="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="4" /><path d="M8 3.2v3.4M16 3.2v3.4M3.5 10h17" /></svg>
+            <span>{day === ymd(new Date()) ? 'النهاردة' : day === ymd(new Date(Date.now() - 864e5)) ? 'امبارح' : `${+day.slice(8, 10)} ${MONTHS[+day.slice(5, 7) - 1]}`}</span>
+            <input type="date" aria-label="التاريخ" value={day} onChange={e => setDay(e.target.value || ymd(new Date()))} />
+          </div>
+          <div className="mpill">
+            <svg className="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="6.5" width="18" height="11" rx="3" /><circle cx="12" cy="12" r="2.6" /></svg>
+            <select aria-label="الحساب" value={accId} onChange={e => setAccId(e.target.value)}>
+              {accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+              <option value="">+ حساب جديد</option>
+            </select>
+          </div>
+          {kind === 'move' && (
+            <div className="mpill">
+              <svg className="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9h13l-3.4-3.4M20 15H7l3.4 3.4" /></svg>
+              <select aria-label="إلى حساب" value={toId} onChange={e => setToId(e.target.value)}>
+                {accounts.filter(a => a.id !== accId).map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+              </select>
             </div>
-            <div className="mw-lbl">إلى حساب</div>
-            <div className="mw-chips">
-              {accounts.filter(a => a.id !== accId).map(a => (
-                <button key={a.id} className={`mw-chip ${toId === a.id ? 'on' : ''}`} onClick={() => setToId(a.id)}>{a.name}</button>
-              ))}
-              {accounts.length < 2 && <span className="mw-none">محتاج حسابين على الأقل للتحويل</span>}
+          )}
+          <div className="mpill">
+            <svg className="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 4.4h9.2L19 8.2V19a1.6 1.6 0 0 1-1.6 1.6H6A1.6 1.6 0 0 1 4.4 19V6A1.6 1.6 0 0 1 6 4.4Z" /><path d="M8.4 11.5h7.2M8.4 15h4.6" /></svg>
+            <input aria-label="ملاحظة" placeholder="ملاحظة" value={note} onChange={e => setNote(e.target.value)} />
+          </div>
+        </div>
+
+        {accId === '' && (
+          <div className="meta">
+            <div className="mpill" style={{ flex: 1 }}>
+              <input aria-label="اسم الحساب الجديد" placeholder="اسم الحساب الجديد" value={newAcc} onChange={e => setNewAcc(e.target.value)} />
             </div>
-          </>
-        ) : (
-          <>
-            <div className="mw-lbl">الحساب</div>
-            {accounts.length === 0 ? (
-              <input className="mw-input" aria-label="اسم الحساب" placeholder="اسم الحساب (كاش، بنك…)" value={newAcc} onChange={e => setNewAcc(e.target.value)} />
-            ) : (
-              <div className="mw-chips">
-                {accounts.map(a => (
-                  <button key={a.id} className={`mw-chip ${accId === a.id ? 'on' : ''}`} onClick={() => setAccId(a.id)}>{a.name}</button>
-                ))}
-                <button className={`mw-chip ghost ${accId === '' ? 'on' : ''}`} onClick={() => setAccId('')}>+ جديد</button>
-              </div>
-            )}
-            {accounts.length > 0 && accId === '' && (
-              <input className="mw-input" aria-label="اسم الحساب الجديد" placeholder="اسم الحساب الجديد" value={newAcc} onChange={e => setNewAcc(e.target.value)} />
-            )}
-          </>
+          </div>
         )}
 
-        <div className="mw-keys">
+        <div className="pad">
           {KEYS.map(k => (
-            <button key={k} className={`mw-key ${/[+−=]/.test(k) ? 'op' : ''} ${k === '⌫' ? 'del' : ''}`} onClick={() => tap(k)}>{k}</button>
+            <div key={k} className={`key ${/[+−]/.test(k) ? 'op' : ''} ${k === '=' ? 'eq' : ''}`} onClick={() => tap(k)}>{k}</div>
           ))}
         </div>
 
-        <input className="mw-input" aria-label="ملاحظة" placeholder="ملاحظة (اختياري)" value={note} onChange={e => setNote(e.target.value)} />
-        <input className="mw-input" aria-label="تاجات" placeholder="تاجات، بفاصلة (اختياري)" value={tags} onChange={e => setTags(e.target.value)} />
-
-        <button className="mw-save" disabled={!canSave} onClick={save}>{initial ? 'احفظ التعديل' : 'سجّل'}</button>
+        <button className="save" disabled={!canSave} onClick={save}>
+          {initial ? 'احفظ التعديل' : kind === 'move' ? 'سجّل التحويل' : 'سجّل الحركة'}
+        </button>
       </div>
     </div>
   )
+}
+
+
+const CAT_PATH: Record<string, ReactNode> = {
+  'أكل': <><path d="M6 3.5v7a2.5 2.5 0 0 0 5 0v-7M8.5 10.5V20.5" /><path d="M16.5 3.5c1.6 1.4 2.4 3 2.4 4.9 0 1.6-.8 2.6-2.4 3.1v9" /></>,
+  'مواصلات': <><path d="M4 16.5v-3l1.9-4.4A2.4 2.4 0 0 1 8.1 7.6h7.8a2.4 2.4 0 0 1 2.2 1.5L20 13.5v3" /><path d="M4 13.5h16" /><circle cx="7.2" cy="17.6" r="1.7" /><circle cx="16.8" cy="17.6" r="1.7" /></>,
+  'فواتير': <><path d="M13.4 3 6.2 13.1h4.3l-1 7.9 7.3-10.3h-4.4l1-7.7Z" /></>,
+  'بيت': <><path d="M3.6 9.4 12 4.4l8.4 5" /><path d="M5.6 9.8v8.4M10 9.8v8.4M14 9.8v8.4M18.4 9.8v8.4M3.6 19.6h16.8" /></>,
+  'صحة': <><path d="M12 20.2s-7.6-4.6-7.6-9.6A4.2 4.2 0 0 1 12 8.1a4.2 4.2 0 0 1 7.6 2.5c0 5-7.6 9.6-7.6 9.6Z" /></>,
+  'تعليم': <><path d="M4 5.5h7.6a2 2 0 0 1 2 2v12a1.6 1.6 0 0 0-1.6-1.6H4Z" /><path d="M20 5.5h-4.4a2 2 0 0 0-2 2v12a1.6 1.6 0 0 1 1.6-1.6H20Z" /></>,
+  'ترفيه': <><rect x="3" y="6" width="18" height="12" rx="4" /><path d="M11 9.6l4 2.4-4 2.4Z" /></>,
+  'تاني': <><circle cx="6" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="18" cy="12" r="1.6" /></>,
+  'راتب': <><rect x="3" y="6.5" width="18" height="11" rx="3" /><circle cx="12" cy="12" r="2.6" /></>,
+  'شغل حر': <><rect x="3" y="7.5" width="18" height="12" rx="3" /><path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5" /></>,
+  'هدية': <><rect x="3.5" y="8.5" width="17" height="11.5" rx="2.5" /><path d="M3.5 13h17M12 8.5V20" /><path d="M12 8.5S10.6 4 8.4 4a2.2 2.2 0 0 0 0 4.5ZM12 8.5S13.4 4 15.6 4a2.2 2.2 0 0 1 0 4.5Z" /></>,
+  'تحويل': <><path d="M4 9h13l-3.4-3.4M20 15H7l3.4 3.4" /></>,
 }
 
 export default Money
