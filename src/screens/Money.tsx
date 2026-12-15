@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import '../money2.css'
 import {
   moneyDb, balance, totalBalance, sumOf, catsOf, periodTxns, monthKey, monthLabel, money,
   evalExpr, parseAmount, addAccount, addTxn, addMove, removeTxn, updateTxn, parseTags, renameAccount, deleteAccount,
@@ -39,6 +40,32 @@ function CatIcon({ name }: { name: string }) {
       <path d={ICON_PATH[name] || ICON_PATH['تاني']} />
     </svg>
   )
+}
+
+/** 30-day cumulative balance line, as an SVG path in a 322x64 box. null when there is nothing to draw. */
+function sparkPath(txns: Txn[], days: number): { line: string; x: number; y: number } | null {
+  if (!txns.length) return null
+  const now = new Date()
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - days + 1)
+  const buckets = new Array(days).fill(0)
+  for (const t of txns) {
+    const d = new Date(t.at)
+    const idx = Math.floor((d.getTime() - start.getTime()) / 86400000)
+    if (idx < 0 || idx >= days) continue
+    if (t.kind === 'in') buckets[idx] += t.amount
+    else if (t.kind === 'out') buckets[idx] -= t.amount
+  }
+  const pts: number[] = []
+  let run = 0
+  for (const b of buckets) { run += b; pts.push(run) }
+  const min = Math.min(...pts, 0)
+  const max = Math.max(...pts, 0)
+  const span = max - min || 1
+  const W = 322, H = 64, pad = 8
+  const xy = pts.map((v, i) => [(i / (days - 1)) * W, H - pad - ((v - min) / span) * (H - pad * 2)] as [number, number])
+  const line = xy.map(([x, y], i) => `${i === 0 ? 'M' : 'L'} ${x.toFixed(2)} ${y.toFixed(2)}`).join(' ')
+  const last = xy[xy.length - 1]
+  return { line, x: Math.min(W - 6, last[0]), y: last[1] }
 }
 
 const ymd = (d: Date) => `${d.getFullYear()}-${`${d.getMonth() + 1}`.padStart(2, '0')}-${`${d.getDate()}`.padStart(2, '0')}`
@@ -100,113 +127,227 @@ export function Money() {
   const cats = useMemo(() => catsOf(inP), [inP])
   const accName = (id?: string) => accounts.find(a => a.id === id)?.name || '—'
 
+  /* ---------- derived values for the approved design ---------- */
+  const monthIn = useMemo(() => txns.filter(t => monthKey(new Date(t.at)) === key), [txns, key])
+  const mSum = useMemo(() => sumOf(monthIn), [monthIn])
+  const net = mSum.income - mSum.expense
+  const deltaPct = mSum.income > 0 ? (net / mSum.income) * 100 : 0
+  const spark = useMemo(() => sparkPath(txns, 30), [txns])
+  const budget = budgetRows(cats, budgets)
+  const budgetTotal = budgets.reduce((n, b) => n + (b.amount || 0), 0)
+  const spent = mSum.expense
+  const left = Math.max(0, budgetTotal - spent)
+  const daysLeft = useMemo(() => {
+    const d = new Date()
+    const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()
+    return Math.max(0, last - d.getDate())
+  }, [])
+  const empty = ready && accounts.length === 0 && txns.length === 0
+  const accKind = (a: MoneyAccount) => (a.kind === 'bank' ? 'bank' : a.kind === 'wallet' ? 'phone' : 'cash')
+  const accColor = (a: MoneyAccount) =>
+    a.kind === 'bank' ? { bg: 'rgba(240,190,114,.14)', fg: '#F0BE72' }
+      : a.kind === 'wallet' ? { bg: 'rgba(143,166,255,.14)', fg: '#8FA6FF' }
+        : { bg: 'rgba(87,221,166,.14)', fg: '#57DDA6' }
+  const when = (iso: string) => {
+    const d = new Date(iso)
+    const today = new Date()
+    const same = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
+    const yest = new Date(today.getTime() - 86400000)
+    const time = d.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' })
+    if (same(d, today)) return `النهاردة ${time}`
+    if (same(d, yest)) return `أمس ${time}`
+    return d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' })
+  }
+
   return (
-    <div className="mw">
-      <header className="mw-top">
-        <h1 className="mw-h1">الفلوس</h1>
-        <button className="mw-add-pill" onClick={() => setOpen(true)}>+ حركة</button>
-      </header>
-
-      <section className="mw-hero">
-        <div className="mw-hero-blob" aria-hidden="true" />
-        <div className="mw-hero-label">إجمالي اللي معاك</div>
-        <div className="mw-hero-num">
-          <span className="mw-hero-amt" dir="ltr">{money(total)}</span>
-          <span className="mw-hero-cur">ج.م</span>
-        </div>
-        <div className="mw-hero-row">
-          <span className="mw-hero-chip up">دخل {money(sum.income)}</span>
-          <span className="mw-hero-chip down">مصروف {money(sum.expense)}</span>
-        </div>
-        <div className="mw-hero-month">{monthLabel(key)}</div>
-      </section>
-
-      {!ready ? null : accounts.length === 0 ? (
-        <section className="mw-empty">
-          <div className="mw-empty-orb" aria-hidden="true" />
-          <div className="mw-empty-title">لسه مفيش حسابات</div>
-          <div className="mw-empty-sub">ابدأ بحساب واحد: كاش في الجيب أو حساب في البنك. بعد كده كل حركة بتتسجل عليه.</div>
-          <button className="mw-cta" onClick={() => setOpen(true)}>أضف أول حركة</button>
-        </section>
-      ) : (
-        <>
-          <div className="mw-acc-row">
-            {accounts.map((a, i) => (
-              <button key={a.id} className="mw-acc" onClick={() => setAccOpen(a)} aria-label={`تفاصيل حساب ${a.name}`} style={{ background: ACC_GRAD[i % ACC_GRAD.length] }}>
-                <span className="mw-acc-name">{a.name}</span>
-                <span className="mw-acc-num">{money(balance(a, txns))}<span>ج.م</span></span>
-              </button>
-            ))}
-          </div>
-
-          <div className="mw-tabs">
-            {(['day', 'week', 'month', 'year'] as Period[]).map(p => (
-              <button key={p} className={`mw-tab ${period === p ? 'on' : ''}`} onClick={() => setPeriod(p)}>{PERIOD_LABEL[p]}</button>
-            ))}
-          </div>
-
-          {cats.length > 0 && (
-            <section className="mw-card mw-an">
-              <div className="mw-an-body">
-                <Donut rows={cats} total={sum.expense} />
-                <div className="mw-an-list">
-                  {cats.slice(0, 6).map((c, i) => (
-                    <div key={c.category} className="mw-an-row">
-                      <i className="mw-an-dot" style={{ background: CAT_COLOR[i % CAT_COLOR.length] }} />
-                      <span className="mw-an-cat">{c.category}</span>
-                      <span className="mw-an-pct">{Math.round(c.share * 100)}%</span>
-                      <span className="mw-an-amt">{money(c.total)}</span>
-                    </div>
-                  ))}
-                </div>
+    <div className={`mw2${empty ? ' emptyx' : ''}`}>
+      <div className="phone">
+        <div className="scroll">
+          <div className="hdr">
+            <div className="hdr-r">
+              <div className="brand">
+                <svg className="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M9 7h8v8" /></svg>
               </div>
-            </section>
+              <div><div className="k">FREE WAY</div><div className="h1">الفلوس</div></div>
+            </div>
+            <button className="pill" onClick={() => setPeriod(p => (p === 'month' ? 'year' : 'month'))}>
+              {monthLabel(key)}
+              <svg className="ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9.5l6 6 6-6" /></svg>
+            </button>
+          </div>
+
+          <div className="glass hero">
+            <div className="hero-top">
+              <div className="lbl">إجمالي الرصيد</div>
+              <div className="eye">
+                <svg className="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M2.8 12S6.2 6.4 12 6.4 21.2 12 21.2 12 17.8 17.6 12 17.6 2.8 12 2.8 12Z" /><circle cx="12" cy="12" r="2.6" /></svg>
+              </div>
+            </div>
+            <div className="bal">
+              <span className={`num${empty ? ' zero' : ''}`} dir="ltr">{empty ? '0.00' : money(total)}</span>
+              <span className="cur">ج.م</span>
+              {!empty && mSum.income > 0 && (
+                <span className="delta">
+                  <svg className="ic" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5" /></svg>
+                  {Math.abs(deltaPct).toFixed(1)}%
+                </span>
+              )}
+            </div>
+            <svg className="chart" viewBox="0 0 322 64" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="m2ag" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="#F3C57E" stopOpacity="0.34" />
+                  <stop offset="0.6" stopColor="#E8A94F" stopOpacity="0.10" />
+                  <stop offset="1" stopColor="#E8A94F" stopOpacity="0" />
+                </linearGradient>
+                <linearGradient id="m2lg" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stopColor="#D79A46" stopOpacity="0.35" />
+                  <stop offset="0.45" stopColor="#F0BE72" />
+                  <stop offset="1" stopColor="#FFE9C6" />
+                </linearGradient>
+                <linearGradient id="m2eg" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stopColor="#F0BE72" stopOpacity="0" />
+                  <stop offset="0.5" stopColor="#F0BE72" stopOpacity="0.5" />
+                  <stop offset="1" stopColor="#F0BE72" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              {spark ? (
+                <>
+                  <path d={`${spark.line} L 322.00 64 L 0.00 64 Z`} fill="url(#m2ag)" />
+                  <path d={spark.line} stroke="url(#m2lg)" strokeWidth="2" strokeLinecap="round" />
+                  <circle cx={spark.x} cy={spark.y} r="9" fill="#F3C57E" opacity="0.12" />
+                  <circle cx={spark.x} cy={spark.y} r="3" fill="#FFEBCB" />
+                </>
+              ) : (
+                <path d="M0 48.2 C 60 48.2 100 41.3 155 44.7 C 210 47.3 250 41.3 310 43.0" stroke="url(#m2eg)" strokeWidth="1.6" strokeDasharray="5 7" strokeLinecap="round" />
+              )}
+            </svg>
+            {!spark && <div className="chart-hint">أول حركة هترسم أول نقطة هنا</div>}
+            <div className="hero-foot">
+              <div className="cell"><div className="k">دخل الشهر</div><b style={{ color: '#57DDA6' }}><span className="n2">{money(mSum.income)}</span></b></div>
+              <div className="vr" />
+              <div className="cell"><div className="k">مصروف الشهر</div><b><span className="n2">{money(mSum.expense)}</span></b></div>
+              <div className="vr" />
+              <div className="cell"><div className="k">الصافي</div><b><span className="n2">{net < 0 ? '−' : '+'}{money(Math.abs(net))}</span></b></div>
+            </div>
+          </div>
+
+          <div className="shead">
+            <div className="t">حساباتي</div>
+            <button className="l" onClick={() => setOpen(true)}>
+              إضافة
+              <svg className="ic" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M9 6l6 6-6 6" /></svg>
+            </button>
+          </div>
+
+          {accounts.length === 0 ? (
+            <button className="acc-empty" onClick={() => setOpen(true)}>
+              <div className="ic-w">
+                <svg className="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="6.5" width="18" height="11" rx="3" /><circle cx="12" cy="12" r="2.6" /></svg>
+              </div>
+              <div><div className="n">ضيف حسابك الأول</div><div className="s">كاش، بنك، أو محفظة موبايل</div></div>
+            </button>
+          ) : (
+            <div className="accs">
+              {accounts.map(a => {
+                const c = accColor(a)
+                return (
+                  <button key={a.id} className="acc" onClick={() => setAccOpen(a)} aria-label={`تفاصيل حساب ${a.name}`}>
+                    <div className="ic-w" style={{ background: c.bg, color: c.fg }}>
+                      <svg className="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                        {accKind(a) === 'bank'
+                          ? <><path d="M3.6 9.4 12 4.4l8.4 5" /><path d="M5.6 9.8v8.4M10 9.8v8.4M14 9.8v8.4M18.4 9.8v8.4M3.6 19.6h16.8" /></>
+                          : accKind(a) === 'phone'
+                            ? <><rect x="7" y="3" width="10" height="18" rx="2.6" /><path d="M11 18.2h2" /></>
+                            : <><rect x="3" y="6.5" width="18" height="11" rx="3" /><circle cx="12" cy="12" r="2.6" /></>}
+                      </svg>
+                    </div>
+                    <div className="n">{a.name}</div>
+                    <div className="v"><span className="n2" dir="ltr">{money(balance(a, txns))}</span></div>
+                  </button>
+                )
+              })}
+            </div>
           )}
 
-          <section className="mw-card">
-            <div className="mw-card-title">الميزانية الشهرية</div>
-            {budgetRows(cats, budgets).length === 0 ? (
-              <button className="mw-chip ghost" onClick={() => setBudgetEdit(EXPENSE_CATS[0])}>حدّد ميزانية لتصنيف</button>
-            ) : (
-              budgetRows(cats, budgets).map(b => (
-                <button key={b.category} className="mw-cat mw-cat-btn" onClick={() => setBudgetEdit(b.category)} aria-label={`ميزانية ${b.category}`}>
-                  <div className="mw-cat-top">
-                    <span>{b.category}</span>
-                    <span className="mw-cat-num">{money(b.spent)} / {money(b.amount)}</span>
-                  </div>
-                  <span className="mw-bar">
-                    <i style={{ width: `${Math.max(4, Math.round(b.share * 100))}%`, background: b.share >= 1 ? 'linear-gradient(90deg,#ff4d6d,#e0355c)' : undefined }} />
-                  </span>
+          {budgetTotal > 0 && (
+            <>
+              <div className="shead">
+                <div className="t">ميزانية {monthLabel(key).split(' ')[0]}</div>
+                <button className="l" onClick={() => setBudgetEdit(EXPENSE_CATS[0])}>
+                  تعديل
+                  <svg className="ic" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M9 6l6 6-6 6" /></svg>
                 </button>
-              ))
-            )}
-          </section>
-
-          <section className="mw-card">
-            <div className="mw-card-title">الحركات</div>
-            {inP.length === 0 && <div className="mw-none">مفيش حركات في الفترة دي</div>}
-            {inP.slice(0, 14).map(t => (
-              <div key={t.id} className="mw-row">
-                <button className="mw-row-main" onClick={() => setEdit(t)} aria-label={`تعديل حركة ${t.category}`}>
-                <span className={`mw-dot ${t.kind}`} aria-hidden="true" />
-                <span className="mw-row-mid">
-                  <span className="mw-row-cat">{t.category}</span>
-                  <span className="mw-row-meta">
-                    {t.kind === 'move' ? `${accName(t.accountId)} ← ${accName(t.toAccountId)}` : accName(t.accountId)}
-                    {t.note ? ` · ${t.note}` : ''}
-                    {t.tags && t.tags.length ? ` · ${t.tags.map(x => `#${x}`).join(' ')}` : ''}
-                  </span>
-                </span>
-                <span className={`mw-row-amt ${t.kind}`}>
-                  {t.kind === 'in' ? '+' : t.kind === 'out' ? '−' : '⇄'}{money(t.amount)}
-                </span>
-                </button>
-                <button className="mw-row-del" aria-label="حذف" onClick={async e => { e.stopPropagation(); await removeTxn(t.id); void reload() }}>×</button>
               </div>
-            ))}
-          </section>
-        </>
-      )}
+              <div className="glass bud">
+                <div className="bud-top">
+                  <div><div className="l">المصروف</div><div className="v"><span className="n2" dir="ltr">{money(spent)}</span> <span>ج.م</span></div></div>
+                  <div style={{ textAlign: 'left' }}><div className="l">المتبقي</div><div className="v" style={{ color: '#F0BE72' }}><span className="n2" dir="ltr">{money(left)}</span> <span>ج.م</span></div></div>
+                </div>
+                <div className="bar"><i style={{ width: `${Math.min(100, Math.round((spent / budgetTotal) * 100))}%` }} /></div>
+                <div className="bud-foot"><span>من أصل {money(budgetTotal)} ج.م</span><span>{daysLeft} يوم باقي في الشهر</span></div>
+                {budget.length > 0 && (
+                  <div className="crow">
+                    {budget.slice(0, 3).map((b, i) => (
+                      <button key={b.category} className="cpill" onClick={() => setBudgetEdit(b.category)}>
+                        <i className="dot" style={{ background: ['#F0BE72', '#8FA6FF', '#57DDA6'][i % 3] }} />
+                        {b.category} <b>{money(b.spent)}</b>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+
+          <div className="shead">
+            <div className="t">آخر الحركات</div>
+            <button className="l" onClick={() => setOpen(true)}>
+              الكل
+              <svg className="ic" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M9 6l6 6-6 6" /></svg>
+            </button>
+          </div>
+
+          {inP.length === 0 ? (
+            <div className="emptywrap">
+              <div className="orb">
+                <svg className="ic" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="3.4" y="6.4" width="17.2" height="11.2" rx="3.2" /><path d="M3.4 9.6h11.2a2.6 2.6 0 0 1 0 5.2H3.4" /></svg>
+              </div>
+              <div className="etitle">{accounts.length ? 'مفيش حركات في الفترة دي' : 'لسه مفيش حركات'}</div>
+              <div className="esub">{accounts.length ? 'غيّر الفترة من فوق، أو سجّل حركة جديدة.' : 'سجّل أول مصروف أو دخل، وهنبدأ نرسم لك صورة كاملة لفلوسك.'}</div>
+              <button className="btn" onClick={() => setOpen(true)}>
+                <svg className="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5.5v13M5.5 12h13" /></svg>
+                سجّل أول حركة
+              </button>
+            </div>
+          ) : (
+            <div className="glass card">
+              {inP.slice(0, 12).map(t => {
+                const tone = t.kind === 'in' ? { bg: 'rgba(87,221,166,.13)', fg: '#57DDA6' }
+                  : t.kind === 'move' ? { bg: 'rgba(143,166,255,.13)', fg: '#8FA6FF' }
+                    : { bg: 'rgba(240,190,114,.13)', fg: '#F0BE72' }
+                return (
+                  <button key={t.id} className="row" onClick={() => setEdit(t)} aria-label={`تعديل حركة ${t.category}`}>
+                    <div className="chip" style={{ background: tone.bg, color: tone.fg }}>
+                      <svg className="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={ICON_PATH[t.category] || ICON_PATH['تاني']} /></svg>
+                    </div>
+                    <div className="mid">
+                      <div className="n">{t.category}</div>
+                      <div className="s">
+                        {t.kind === 'move' ? `${accName(t.accountId)} ← ${accName(t.toAccountId)}` : accName(t.accountId)} · {when(t.at)}
+                        {t.note ? ` · ${t.note}` : ''}
+                      </div>
+                    </div>
+                    <div className={`amt ${t.kind === 'in' ? 'pos' : 'neg'}`}>
+                      <span className="n2" dir="ltr">{t.kind === 'in' ? '+' : t.kind === 'out' ? '-' : ''}{money(t.amount)}</span><small>ج.م</small>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      </div>
 
       {budgetEdit && createPortal(
         <BudgetSheet

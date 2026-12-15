@@ -298,7 +298,7 @@ export default function App() {
   return (
     <div className="app">
       <div className="fw-ambient" aria-hidden="true" />
-      {screen !== 'home' && <header className="topbar">
+      {screen !== 'home' && screen !== 'money' && <header className="topbar">
         <div className="brand">
           <div className="logo">FW</div>
           <div><b>FREE WAY</b><span>{t('tagline')}</span></div>
