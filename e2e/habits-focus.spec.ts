@@ -3,12 +3,12 @@ import { expect, test } from './fixtures'
 /* Habits and focus, end to end, against the production build. */
 
 test('habits opens empty and says what it is for', async ({ page }) => {
-  await page.goto('/next.html#/habits')
+  await page.goto('/index.html#/habits')
   await expect(page.getByText('مفيش عادات لسه')).toBeVisible()
 })
 
 test('a habit is created, ticked for today, and survives a reload', async ({ page }) => {
-  await page.goto('/next.html#/habits')
+  await page.goto('/index.html#/habits')
   await page.getByRole('button', { name: 'أضف أول عادة' }).click()
   await page.getByLabel('اسم العادة').fill('أشرب مياه')
   await page.getByRole('button', { name: '3 في الأسبوع' }).click()
@@ -28,7 +28,7 @@ test('a habit is created, ticked for today, and survives a reload', async ({ pag
 })
 
 test('an older day can be ticked from the dots, and the habit can be edited', async ({ page }) => {
-  await page.goto('/next.html#/habits')
+  await page.goto('/index.html#/habits')
   await page.getByRole('button', { name: 'أضف أول عادة' }).click()
   await page.getByLabel('اسم العادة').fill('قراية')
   await page.getByRole('button', { name: 'أضف العادة' }).click()
@@ -44,7 +44,7 @@ test('an older day can be ticked from the dots, and the habit can be edited', as
 })
 
 test('a focus session runs, stops, and lands in today', async ({ page }) => {
-  await page.goto('/next.html#/focus')
+  await page.goto('/index.html#/focus')
   await expect(page.getByText('ابدأ جلسة')).toBeVisible()
 
   await page.getByRole('button', { name: /٢٥ \/ ٥/ }).click()
@@ -86,14 +86,14 @@ test('a focus session runs, stops, and lands in today', async ({ page }) => {
 })
 
 test('the daily target can be changed and the week chart follows', async ({ page }) => {
-  await page.goto('/next.html#/focus')
+  await page.goto('/index.html#/focus')
   await page.getByRole('button', { name: '60 د' }).click()
   await expect(page.getByText('0 من 60 دقيقة')).toBeVisible()
   await expect(page.locator('.fw-focus__day')).toHaveCount(7)
 })
 
 test('distraction-free mode covers the screen and comes back', async ({ page }) => {
-  await page.goto('/next.html#/focus')
+  await page.goto('/index.html#/focus')
   await page.getByRole('button', { name: 'وضع بلا تشتيت' }).click()
   const zen = page.getByRole('dialog', { name: 'وضع التركيز' })
   await expect(zen).toBeVisible()

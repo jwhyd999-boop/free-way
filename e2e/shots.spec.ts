@@ -3,7 +3,7 @@ import { test } from './fixtures'
 /* Screenshots for review: the same build, three states, two screen sizes. */
 
 const openApp = async (page: import('@playwright/test').Page) => {
-  await page.goto('/next.html')
+  await page.goto('/index.html')
   await page.getByText('وقتك في إيدك').waitFor()
 }
 

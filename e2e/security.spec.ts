@@ -74,7 +74,7 @@ const PAYLOADS = [
 
 for (const payload of PAYLOADS) {
   test(`payload does not execute in the task list: ${payload.slice(0, 24)}`, async ({ page }) => {
-    await page.goto('/next.html#/tasks')
+    await page.goto('/index.html#/tasks')
     await seed(page, payload)
     await page.reload()
 
@@ -90,7 +90,7 @@ for (const payload of PAYLOADS) {
 }
 
 test('a hostile board name is drawn as text', async ({ page }) => {
-  await page.goto('/next.html#/boards')
+  await page.goto('/index.html#/boards')
   await seed(page, '<img src=x onerror="window.__xss=1">')
   await page.reload()
   await noExecution(page)
@@ -100,13 +100,13 @@ test('a hostile board name is drawn as text', async ({ page }) => {
 test('the page ships without an inline-script hole and without eval', async ({ page }) => {
   const scripts: string[] = []
   page.on('pageerror', e => scripts.push(String(e)))
-  await page.goto('/next.html#/tasks')
+  await page.goto('/index.html#/tasks')
   await page.getByText('المهام').first().waitFor()
   expect(scripts).toEqual([])
 })
 
 test('security headers actually served', async ({ request }) => {
-  const res = await request.get('/next.html')
+  const res = await request.get('/index.html')
   const headers = res.headers()
   // recorded for the report: a static host sets none of these by itself
   console.log('CSP:', headers['content-security-policy'] ?? 'ABSENT')

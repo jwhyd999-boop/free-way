@@ -23,7 +23,7 @@ const pinStored = async (page: import('@playwright/test').Page) => {
 /* Settings: the account, the PIN, and a backup that is checked before it lands. */
 
 test('settings opens from Today and shows the account', async ({ page }) => {
-  await page.goto('/next.html#/today')
+  await page.goto('/index.html#/today')
   await page.getByRole('button', { name: 'الإعدادات' }).click()
   await expect(page.getByText('الإعدادات', { exact: true })).toBeVisible()
   await expect(page.getByText('e2e@gmail.com')).toBeVisible()
@@ -31,7 +31,7 @@ test('settings opens from Today and shows the account', async ({ page }) => {
 })
 
 test('a PIN can be turned on here, and the app then asks for it', async ({ page }) => {
-  await page.goto('/next.html#/settings')
+  await page.goto('/index.html#/settings')
   await page.getByRole('button', { name: 'فعّل قفل بـPIN' }).click()
   await page.getByLabel('رقم جديد').fill('4321')
   await page.getByLabel('تأكيد الرقم').fill('4321')
@@ -40,7 +40,7 @@ test('a PIN can be turned on here, and the app then asks for it', async ({ page 
   await pinStored(page)
 
   // setting a PIN must not lock the person who set it
-  await page.goto('/next.html#/today')
+  await page.goto('/index.html#/today')
   await expect(page.getByText('وقتك في إيدك')).toBeVisible()
 
   // but a fresh session must ask for it
@@ -49,7 +49,7 @@ test('a PIN can be turned on here, and the app then asks for it', async ({ page 
 })
 
 test('a backup downloads as json', async ({ page }) => {
-  await page.goto('/next.html#/settings')
+  await page.goto('/index.html#/settings')
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'نزّل نسخة احتياطية' }).click()
@@ -58,7 +58,7 @@ test('a backup downloads as json', async ({ page }) => {
 })
 
 test('a broken backup is refused with the reason, and nothing is imported', async ({ page }) => {
-  await page.goto('/next.html#/settings')
+  await page.goto('/index.html#/settings')
   await page.getByLabel('ملف النسخة الاحتياطية').setInputFiles({
     name: 'broken.json',
     mimeType: 'application/json',
@@ -69,7 +69,7 @@ test('a broken backup is refused with the reason, and nothing is imported', asyn
 })
 
 test('a good backup restores the rows and says how many', async ({ page }) => {
-  await page.goto('/next.html#/settings')
+  await page.goto('/index.html#/settings')
   const good = {
     version: 2,
     tasks: [
@@ -94,12 +94,12 @@ test('a good backup restores the rows and says how many', async ({ page }) => {
   })
   await expect(page.getByText('اترجع 2 صف.')).toBeVisible()
 
-  await page.goto('/next.html#/tasks')
+  await page.goto('/index.html#/tasks')
   await expect(page.getByText('مهمة من النسخة')).toBeVisible()
 })
 
 test('notifications can be switched on, and say plainly that the browser cannot deliver them', async ({ page }) => {
-  await page.goto('/next.html#/settings')
+  await page.goto('/index.html#/settings')
   await expect(page.getByRole('button', { name: 'المهام' })).toBeVisible()
   await page.getByRole('button', { name: 'اقفل كل التنبيهات' }).click()
   await expect(page.getByRole('button', { name: 'شغّل التنبيهات' })).toBeVisible()

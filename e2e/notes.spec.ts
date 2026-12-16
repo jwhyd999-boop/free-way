@@ -3,12 +3,12 @@ import { expect, test } from './fixtures'
 /* The knowledge module end to end, against the production build. */
 
 test('the tab opens empty and offers the first note', async ({ page }) => {
-  await page.goto('/next.html#/notes')
+  await page.goto('/index.html#/notes')
   await expect(page.getByText('مفيش ملاحظات لسه')).toBeVisible()
 })
 
 test('a note is written, autosaved, and is still there after a reload', async ({ page }) => {
-  await page.goto('/next.html#/notes')
+  await page.goto('/index.html#/notes')
   await page.getByRole('button', { name: 'اكتب ملاحظة' }).click()
 
   await page.getByLabel('عنوان الملاحظة').fill('أفكار الفلوس')
@@ -35,7 +35,7 @@ test('a note is written, autosaved, and is still there after a reload', async ({
 })
 
 test('search and tags narrow the list', async ({ page }) => {
-  await page.goto('/next.html#/notes')
+  await page.goto('/index.html#/notes')
   await page.getByRole('button', { name: 'اكتب ملاحظة' }).click()
   await page.getByLabel('عنوان الملاحظة').fill('قراية كتاب')
   await page.locator('.tiptap').click()
@@ -55,7 +55,7 @@ test('search and tags narrow the list', async ({ page }) => {
 })
 
 test('a note can be pinned, and a deleted one can be brought back', async ({ page }) => {
-  await page.goto('/next.html#/notes')
+  await page.goto('/index.html#/notes')
   await page.getByRole('button', { name: 'اكتب ملاحظة' }).click()
   await page.getByLabel('عنوان الملاحظة').fill('ملاحظة مؤقتة')
   await page.waitForTimeout(1400)

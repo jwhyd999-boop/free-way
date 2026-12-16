@@ -1,6 +1,6 @@
 import { expect, test, type Page } from './fixtures'
 
-/* These run against the production build of next.html, on a phone viewport.
+/* These run against the production build of index.html, on a phone viewport.
    They are the guard against "looks done but does nothing". */
 
 const TODAY = '2026-12-15'
@@ -110,7 +110,7 @@ const seed = async (page: Page) => {
 }
 
 const openApp = async (page: Page) => {
-  await page.goto('/next.html')
+  await page.goto('/index.html')
   await expect(page.getByText('وقتك في إيدك')).toBeVisible()
 }
 

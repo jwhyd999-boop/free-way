@@ -32,12 +32,12 @@ const seedPin = (page: Page, pin: string) =>
   }, pin)
 
 test('with no PIN the app opens straight up', async ({ page }) => {
-  await page.goto('/next.html#/today')
+  await page.goto('/index.html#/today')
   await expect(page.getByText('وقتك في إيدك')).toBeVisible()
 })
 
 test('a PIN in settings locks the whole shell until it is entered', async ({ page }) => {
-  await page.goto('/next.html#/today')
+  await page.goto('/index.html#/today')
   await seedPin(page, '1234')
   await page.reload()
 
@@ -50,7 +50,7 @@ test('a PIN in settings locks the whole shell until it is entered', async ({ pag
 })
 
 test('a wrong PIN says so and does not open the app', async ({ page }) => {
-  await page.goto('/next.html#/today')
+  await page.goto('/index.html#/today')
   await seedPin(page, '1234')
   await page.reload()
 

@@ -64,13 +64,13 @@ const seed = async (page: Page) => {
 }
 
 test('the calendar opens on today and says the day is empty', async ({ page }) => {
-  await page.goto('/next.html#/calendar')
+  await page.goto('/index.html#/calendar')
   await expect(page.getByText('اليوم فاضي')).toBeVisible()
   await expect(page.locator('.fw-cal__row')).toHaveCount(5)
 })
 
 test('real events and tasks fill the day, and the grid marks busy days', async ({ page }) => {
-  await page.goto('/next.html#/calendar')
+  await page.goto('/index.html#/calendar')
   await seed(page)
   await page.reload()
 
@@ -84,7 +84,7 @@ test('real events and tasks fill the day, and the grid marks busy days', async (
 })
 
 test('an event added from the sheet lands on the day and survives a reload', async ({ page }) => {
-  await page.goto('/next.html#/calendar')
+  await page.goto('/index.html#/calendar')
   await seed(page)
   await page.reload()
 
@@ -108,7 +108,7 @@ const swipeAway = async (page: Page, text: string) => {
 }
 
 test('an event is deleted by swiping it away, and the delete survives a reload', async ({ page }) => {
-  await page.goto('/next.html#/calendar')
+  await page.goto('/index.html#/calendar')
   await seed(page)
   await page.reload()
 
@@ -122,7 +122,7 @@ test('an event is deleted by swiping it away, and the delete survives a reload',
 })
 
 test('an accidental swipe can be undone from the toast', async ({ page }) => {
-  await page.goto('/next.html#/calendar')
+  await page.goto('/index.html#/calendar')
   await seed(page)
   await page.reload()
 

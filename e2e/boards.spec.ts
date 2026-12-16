@@ -69,7 +69,7 @@ const seed = async (page: Page) => {
 }
 
 test('a board can be created from the empty state', async ({ page }) => {
-  await page.goto('/next.html#/boards')
+  await page.goto('/index.html#/boards')
   await expect(page.getByText('مفيش بورد لسه')).toBeVisible()
 
   await page.getByRole('button', { name: 'اعمل بورد' }).first().click()
@@ -80,7 +80,7 @@ test('a board can be created from the empty state', async ({ page }) => {
 })
 
 test('cards sit in their columns and the progress line adds up', async ({ page }) => {
-  await page.goto('/next.html#/boards')
+  await page.goto('/index.html#/boards')
   await seed(page)
   await page.reload()
 
@@ -92,7 +92,7 @@ test('cards sit in their columns and the progress line adds up', async ({ page }
 })
 
 test('a card dragged to another column changes its status and stays there', async ({ page }) => {
-  await page.goto('/next.html#/boards')
+  await page.goto('/index.html#/boards')
   await seed(page)
   await page.reload()
 

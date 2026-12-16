@@ -76,12 +76,12 @@ const seedTasks = async (page: Page) => {
 }
 
 test('the task tab opens empty and says so', async ({ page }) => {
-  await page.goto('/next.html#/tasks')
+  await page.goto('/index.html#/tasks')
   await expect(page.getByText('مفيش مهام').first()).toBeVisible()
 })
 
 test('real tasks group by day, and the chips filter them', async ({ page }) => {
-  await page.goto('/next.html#/tasks')
+  await page.goto('/index.html#/tasks')
   await seedTasks(page)
   await page.reload()
 
@@ -99,7 +99,7 @@ test('real tasks group by day, and the chips filter them', async ({ page }) => {
 })
 
 test('a task can be completed from the list and comes back', async ({ page }) => {
-  await page.goto('/next.html#/tasks')
+  await page.goto('/index.html#/tasks')
   await seedTasks(page)
   await page.reload()
 
@@ -112,7 +112,7 @@ test('a task can be completed from the list and comes back', async ({ page }) =>
 })
 
 test('editing a task persists through a reload', async ({ page }) => {
-  await page.goto('/next.html#/tasks')
+  await page.goto('/index.html#/tasks')
   await seedTasks(page)
   await page.reload()
 
@@ -128,7 +128,7 @@ test('editing a task persists through a reload', async ({ page }) => {
 })
 
 test('deleting a task removes it for good', async ({ page }) => {
-  await page.goto('/next.html#/tasks')
+  await page.goto('/index.html#/tasks')
   await seedTasks(page)
   await page.reload()
 
@@ -141,7 +141,7 @@ test('deleting a task removes it for good', async ({ page }) => {
 
 test('screenshot: the task list on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/next.html#/tasks')
+  await page.goto('/index.html#/tasks')
   await seedTasks(page)
   await page.reload()
   // the module is a lazy chunk: wait for the list itself, not just the shell

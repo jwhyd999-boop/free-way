@@ -5,7 +5,7 @@ import { test } from './fixtures'
 
 test('screenshot: the shelf, real size and 4x', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/next.html#/tasks')
+  await page.goto('/index.html#/tasks')
   await page.getByText('المهام').first().waitFor()
 
   const shelf = page.locator('.fw-shelf')

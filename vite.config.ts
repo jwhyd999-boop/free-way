@@ -20,9 +20,9 @@ export default defineConfig({
   define: { __BUILD_ID__: JSON.stringify(buildId()) },
   build: {
     rollupOptions: {
-      // index.html is the shipped app; next.html is the rebuilt foundation,
-      // built side by side until the last module is ported and the two swap.
-      input: { main: 'index.html', next: 'next.html' }
+      // index.html is the rebuilt shell, shipped since the swap; legacy.html keeps
+      // the previous app available at /legacy.html for one release, then goes.
+      input: { main: 'index.html', legacy: 'legacy.html' }
     }
   }
 })

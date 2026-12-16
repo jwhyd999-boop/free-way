@@ -7,7 +7,7 @@ const shortcut = (page: import('@playwright/test').Page) =>
   page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })))
 
 test('the search button on Today opens the palette with the commands', async ({ page }) => {
-  await page.goto('/next.html#/today')
+  await page.goto('/index.html#/today')
   await page.getByRole('button', { name: 'بحث' }).click()
   const pal = page.getByRole('dialog', { name: 'بحث' })
   await expect(pal).toBeVisible()
@@ -16,7 +16,7 @@ test('the search button on Today opens the palette with the commands', async ({ 
 })
 
 test('ctrl+k opens it, escape closes it', async ({ page }) => {
-  await page.goto('/next.html#/tasks')
+  await page.goto('/index.html#/tasks')
   await shortcut(page)
   const pal = page.getByRole('dialog', { name: 'بحث' })
   await expect(pal).toBeVisible()
@@ -25,7 +25,7 @@ test('ctrl+k opens it, escape closes it', async ({ page }) => {
 })
 
 test('a task is found by a word in the middle of its title and opens on enter', async ({ page }) => {
-  await page.goto('/next.html#/tasks')
+  await page.goto('/index.html#/tasks')
   await page.getByRole('button', { name: /إضافة سريعة/ }).click()
   await page.getByLabel('عنوان المهمة').fill('ادفع فاتورة الكهربا')
   await page.getByRole('button', { name: 'ضيف' }).click()
@@ -42,7 +42,7 @@ test('a task is found by a word in the middle of its title and opens on enter', 
 })
 
 test('a note is found and opens its editor', async ({ page }) => {
-  await page.goto('/next.html#/notes')
+  await page.goto('/index.html#/notes')
   await page.getByRole('button', { name: 'اكتب ملاحظة' }).click()
   await page.getByLabel('عنوان الملاحظة').fill('خطة الصيف')
   await page.waitForTimeout(1200)
@@ -55,7 +55,7 @@ test('a note is found and opens its editor', async ({ page }) => {
 })
 
 test('the palette can start a new note without leaving the keyboard', async ({ page }) => {
-  await page.goto('/next.html#/today')
+  await page.goto('/index.html#/today')
   await shortcut(page)
   await page.getByLabel('بحث عام').fill('ملاحظة جديدة')
   await page.keyboard.press('Enter')
@@ -63,7 +63,7 @@ test('the palette can start a new note without leaving the keyboard', async ({ p
 })
 
 test('the last search is remembered after a reload', async ({ page }) => {
-  await page.goto('/next.html#/today')
+  await page.goto('/index.html#/today')
   await shortcut(page)
   await page.getByLabel('بحث عام').fill('روح للبورد')
   await page.keyboard.press('Enter')

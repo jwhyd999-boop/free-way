@@ -66,12 +66,12 @@ const seedMoney = async (page: Page) => {
 }
 
 test('the money tab opens with no data and offers the first movement', async ({ page }) => {
-  await page.goto('/next.html#/money')
+  await page.goto('/index.html#/money')
   await expect(page.getByText('مفيش حركات لسه')).toBeVisible()
 })
 
 test('real rows drive the balance, the accounts, the budget and the movements', async ({ page }) => {
-  await page.goto('/next.html#/money')
+  await page.goto('/index.html#/money')
   await seedMoney(page)
   await page.reload()
 
@@ -86,7 +86,7 @@ test('real rows drive the balance, the accounts, the budget and the movements', 
 })
 
 test('adding an expense from the gold button moves the balance and survives a reload', async ({ page }) => {
-  await page.goto('/next.html#/money')
+  await page.goto('/index.html#/money')
   await seedMoney(page)
   await page.reload()
   await expect(page.locator('.fw-bal__v')).toHaveText('24,695 ج.م')
@@ -102,7 +102,7 @@ test('adding an expense from the gold button moves the balance and survives a re
 })
 
 test('the keypad adds before it saves: 50 + 25 saves 75', async ({ page }) => {
-  await page.goto('/next.html#/money')
+  await page.goto('/index.html#/money')
   await seedMoney(page)
   await page.reload()
 
@@ -122,7 +122,7 @@ test('the keypad adds before it saves: 50 + 25 saves 75', async ({ page }) => {
 
 test('screenshot: the add-movement sheet', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/next.html#/money')
+  await page.goto('/index.html#/money')
   await seedMoney(page)
   await page.reload()
   await page.getByRole('button', { name: 'حركة جديدة' }).first().click()

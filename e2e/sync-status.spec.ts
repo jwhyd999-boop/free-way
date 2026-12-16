@@ -3,7 +3,7 @@ import { expect, test } from './fixtures'
 /* The sync card: what is still in the outbox, and what the server refused. */
 
 test('a quiet account says everything is in sync', async ({ page }) => {
-  await page.goto('/next.html#/settings')
+  await page.goto('/index.html#/settings')
   await expect(page.getByText('كل حاجة متزامنة')).toBeVisible()
   await expect(page.getByRole('button', { name: /جرّب تاني/ })).toHaveCount(0)
 })
@@ -33,10 +33,10 @@ test('a row the server refused shows on Today and in settings, and can be cleare
     })
   })
 
-  await page.goto('/next.html#/today')
+  await page.goto('/index.html#/today')
   await expect(page.getByText(/كتابة السيرفر رفضها/)).toBeVisible()
 
-  await page.goto('/next.html#/settings')
+  await page.goto('/index.html#/settings')
   await expect(page.getByText('1 كتابة السيرفر رفضها')).toBeVisible()
   await expect(page.getByText(/row-level security/)).toBeVisible()
 

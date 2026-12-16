@@ -11,7 +11,7 @@ import { test as base, expect } from '@playwright/test'
  */
 export const test = base.extend({
   page: async ({ page }, use) => {
-    await page.goto('/next.html#/today')
+    await page.goto('/index.html#/today')
     await page.evaluate(async () => {
       const user = {
         id: 'usr-e2e',
