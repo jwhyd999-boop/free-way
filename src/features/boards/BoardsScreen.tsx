@@ -15,12 +15,25 @@ import {
   type DragStartEvent
 } from '@dnd-kit/core'
 import { Icon } from '../../design/icons'
-import { uid } from '../../core'
+import { longDateTime, uid, type BoardActivity } from '../../core'
 import { Btn, Card, Chip, Empty, Glass, IconBtn, ScreenHead, Sheet, cn } from '../../design/primitives'
-import { useProjects, useTasks } from '../../data/live'
-import { createBoard, moveCard, saveBoard } from '../../data/repo'
+import { useProjects, useSettings, useTasks } from '../../data/live'
+import { useToast } from '../../app/toast'
+import { boardActivity, createBoard, moveCard, saveBoard, saveSettings } from '../../data/repo'
 import type { Project, Task } from '../../core'
-import { DEFAULT_COLUMNS, STATUS_TITLE, boardProgress, cardsOf, columnsOf, insertBefore, overLimit, type BoardColumn } from './selectors'
+import {
+  BOARD_TEMPLATES,
+  DEFAULT_COLUMNS,
+  STATUS_TITLE,
+  activityText,
+  boardProgress,
+  boardTemplatesOf,
+  cardsOf,
+  columnsOf,
+  insertBefore,
+  overLimit,
+  type BoardColumn
+} from './selectors'
 import './boards.css'
 
 function CardBody({ task, now }: { task: Task; now: Date }) {
@@ -121,6 +134,8 @@ export default function BoardsScreen() {
   const [newBoard, setNewBoard] = useState(false)
   const [editCols, setEditCols] = useState(false)
   const [name, setName] = useState('')
+  const [tplId, setTplId] = useState(BOARD_TEMPLATES[0].id)
+  const [showLog, setShowLog] = useState(false)
 
   const boards = projects ?? []
   const board: Project | undefined = boards.find(b => b.id === boardId) ?? boards[0]
@@ -172,7 +187,14 @@ export default function BoardsScreen() {
             }
           />
         </Card>
-        <NewBoardSheet open={newBoard} onClose={() => setNewBoard(false)} name={name} setName={setName} />
+        <NewBoardSheet
+          open={newBoard}
+          onClose={() => setNewBoard(false)}
+          name={name}
+          setName={setName}
+          tplId={tplId}
+          setTplId={setTplId}
+        />
       </div>
     )
   }
@@ -184,6 +206,9 @@ export default function BoardsScreen() {
         title={board?.name ?? 'البورد'}
         trail={
           <div className="fw-inline">
+            <IconBtn label="سجل البورد" onClick={() => setShowLog(true)}>
+              <Icon.timer size={18} />
+            </IconBtn>
             <IconBtn label="أعمدة البورد" onClick={() => setEditCols(true)}>
               <Icon.filter size={18} />
             </IconBtn>
@@ -237,8 +262,16 @@ export default function BoardsScreen() {
         </DragOverlay>
       </DndContext>
 
-      <NewBoardSheet open={newBoard} onClose={() => setNewBoard(false)} name={name} setName={setName} />
+      <NewBoardSheet
+        open={newBoard}
+        onClose={() => setNewBoard(false)}
+        name={name}
+        setName={setName}
+        tplId={tplId}
+        setTplId={setTplId}
+      />
       {board && <ColumnsSheet open={editCols} onClose={() => setEditCols(false)} board={board} columns={columns} />}
+      {board && <ActivitySheet open={showLog} onClose={() => setShowLog(false)} board={board} />}
     </div>
   )
 }
@@ -257,6 +290,8 @@ function ColumnsSheet({
 }) {
   const [cols, setCols] = useState<BoardColumn[]>(columns)
   const [saving, setSaving] = useState(false)
+  const settings = useSettings()
+  const push = useToast(st => st.push)
 
   // every open starts from what is actually on the board, not from the last draft
   useEffect(() => {
@@ -335,6 +370,19 @@ function ColumnsSheet({
         <Btn kind="plain" onClick={add}>
           عمود جديد
         </Btn>
+        <Btn
+          kind="plain"
+          onClick={async () => {
+            if (!settings) return
+            const name = board.name.trim() || 'قالب'
+            const tpl = { id: uid(), name, columns: cols.map(c => ({ ...c, title: c.title.trim() })) }
+            const rest = (settings.boardTemplates ?? []).filter(t => t.name !== name)
+            await saveSettings({ ...settings, boardTemplates: [...rest, tpl] })
+            push(`اتحفظ قالب الأعمدة: ${name}`)
+          }}
+        >
+          احفظ كقالب
+        </Btn>
       </div>
       <div className="fw-inline" style={{ marginTop: 'var(--fw-s4)' }}>
         <Btn
@@ -365,14 +413,20 @@ function NewBoardSheet({
   open,
   onClose,
   name,
-  setName
+  setName,
+  tplId,
+  setTplId
 }: {
   open: boolean
   onClose: () => void
   name: string
   setName: (v: string) => void
+  tplId: string
+  setTplId: (v: string) => void
 }) {
   const [saving, setSaving] = useState(false)
+  const settings = useSettings()
+  const templates = boardTemplatesOf(settings?.boardTemplates)
   return (
     <Sheet open={open} onClose={onClose} title="بورد جديد">
       <input
@@ -383,8 +437,18 @@ function NewBoardSheet({
         aria-label="اسم البورد"
         autoFocus
       />
+      <div className="fw-editor__row">
+        <span className="fw-editor__k">يبدأ من</span>
+        <div className="fw-chips">
+          {templates.map(t => (
+            <Chip key={t.id} tone={tplId === t.id ? 'gold' : 'plain'} onClick={() => setTplId(t.id)}>
+              {t.name}
+            </Chip>
+          ))}
+        </div>
+      </div>
       <p className="fw-meta" style={{ margin: 'var(--fw-s2) 0 var(--fw-s4)' }}>
-        هيبدأ بثلاث أعمدة: لازم، شغال، خلص. تقدر تسحب أي كارت بينهم.
+        {templates.find(t => t.id === tplId)?.columns.map(c => c.title).join(' · ')}
       </p>
       <div className="fw-inline">
         <Btn
@@ -394,7 +458,11 @@ function NewBoardSheet({
             if (!name.trim() || saving) return
             setSaving(true)
             try {
-              await createBoard(name.trim(), DEFAULT_COLUMNS)
+              const cols = templates.find(t => t.id === tplId)?.columns ?? DEFAULT_COLUMNS
+              await createBoard(
+                name.trim(),
+                cols.map(c => ({ ...c, id: uid() }))
+              )
               setName('')
               onClose()
             } finally {
@@ -408,6 +476,31 @@ function NewBoardSheet({
           إلغاء
         </Btn>
       </div>
+    </Sheet>
+  )
+}
+
+/** What happened on this board: moves, completions, and changes to the board itself. */
+function ActivitySheet({ open, onClose, board }: { open: boolean; onClose: () => void; board: Project }) {
+  const [rows, setRows] = useState<BoardActivity[]>([])
+  useEffect(() => {
+    if (!open) return
+    void boardActivity(board.id).then(setRows)
+  }, [open, board.id])
+  return (
+    <Sheet open={open} onClose={onClose} title="سجل البورد">
+      {rows.length === 0 ? (
+        <p className="fw-meta">مفيش حركة لسه على البورد ده.</p>
+      ) : (
+        <div className="fw-revs">
+          {rows.map(r => (
+            <div className="fw-rev" key={r.id}>
+              <span className="fw-rev__when">{longDateTime(r.at)}</span>
+              <span className="fw-rev__t">{activityText(r)}</span>
+            </div>
+          ))}
+        </div>
+      )}
     </Sheet>
   )
 }

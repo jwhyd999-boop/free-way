@@ -165,3 +165,64 @@ test('a card dropped on another card sits above it, and that order stays after a
   await expect(column.locator('.fw-bcard').nth(0)).toContainText('مراجعة الأرقام')
   await expect(column.locator('.fw-bcard')).toHaveCount(2)
 })
+
+test('a board can start from a template, and its history remembers the moves', async ({ page }) => {
+  await page.goto('/index.html#/boards')
+  await page.getByRole('button', { name: 'بورد جديد' }).click()
+  await page.locator('.fw-editor__row').filter({ hasText: 'يبدأ من' }).getByText('سبرنت').click()
+  await page.getByLabel('اسم البورد').fill('سبرنت ديسمبر')
+  await page.getByRole('button', { name: 'اعمل البورد' }).click()
+
+  await expect(page.locator('.fw-bcol')).toHaveCount(4)
+  await expect(page.getByText('مراجعة')).toBeVisible()
+  await page.screenshot({ path: '/downloads/fw-board-template.png' })
+
+  await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>(r => {
+      const q = indexedDB.open('freeway')
+      q.onsuccess = () => r(q.result)
+    })
+    const boards = await new Promise<{ id: string }[]>(r => {
+      const q = db.transaction('projects').objectStore('projects').getAll()
+      q.onsuccess = () => r(q.result)
+    })
+    await new Promise<void>(res => {
+      const tx = db.transaction('tasks', 'readwrite')
+      tx.objectStore('tasks').put({
+        id: 'card-1',
+        title: 'شاشة السبرنت',
+        description: '',
+        status: 'todo',
+        priority: 'medium',
+        projectId: boards[0].id,
+        tags: [],
+        subtasks: [],
+        blockedBy: [],
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        order: 0,
+        postponeCount: 0
+      })
+      tx.oncomplete = () => res()
+    })
+    db.close()
+  })
+  await page.reload()
+  await expect(page.getByText('شاشة السبرنت')).toBeVisible()
+
+  const card = page.locator('.fw-bcard').filter({ hasText: 'شاشة السبرنت' })
+  const from = await card.boundingBox()
+  const to = await page.locator('.fw-bcol').last().boundingBox()
+  if (!from || !to) throw new Error('no box')
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2 + 20, { steps: 5 })
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 })
+  await page.mouse.up()
+  // the drop has to land before the header is clickable again
+  await expect(page.locator('.fw-bcol').last()).toContainText('شاشة السبرنت')
+
+  await page.getByRole('button', { name: 'سجل البورد' }).click()
+  await expect(page.getByRole('dialog', { name: 'سجل البورد' })).toContainText('شاشة السبرنت')
+  await page.screenshot({ path: '/downloads/fw-board-log.png' })
+})

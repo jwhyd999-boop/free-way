@@ -21,7 +21,8 @@ import {
   type Page,
   type NoteRevision,
   type Attachment,
-  type Template
+  type Template,
+  type BoardActivity
 } from '../core'
 import { nextDue } from '../features/tasks/selectors'
 import {
@@ -155,6 +156,7 @@ export async function restoreTasks(rows: Task[]): Promise<void> {
  */
 export async function moveCard(id: string, status: Status, orderedIds: string[]): Promise<void> {
   const now = nowISO()
+  const before = await db.tasks.get(id)
   const rows = await db.tasks.bulkGet(orderedIds)
   const writes: Task[] = []
   rows.forEach((task, i) => {
@@ -172,6 +174,17 @@ export async function moveCard(id: string, status: Status, orderedIds: string[])
     }
     writes.push(next)
   })
+  if (before && before.projectId && before.status !== status) {
+    void logBoard({
+      projectId: before.projectId,
+      taskId: before.id,
+      kind: status === 'done' ? 'done' : before.status === 'done' ? 'reopened' : 'moved',
+      title: before.title,
+      from: before.status,
+      to: status,
+      at: now
+    })
+  }
   if (writes.length === 0) return
   await db.tasks.bulkPut(writes)
   writes.forEach(pushTask)
@@ -257,6 +270,7 @@ export async function createBoard(
   }
   await db.projects.put(board)
   pushProject(board)
+  void logBoard({ projectId: board.id, kind: 'board', title: board.name, at: board.createdAt })
   return board
 }
 
@@ -265,6 +279,12 @@ export async function saveBoard(project: Project, patch: Partial<Pick<Project, '
   const next: Project = { ...project, ...patch }
   await db.projects.put(next)
   pushProject(next)
+  if (patch.name && patch.name !== project.name) {
+    void logBoard({ projectId: project.id, kind: 'board', title: patch.name, at: nowISO() })
+  }
+  if (patch.columns) {
+    void logBoard({ projectId: project.id, kind: 'columns', title: String(patch.columns.length), at: nowISO() })
+  }
   return next
 }
 
@@ -494,4 +514,22 @@ export async function saveTemplate(task: Task, name: string): Promise<Template> 
 export async function removeTemplate(id: string): Promise<void> {
   await db.templates.delete(id)
   pushDelete('templates', id)
+}
+
+/* ---------- what happened on a board ---------- */
+/** How many rows one board keeps; older ones fall off so the log cannot grow forever. */
+export const ACTIVITY_KEEP = 200
+
+export async function logBoard(entry: Omit<BoardActivity, 'id'>): Promise<void> {
+  await db.activity.add({ id: uid(), ...entry })
+  const mine = (await db.activity.where('projectId').equals(entry.projectId).toArray()).sort((a, b) =>
+    b.at.localeCompare(a.at)
+  )
+  for (const old of mine.slice(ACTIVITY_KEEP)) await db.activity.delete(old.id)
+}
+
+/** A board's history, newest first. */
+export async function boardActivity(projectId: string): Promise<BoardActivity[]> {
+  const rows = await db.activity.where('projectId').equals(projectId).toArray()
+  return rows.sort((a, b) => b.at.localeCompare(a.at))
 }

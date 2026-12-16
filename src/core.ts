@@ -93,6 +93,26 @@ export interface Project {
   createdAt: string
 }
 
+/** One thing that happened on a board, kept on this device so a board has a memory. */
+export interface BoardActivity {
+  id: string
+  projectId: string
+  taskId?: string
+  kind: 'board' | 'columns' | 'moved' | 'done' | 'reopened'
+  /** what the row is about: the board name, or the card's title */
+  title: string
+  from?: Status
+  to?: Status
+  at: string
+}
+
+/** A saved set of columns, so a new board starts already shaped. */
+export interface BoardTemplate {
+  id: string
+  name: string
+  columns: { id: string; title: string; status: Status; limit?: number }[]
+}
+
 export interface Block { id: string; type: 'h1' | 'h2' | 'text' | 'todo' | 'bullet' | 'quote' | 'code' | 'divider' | 'view'; text: string; done?: boolean; viewId?: string }
 export interface Page {
   id: string
@@ -219,6 +239,8 @@ export interface Settings {
   calendars?: CalColor[]
   /** calendar ids the user switched off in the calendar screen */
   hiddenCalendars?: string[]
+  /** boards the user saved the shape of, to start the next one from */
+  boardTemplates?: BoardTemplate[]
   pin?: string
 }
 
@@ -240,6 +262,7 @@ class FreeWayDB extends Dexie {
   syncDead!: Table<SyncJobRow, string>
   syncMeta!: Table<{ key: string; value: string }, string>
   revisions!: Table<NoteRevision, string>
+  activity!: Table<BoardActivity, string>
   constructor() {
     super('freeway')
     this.version(1).stores({
@@ -272,6 +295,10 @@ class FreeWayDB extends Dexie {
     // note history stays on the device: it is there to undo a bad edit, not to sync
     this.version(5).stores({
       revisions: 'id, pageId, at'
+    })
+    // what happened on a board: device-local, like a note's history
+    this.version(6).stores({
+      activity: 'id, projectId, at'
     })
   }
 }

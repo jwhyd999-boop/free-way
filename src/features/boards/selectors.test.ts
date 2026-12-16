@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import type { Project, Task } from '../../core'
-import { DEFAULT_COLUMNS, boardProgress, cardsOf, columnsOf, insertBefore, overLimit } from './selectors'
+import {
+  BOARD_TEMPLATES,
+  DEFAULT_COLUMNS,
+  activityText,
+  boardProgress,
+  boardTemplatesOf,
+  cardsOf,
+  columnsOf,
+  insertBefore,
+  overLimit
+} from './selectors'
 
 const project = (p: Partial<Project> = {}): Project => ({
   id: 'p1',
@@ -90,5 +100,21 @@ describe('insertBefore', () => {
 
   it('lands at the end when the target is not in the list', () => {
     expect(insertBefore(['a', 'b'], 'a', 'gone')).toEqual(['b', 'a'])
+  })
+})
+
+describe('templates and history', () => {
+  it('offers the built-in shapes, then the ones the user saved', () => {
+    expect(BOARD_TEMPLATES.map(t => t.name)).toEqual(['مشروع', 'سبرنت', 'محتوى'])
+    const all = boardTemplatesOf([{ id: 'x', name: 'بوردنا', columns: DEFAULT_COLUMNS }])
+    expect(all.map(t => t.name)).toEqual(['مشروع', 'سبرنت', 'محتوى', 'بوردنا'])
+  })
+
+  it('reads a history row as a sentence', () => {
+    expect(activityText({ kind: 'done', title: 'شاشة', from: 'doing', to: 'done' })).toBe('«شاشة» خلصت (شغال ← خلص)')
+    expect(activityText({ kind: 'moved', title: 'شاشة', from: 'todo', to: 'doing' })).toBe('«شاشة» اتنقلت (لازم ← شغال)')
+    expect(activityText({ kind: 'reopened', title: 'شاشة', from: 'done', to: 'todo' })).toBe('«شاشة» رجعت شغل (خلص ← لازم)')
+    expect(activityText({ kind: 'board', title: 'سبرنت' })).toBe('البورد «سبرنت»')
+    expect(activityText({ kind: 'columns', title: '4' })).toBe('الأعمدة اتظبطت (4)')
   })
 })
