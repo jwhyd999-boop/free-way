@@ -247,3 +247,52 @@
   font-size: var(--fw-f-xs);
   color: var(--fw-txt-2);
 }
+
+/* folders: breadcrumb above the list, and the folder row itself */
+.fw-crumbs {
+  display: flex;
+  align-items: center;
+  gap: var(--fw-s1);
+  flex-wrap: wrap;
+  margin-bottom: var(--fw-s2);
+}
+
+.fw-crumbs__i {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fw-s1);
+}
+
+.fw-crumbs__sep {
+  color: var(--fw-txt-2);
+}
+
+.fw-crumbs__c {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--fw-txt-2);
+  font-size: var(--fw-f-sm);
+}
+
+.fw-crumbs__c.is-here {
+  color: var(--fw-gold);
+}
+
+.fw-crumbs__e {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--fw-r-pill);
+  background: var(--fw-surface-2);
+  color: var(--fw-txt-2);
+}
+
+.fw-note--folder .fw-note__top {
+  display: flex;
+  align-items: center;
+  gap: var(--fw-s2);
+}

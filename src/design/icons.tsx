@@ -20,6 +20,7 @@ import {
   Faders,
   GearSix,
   Flame,
+  FolderSimple,
   Heart,
   Kanban,
   ListChecks,
@@ -66,6 +67,7 @@ export const Icon = {
   money: duo(Wallet),
   boards: duo(Kanban),
   notes: duo(Notebook),
+  folder: duo(FolderSimple),
   /* actions */
   download: duo(DownloadSimple),
   search: duo(MagnifyingGlass),

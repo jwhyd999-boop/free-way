@@ -99,3 +99,37 @@ test('a [[link]] connects two notes, and the other side sees the backlink', asyn
   await expect(page.locator('.fw-links')).toContainText('بيوصل لـ')
   await expect(page.locator('.fw-links')).toContainText('الاجتماعات')
 })
+
+test('a folder holds notes, and a note can be moved in and out', async ({ page }) => {
+  await page.goto('/index.html#/notes')
+
+  // make a folder from the header, then name it
+  await page.getByRole('button', { name: 'فولدر جديد' }).click()
+  await page.getByRole('textbox', { name: 'اسم الفولدر' }).fill('شغل')
+  await page.getByRole('button', { name: 'احفظ الاسم' }).click()
+  await expect(page.locator('.fw-crumbs')).toContainText('شغل')
+
+  // a note written inside the folder stays inside it
+  await page.getByRole('button', { name: 'ملاحظة جديدة' }).click()
+  await page.getByLabel('عنوان الملاحظة').fill('اجتماع الأسبوع')
+  await page.waitForTimeout(1400)
+  await page.getByRole('button', { name: 'رجوع' }).click()
+  await expect(page.locator('.fw-note--folder')).toContainText('1 ملاحظة جوّه')
+
+  // inside the folder, the note is listed; at the top level it is not
+  await page.locator('.fw-note--folder').click()
+  await expect(page.locator('.fw-note').filter({ hasText: 'اجتماع الأسبوع' })).toBeVisible()
+  await page.screenshot({ path: '/downloads/fw-notes-folder.png' })
+  await page.locator('.fw-crumbs__c').first().click()
+  await expect(page.locator('.fw-note').filter({ hasText: 'اجتماع الأسبوع' })).toHaveCount(0)
+
+  // the note's own screen moves it into the folder and back out
+  await page.locator('.fw-note--folder').click()
+  await page.locator('.fw-note').filter({ hasText: 'اجتماع الأسبوع' }).click()
+  await expect(page.locator('.fw-editor__row').filter({ hasText: 'الفولدر' })).toContainText('شغل')
+  await page.locator('.fw-editor__row').filter({ hasText: 'الفولدر' }).getByText('بدون').click()
+  await page.waitForTimeout(1200)
+  await page.getByRole('button', { name: 'رجوع' }).click()
+  await expect(page.locator('.fw-crumbs')).toHaveCount(0)
+  await expect(page.locator('.fw-note').filter({ hasText: 'اجتماع الأسبوع' })).toBeVisible()
+})

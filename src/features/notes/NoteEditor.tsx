@@ -6,9 +6,9 @@ import Placeholder from '@tiptap/extension-placeholder'
 import { Icon } from '../../design/icons'
 import { Chip, IconBtn } from '../../design/primitives'
 import { useNotes } from '../../data/live'
-import { removeNote, restoreNote, updateNote } from '../../data/repo'
+import { moveNote, removeNote, restoreNote, updateNote } from '../../data/repo'
 import { useToast } from '../../app/toast'
-import { noteTitle, notesOnly, parseTags } from './selectors'
+import { folders, isFolder, noteTitle, notesOnly, parseTags } from './selectors'
 import { backlinks, outgoing } from './links'
 import './notes.css'
 
@@ -80,6 +80,7 @@ export default function NoteEditor() {
   }, [page, ready])
 
   const all = useMemo(() => notesOnly(pages ?? []), [pages])
+  const folderList = useMemo(() => folders(pages ?? []), [pages])
   const out = useMemo(() => (page ? outgoing(page, all) : []), [page, all])
   const back = useMemo(() => (page ? backlinks(page, all) : []), [page, all])
 
@@ -170,6 +171,28 @@ export default function NoteEditor() {
         placeholder="وسوم، مفصولة بفاصلة"
         aria-label="وسوم الملاحظة"
       />
+
+      {!isFolder(page) && folderList.length > 0 && (
+        <div className="fw-editor__row">
+          <span className="fw-editor__k">الفولدر</span>
+          <div className="fw-chips">
+            <Chip tone={!page.parentId ? 'gold' : 'plain'} onClick={() => void moveNote(page.id, undefined)}>
+              بدون
+            </Chip>
+            {folderList
+              .filter(f => f.id !== page.id)
+              .map(f => (
+                <Chip
+                  key={f.id}
+                  tone={page.parentId === f.id ? 'gold' : 'plain'}
+                  onClick={() => void moveNote(page.id, f.id)}
+                >
+                  {noteTitle(f)}
+                </Chip>
+              ))}
+          </div>
+        </div>
+      )}
 
       <div className="fw-prose">
         <EditorContent editor={editor} />

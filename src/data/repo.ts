@@ -195,7 +195,9 @@ export async function removeTask(id: string): Promise<void> {
   pushDelete('tasks', id)
 }
 
-export async function saveEvent(patch: Partial<CalEvent> & { title: string; startAt: string; endAt: string }): Promise<CalEvent> {
+export async function saveEvent(
+  patch: Partial<CalEvent> & { title: string; startAt: string; endAt: string }
+): Promise<CalEvent> {
   const existing = patch.id ? await db.events.get(patch.id) : undefined
   const now = nowISO()
   const event: CalEvent = {
@@ -270,6 +272,18 @@ export async function updateNote(id: string, patch: Partial<Page>): Promise<void
   const next: Page = { ...page, ...patch, id: page.id, updatedAt: nowISO() }
   await db.pages.put(next)
   pushNote(next)
+}
+
+/** A folder is a note with the folder icon: no new column, and it syncs like any note. */
+export async function createFolder(title = 'فولدر جديد', parentId?: string): Promise<Page> {
+  return createNote({ title, icon: 'folder', parentId })
+}
+
+/** Puts a note inside a folder, or back at the top level. */
+export async function moveNote(id: string, parentId?: string): Promise<void> {
+  const page = await db.pages.get(id)
+  if (!page || page.id === parentId) return
+  await updateNote(id, { parentId })
 }
 
 export async function removeNote(id: string): Promise<void> {

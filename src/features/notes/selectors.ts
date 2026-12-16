@@ -60,3 +60,44 @@ export function parseTags(raw: string): string[] {
     .filter((t, i, arr) => arr.indexOf(t) === i)
     .slice(0, 8)
 }
+
+/* ---------- folders ---------- */
+/* A folder is a note whose icon is 'folder'. Both the icon and parentId already
+   travel in the note body, so folders sync without a new column. */
+export const isFolder = (p: Page): boolean => p.icon === 'folder'
+
+export const folders = (pages: Page[]): Page[] => notesOnly(pages).filter(isFolder)
+
+/** The notes directly inside a folder; no parent means the top level. */
+export function childrenOf(pages: Page[], parentId?: string): Page[] {
+  return notesOnly(pages).filter(p => (p.parentId ?? undefined) === parentId)
+}
+
+/** The chain of folders from the top down to `id`. */
+export function folderPath(pages: Page[], id?: string): Page[] {
+  const out: Page[] = []
+  let cur = id ? notesOnly(pages).find(p => p.id === id) : undefined
+  for (let guard = 0; cur && guard < 20; guard++) {
+    out.unshift(cur)
+    const parent = cur.parentId
+    cur = parent ? notesOnly(pages).find(p => p.id === parent) : undefined
+  }
+  return out
+}
+
+/** Everything inside a folder, at any depth. */
+export function descendantIds(pages: Page[], id: string): string[] {
+  const out: string[] = []
+  const seen = new Set<string>([id])
+  const walk = (parent: string) => {
+    for (const p of notesOnly(pages)) {
+      if (p.parentId === parent && !seen.has(p.id)) {
+        seen.add(p.id)
+        out.push(p.id)
+        walk(p.id)
+      }
+    }
+  }
+  walk(id)
+  return out
+}

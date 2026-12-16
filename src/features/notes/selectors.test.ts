@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import type { Page } from '../../core'
-import { allTags, filterNotes, notePreview, noteTitle, parseTags, sortNotes } from './selectors'
+import {
+  allTags,
+  childrenOf,
+  descendantIds,
+  filterNotes,
+  folderPath,
+  folders,
+  isFolder,
+  notePreview,
+  noteTitle,
+  parseTags,
+  sortNotes
+} from './selectors'
 
 const page = (p: Partial<Page>): Page => ({
   id: p.id ?? 'n1',
@@ -80,5 +92,38 @@ describe('tags and titles', () => {
   it('falls back to a readable title for an untitled note', () => {
     expect(noteTitle(page({ title: '  ' }))).toBe('بدون عنوان')
     expect(noteTitle(page({ title: 'أفكار' }))).toBe('أفكار')
+  })
+})
+
+describe('folders', () => {
+  const all = [
+    page({ id: 'f1', title: 'شغل', icon: 'folder' }),
+    page({ id: 'f2', title: 'عملاء', icon: 'folder', parentId: 'f1' }),
+    page({ id: 'n1', title: 'ملاحظة جوّه', parentId: 'f2' }),
+    page({ id: 'n2', title: 'ملاحظة بره' })
+  ]
+
+  it('knows a folder from a note', () => {
+    expect(all.filter(isFolder).map(p => p.id)).toEqual(['f1', 'f2'])
+    expect(folders(all).map(p => p.id)).toEqual(['f1', 'f2'])
+  })
+
+  it('lists what is directly inside a folder, and the top level when there is none', () => {
+    expect(childrenOf(all, 'f1').map(p => p.id)).toEqual(['f2'])
+    expect(childrenOf(all, 'f2').map(p => p.id)).toEqual(['n1'])
+    expect(childrenOf(all).map(p => p.id)).toEqual(['f1', 'n2'])
+  })
+
+  it('walks the path from the top down', () => {
+    expect(folderPath(all, 'f2').map(p => p.id)).toEqual(['f1', 'f2'])
+    expect(folderPath(all, 'n1').map(p => p.id)).toEqual(['f1', 'f2', 'n1'])
+    expect(folderPath(all)).toEqual([])
+  })
+
+  it('collects everything under a folder at any depth, and stops on a loop', () => {
+    expect(descendantIds(all, 'f1').sort()).toEqual(['f2', 'n1'])
+    const loop = [page({ id: 'a', title: 'أ', parentId: 'b' }), page({ id: 'b', title: 'ب', parentId: 'a' })]
+    expect(descendantIds(loop, 'a')).toEqual(['b'])
+    expect(folderPath(loop, 'a').length).toBeLessThan(25)
   })
 })
