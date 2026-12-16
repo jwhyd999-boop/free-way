@@ -72,6 +72,7 @@
   <div class="foot">FREE WAY — Designed by Mina Monir</div>
 </main>
 
+<script src="./vendor/supabase-js.js"></script>
 <script type="module">
 const SUPABASE_URL = 'https://cmebnrzqdfkqvolnpyvu.supabase.co'
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNtZWJucnpxZGZrcXZvbG5weXZ1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3NTM1OTQsImV4cCI6MjExMjMyOTU5NH0.qvcqFRSuMkdTWOt_S2s7pNHvhpF26anxbaa9l2sxpXI'
@@ -80,10 +81,11 @@ const $ = id => document.getElementById(id)
 const msg = (t, cls = '') => { const el = $('msg'); el.textContent = t; el.className = 'msg ' + cls }
 const fail = (t) => { $('title').textContent = 'اللينك مش شغال'; $('sub').textContent = ''; msg(t, 'err'); $('hint').classList.remove('hide'); $('hint').textContent = 'اطلب لينك جديد من شاشة «نسيت الباسورد» جوه التطبيق، وافتحه في نفس المتصفح.' }
 
+// supabase-js is served from this repository (docs/vendor), never from a CDN:
+// this page receives a new password, so nothing third-party may run on it.
 let supabase = null
 try {
-  const mod = await import('https://esm.sh/@supabase/supabase-js@2.45.4')
-  supabase = mod.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, flowType: 'pkce' }
   })
 } catch (e) {

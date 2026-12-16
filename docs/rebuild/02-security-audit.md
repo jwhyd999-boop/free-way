@@ -59,5 +59,15 @@
   شاشة القفل بقت بتحترم التأخير وبتقول للمستخدم يستنى كام ثانية.
 - **CSP (متوسط ٣):** `next.html` بقى فيه `Content-Security-Policy` بيمنع أي سكربت خارجي،
   ويسمح بالاتصال بمشروع Supabase بس، و`referrer: no-referrer`. البيلد والـ34 اختبار e2e شغالين تحته.
-- **ملاحظة:** الهيدرز الحقيقية (`X-Content-Type-Options`, `Referrer-Policy` كـheader) لسه محتاجة
-  تتضبط على الاستضافة، وصفحة `reset.html` لسه بتحمّل supabase-js من `esm.sh` بدون SRI.
+- **صفحة استعادة كلمة السر (متوسط ٣):** `docs/reset.html` مبقتش تحمّل `supabase-js` من `esm.sh`.
+  المكتبة بقت مستضافة في الريبو (`docs/vendor/supabase-js.js`، نسخة 2.45.4، UMD) والصفحة
+  بتحمّلها من نفس الأصل، ومعاها CSP بيمنع أي سكربت خارجي و`referrer: no-referrer`.
+  متحقَّق باختبار يفتح الصفحة ويرفض أي طلب لأي دومين تاني.
+
+## بنود مفتوحة (تنفيذ خارج الكود)
+- هيدرز الاستضافة: `X-Content-Type-Options: nosniff` و`Referrer-Policy: no-referrer`
+  و`Strict-Transport-Security`. الـmeta بتغطي جزء بس، والهيدرز الحقيقية على GitHub Pages
+  أو الاستضافة اللي هتتشحن عليها النسخة.
+- تشغيل `0002_money_rls_authenticated.sql` على مشروع Supabase (بصلاحية owner).
+- سياسات bucket `fw-attachments` تتظبط من لوحة Supabase (القراءة والكتابة للمالك بس).
+- التحقق من ملف النسخة الاحتياطية بـzod: جاي مع شاشة الإعدادات في الشجرة الجديدة.
