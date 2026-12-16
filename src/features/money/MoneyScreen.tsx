@@ -66,7 +66,7 @@ export default function MoneyScreen() {
         title="فلوس"
         trail={
           <IconBtn label="حركة جديدة" onClick={openSheet}>
-            <Icon.plus size={18} />
+            <Icon.plusSolid size={18} />
           </IconBtn>
         }
       />
@@ -129,7 +129,7 @@ export default function MoneyScreen() {
           )
         })}
         <button type="button" className="fw-acc fw-acc--new" onClick={() => setSheet({ open: true })}>
-          <Icon.plus size={15} />
+          <Icon.plusSolid size={15} />
           <span className="fw-acc__n">حساب جديد</span>
         </button>
       </div>

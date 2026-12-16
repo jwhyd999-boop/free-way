@@ -18,7 +18,7 @@ export const test = base.extend({
         email: 'e2e@gmail.com',
         salt: '',
         hash: '',
-        profile: { name: 'E2E', age: null, job: '', hobbies: [], onboarded: true },
+        profile: { name: 'مينا', age: null, job: '', hobbies: [], onboarded: true },
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
       }

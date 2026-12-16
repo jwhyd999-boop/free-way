@@ -113,8 +113,10 @@
   --fw-on-gold: #1a1206;
 
   /* ---------- tab icons at rest ---------- */
-  --fw-tab-off: rgba(246, 243, 238, 0.42);
-  --fw-tab-off-2: rgba(246, 243, 238, 0.2);
+  /* the shelf icons at rest: a solid body with a lighter layer on top, so the
+     two-tone still reads at 22px instead of turning into one grey block */
+  --fw-tab-off: #6a6156;
+  --fw-tab-off-2: #b9ac97;
 
   /* ---------- chrome ---------- */
   --fw-shelf-h: 86px;
@@ -170,8 +172,8 @@
     rgba(250, 244, 236, 0.86)
   );
 
-  --fw-tab-off: rgba(27, 23, 20, 0.38);
-  --fw-tab-off-2: rgba(27, 23, 20, 0.16);
+  --fw-tab-off: #8d7c62;
+  --fw-tab-off-2: #cbb896;
 
   /* the deepest surfaces are paper in daylight, and the ink on gold stays warm */
   --fw-deep-1: #fffaf3;
