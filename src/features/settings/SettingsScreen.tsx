@@ -341,7 +341,7 @@ export default function SettingsScreen() {
         <div className="fw-set__row">
           <span className="fw-set__k">الإصدار</span>
           <span className="fw-set__v" dir="ltr">
-            2.8.4
+            {__APP_VERSION__}
           </span>
         </div>
         <div className="fw-set__row">

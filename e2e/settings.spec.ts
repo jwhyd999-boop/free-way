@@ -165,3 +165,10 @@ test('inside the app the backup goes through the native save, and falls back to 
   const shared = await page.evaluate(() => (window as unknown as { __shared: string[] }).__shared.length)
   expect(shared).toBe(1)
 })
+
+test('the version shown in settings is the one in the Android build file', async ({ page }) => {
+  const gradle = (await import('node:fs')).readFileSync('android/app/build.gradle', 'utf8')
+  const name = gradle.match(/versionName\s+"([^"]+)"/)![1]
+  await page.goto('/index.html#/settings')
+  await expect(page.getByText(name, { exact: true })).toBeVisible()
+})

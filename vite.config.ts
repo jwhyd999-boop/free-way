@@ -1,4 +1,5 @@
 import { execSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
@@ -15,9 +16,17 @@ function buildId(): string {
   }
 }
 
+// the one place the version lives is android/app/build.gradle; the app reads it from there
+function appVersion(): string {
+  const gradle = readFileSync(new URL('./android/app/build.gradle', import.meta.url), 'utf8')
+  const m = gradle.match(/versionName\s+"([^"]+)"/)
+  if (!m) throw new Error('versionName not found in android/app/build.gradle')
+  return m[1]
+}
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  define: { __BUILD_ID__: JSON.stringify(buildId()) },
+  define: { __BUILD_ID__: JSON.stringify(buildId()), __APP_VERSION__: JSON.stringify(appVersion()) },
   build: {
     rollupOptions: {
       // index.html is the rebuilt shell, shipped since the swap; legacy.html keeps
