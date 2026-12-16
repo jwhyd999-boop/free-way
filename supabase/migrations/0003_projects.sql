@@ -8,8 +8,9 @@
 -- synced table uses (user_id / updated_at / rev / deleted_at), the same
 -- owner-only RLS, and the two triggers from 0001.
 --
--- NOT APPLIED. This file is recorded here and runs at deploy time, together
--- with 0001/0002. Nothing in the app claims it is live.
+-- APPLIED 2026-12-16 on project cmebnrzqdfkqvolnpyvu (free-way), from the SQL
+-- editor, as the project owner. Verified after the run: the table exists, RLS is
+-- on, there is exactly one policy, and both triggers are attached.
 -- ============================================================
 
 create table if not exists public.projects (
