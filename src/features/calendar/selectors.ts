@@ -322,3 +322,49 @@ export const ZONE_CHOICES: { tz: string; label: string }[] = [
   { tz: 'Europe/Berlin', label: 'برلين' },
   { tz: 'America/New_York', label: 'نيويورك' }
 ]
+
+/* ---------- the week grid geometry ---------- */
+export const GRID_START_HOUR = 7
+export const GRID_END_HOUR = 22
+export const HOUR_PX = 56
+export const SNAP_MIN = 30
+
+const pad2 = (n: number) => String(n).padStart(2, '0')
+
+/** "09:30" → 570 minutes after midnight. */
+export function minutesOfDay(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number)
+  return (h || 0) * 60 + (m || 0)
+}
+
+/** 570 → "09:30". */
+export const hhmmOf = (minutes: number): string => `${pad2(Math.floor(minutes / 60))}:${pad2(minutes % 60)}`
+
+/** Any minute count snapped to the grid, kept inside the visible hours. */
+export function snapMinutes(minutes: number): number {
+  const snapped = Math.round(minutes / SNAP_MIN) * SNAP_MIN
+  const low = GRID_START_HOUR * 60
+  const high = GRID_END_HOUR * 60
+  return Math.min(high, Math.max(low, snapped))
+}
+
+/** Where a pointer at `y` inside the grid lands, in minutes after midnight. */
+export const minutesFromY = (y: number): number => snapMinutes(GRID_START_HOUR * 60 + (y / HOUR_PX) * 60)
+
+/** Which of the seven columns a pointer at `x` is over. */
+export function columnFromX(x: number, width: number, columns = 7): number {
+  if (width <= 0) return 0
+  return Math.min(columns - 1, Math.max(0, Math.floor((x / width) * columns)))
+}
+
+/** The top and height of an occurrence inside the grid, in pixels. */
+export function slotBox(startAt: string, endAt: string): { top: number; height: number } {
+  const start = new Date(startAt)
+  const end = new Date(endAt)
+  const from = start.getHours() * 60 + start.getMinutes()
+  const to = Math.max(from + SNAP_MIN, end.getHours() * 60 + end.getMinutes())
+  return {
+    top: ((from - GRID_START_HOUR * 60) / 60) * HOUR_PX,
+    height: Math.max(18, ((to - from) / 60) * HOUR_PX)
+  }
+}

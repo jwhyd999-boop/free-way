@@ -7,7 +7,10 @@ import {
   dayItems,
   eventTimes,
   monthMatrix,
+  columnFromX,
+  minutesFromY,
   occurrencesOf,
+  slotBox,
   visibleEvents,
   wallClock,
   zonedToInstant
@@ -180,5 +183,30 @@ describe('recurrence, calendars and zones', () => {
     expect(wallClock(at, 'Asia/Dubai')).toBe('10:00 ص')
     expect(wallClock(at, 'Africa/Cairo')).toBe('8:00 ص')
     expect(zonedToInstant('2026-12-16', '10:00')).toBe(new Date(2026, 11, 16, 10).toISOString())
+  })
+})
+
+describe('week grid geometry', () => {
+  it('snaps a pointer position to half hours and keeps it inside the day', () => {
+    expect(minutesFromY(0)).toBe(7 * 60)
+    expect(minutesFromY(56)).toBe(8 * 60)
+    expect(minutesFromY(60)).toBe(8 * 60)
+    expect(minutesFromY(70)).toBe(8 * 60 + 30)
+    expect(minutesFromY(-500)).toBe(7 * 60)
+    expect(minutesFromY(5000)).toBe(22 * 60)
+  })
+
+  it('reads a column out of a horizontal position', () => {
+    expect(columnFromX(0, 700)).toBe(0)
+    expect(columnFromX(699, 700)).toBe(6)
+    expect(columnFromX(350, 700)).toBe(3)
+    expect(columnFromX(50, 0)).toBe(0)
+  })
+
+  it('places an occurrence in the grid, and never gives it zero height', () => {
+    const at = (h: number, m = 0) => new Date(2026, 11, 16, h, m).toISOString()
+    expect(slotBox(at(9), at(10))).toEqual({ top: 2 * 56, height: 56 })
+    // a zero-length event still gets half an hour, so it can be seen and grabbed
+    expect(slotBox(at(9), at(9)).height).toBe(28)
   })
 })

@@ -141,9 +141,11 @@ test('the week view shows seven days and the same day list', async ({ page }) =>
 
   await page.getByRole('button', { name: 'أسبوع', exact: true }).click()
   await expect(page.locator('.fw-cal__row .fw-cal__day')).toHaveCount(7)
-  await expect(page.getByText('اجتماع الفريق')).toBeVisible()
+  // the same event sits in the grid and in the day list under it
+  await expect(page.locator('.fw-wk__ev').filter({ hasText: 'اجتماع الفريق' })).toHaveCount(1)
+  await expect(page.locator('.fw-cal__list').getByText('اجتماع الفريق')).toBeVisible()
   await page.getByRole('button', { name: 'الأسبوع الجاي' }).click()
-  await expect(page.getByText('اجتماع الفريق')).toHaveCount(0)
+  await expect(page.locator('.fw-cal__list').getByText('اجتماع الفريق')).toHaveCount(0)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.screenshot({ path: '/downloads/fw-calendar-week.png' })
 })
@@ -246,4 +248,66 @@ test('an event can be written in another time zone, and a calendar can be switch
   await expect(item).toHaveCount(0)
   await page.locator('.fw-chips').filter({ hasText: 'شغل' }).getByText('شغل').click()
   await expect(item).toBeVisible()
+})
+
+test('dragging on the week grid draws a new event, and dragging an event moves it', async ({ page }) => {
+  await page.goto('/index.html#/calendar')
+  await page.getByRole('button', { name: 'أسبوع', exact: true }).click()
+
+  const col = page.locator('.fw-wk__col').nth(2)
+  const box = await col.boundingBox()
+  if (!box) throw new Error('no week column')
+  // from 09:00 to 10:30, snapped to half hours
+  const x = box.x + box.width / 2
+  await page.mouse.move(x, box.y + 2 * 56)
+  await page.mouse.down()
+  await page.mouse.move(x, box.y + 3.5 * 56, { steps: 8 })
+  await page.mouse.up()
+
+  await page.getByLabel('اسم الموعد').fill('مراجعة التصميم')
+  await page.getByRole('button', { name: 'حفظ الموعد' }).click()
+  const created = page.locator('.fw-wk__ev').filter({ hasText: 'مراجعة التصميم' })
+  await expect(created).toHaveCount(1)
+  await page.screenshot({ path: '/downloads/fw-cal-grid.png' })
+
+  // drag it two hours later
+  const body = created.locator('.fw-wk__body')
+  const b = await body.boundingBox()
+  if (!b) throw new Error('no event box')
+  await page.mouse.move(b.x + b.width / 2, b.y + 6)
+  await page.mouse.down()
+  await page.mouse.move(b.x + b.width / 2, b.y + 6 + 2 * 56, { steps: 8 })
+  await page.mouse.up()
+
+  // the move is written after the pointer is released, so wait for it before reloading
+  await expect(created).toContainText('11:00')
+  await page.reload()
+  await page.getByRole('button', { name: 'أسبوع', exact: true }).click()
+  const after = page.locator('.fw-wk__ev').filter({ hasText: 'مراجعة التصميم' })
+  await expect(after).toHaveCount(1)
+  await expect(after).toContainText('11:00')
+
+  // the bottom grip makes it longer without moving the start
+  const grip = after.locator('.fw-wk__grip')
+  const g = await grip.boundingBox()
+  if (!g) throw new Error('no grip')
+  await page.mouse.move(g.x + g.width / 2, g.y + 3)
+  await page.mouse.down()
+  await page.mouse.move(g.x + g.width / 2, g.y + 3 + 56, { steps: 6 })
+  await page.mouse.up()
+
+  const stored = await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>(r => {
+      const q = indexedDB.open('freeway')
+      q.onsuccess = () => r(q.result)
+    })
+    const rows = await new Promise<{ title: string; startAt: string; endAt: string }[]>(r => {
+      const q = db.transaction('events').objectStore('events').getAll()
+      q.onsuccess = () => r(q.result)
+    })
+    db.close()
+    const mine = rows.find(x => x.title === 'مراجعة التصميم')
+    return mine ? [new Date(mine.startAt).getHours(), new Date(mine.endAt).getHours()] : null
+  })
+  expect(stored).toEqual([11, 13])
 })

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Icon } from '../../design/icons'
 import { Btn, Card, Chip, Empty, Glass, IconBtn, ScreenHead, Sheet, cn } from '../../design/primitives'
@@ -25,6 +25,7 @@ import {
   findConflicts,
   monthLabel,
   monthMatrix,
+  occurrencesIn,
   RECURRENCE_LABEL,
   ZONE_CHOICES,
   shiftDate,
@@ -34,6 +35,7 @@ import {
   weekOf,
   zonedToInstant
 } from './selectors'
+import WeekGrid from './WeekGrid'
 import './calendar.css'
 
 export default function CalendarScreen() {
@@ -48,6 +50,7 @@ export default function CalendarScreen() {
   }))
   const [selected, setSelected] = useState(() => ymd(today))
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [seed, setSeed] = useState<{ date: string; from: string; to: string } | null>(null)
   const [view, setView] = useState<'month' | 'week' | 'agenda'>('month')
   const push = useToast(s => s.push)
 
@@ -168,6 +171,38 @@ export default function CalendarScreen() {
             ))}
           </div>
         </Glass>
+      )}
+
+      {view === 'week' && (
+        <Card className="fw-card fw-wk__wrap">
+          <WeekGrid
+            dates={weekDates}
+            occurrences={occurrencesIn(events, weekDates[0], weekDates[6])}
+            colorOf={colorOf}
+            onOpen={o => setSelected(o.startAt.slice(0, 10))}
+            onCreate={(date, from, to) => {
+              setSeed({ date, from, to })
+              setSheetOpen(true)
+            }}
+            onMove={(occ, date, from) => {
+              const span = new Date(occ.endAt).getTime() - new Date(occ.startAt).getTime()
+              const startAt = zonedToInstant(date, from, occ.event.tz || undefined)
+              void saveEvent({
+                ...occ.event,
+                startAt,
+                endAt: new Date(new Date(startAt).getTime() + span).toISOString()
+              })
+            }}
+            onResize={(occ, to) => {
+              const day = occ.startAt.slice(0, 10)
+              void saveEvent({
+                ...occ.event,
+                startAt: occ.startAt,
+                endAt: zonedToInstant(day, to, occ.event.tz || undefined)
+              })
+            }}
+          />
+        </Card>
       )}
 
       {view === 'agenda' && (
@@ -340,10 +375,14 @@ export default function CalendarScreen() {
 
       <EventSheet
         open={sheetOpen}
-        date={selected}
+        date={seed?.date ?? selected}
+        initial={seed ?? undefined}
         events={events}
         calendars={calendars}
-        onClose={() => setSheetOpen(false)}
+        onClose={() => {
+          setSheetOpen(false)
+          setSeed(null)
+        }}
         onSave={async draft => {
           const startAt = zonedToInstant(selected, draft.from, draft.tz || undefined)
           const endAt = zonedToInstant(selected, draft.to, draft.tz || undefined)
@@ -356,6 +395,7 @@ export default function CalendarScreen() {
             tz: draft.tz || undefined
           })
           setSheetOpen(false)
+          setSeed(null)
         }}
       />
     </div>
@@ -365,6 +405,7 @@ export default function CalendarScreen() {
 function EventSheet({
   open,
   date,
+  initial,
   events,
   calendars,
   onClose,
@@ -372,6 +413,7 @@ function EventSheet({
 }: {
   open: boolean
   date: string
+  initial?: { date: string; from: string; to: string }
   events: CalEvent[]
   calendars: CalColor[]
   onClose: () => void
@@ -385,12 +427,19 @@ function EventSheet({
   }) => Promise<void>
 }) {
   const [title, setTitle] = useState('')
-  const [from, setFrom] = useState('10:00')
-  const [to, setTo] = useState('11:00')
+  const [from, setFrom] = useState(initial?.from ?? '10:00')
+  const [to, setTo] = useState(initial?.to ?? '11:00')
   const [calendarId, setCalendarId] = useState(calendars[0]?.id ?? '')
   const [freq, setFreq] = useState<Recurrence['freq'] | 'none'>('none')
   const [tz, setTz] = useState('')
   const [saving, setSaving] = useState(false)
+
+  // a slot drawn on the grid fills the times, so the sheet opens ready to type a name
+  useEffect(() => {
+    if (!open || !initial) return
+    setFrom(initial.from)
+    setTo(initial.to)
+  }, [open, initial])
 
   const clash = useMemo(() => {
     if (!from || !to || to <= from) return []

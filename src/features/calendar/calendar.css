@@ -236,3 +236,140 @@
 .fw-cal__swatch.is-rose {
   background: var(--fw-red);
 }
+
+/* the week as a real grid: hours down the side, seven columns across */
+.fw-wk__wrap {
+  padding: var(--fw-s3);
+  overflow: hidden;
+}
+
+.fw-wk {
+  display: flex;
+  gap: var(--fw-s1);
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.fw-wk__hours {
+  display: flex;
+  flex-direction: column;
+  width: 34px;
+  flex: none;
+}
+
+.fw-wk__h {
+  font-size: 10px;
+  color: var(--fw-txt-2);
+  transform: translateY(-6px);
+}
+
+.fw-wk__cols {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  touch-action: none;
+  /* the hour lines run across the whole grid, not per column */
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--fw-stroke) 0 1px,
+    transparent 1px 56px
+  );
+}
+
+.fw-wk__col {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  border-radius: var(--fw-r-btn);
+}
+
+.fw-wk__cell {
+  pointer-events: none;
+}
+
+.fw-wk__ghost {
+  position: absolute;
+  inset-inline: 2px;
+  border-radius: var(--fw-r-btn);
+  background: var(--fw-gold-a38);
+  border: 1px dashed var(--fw-gold);
+  pointer-events: none;
+}
+
+.fw-wk__ev {
+  position: absolute;
+  inset-inline: 1px;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--fw-r-btn);
+  background: var(--fw-gold-a10);
+  border-inline-start: 3px solid var(--fw-gold);
+  overflow: hidden;
+}
+
+.fw-wk__ev.is-green {
+  background: var(--fw-green-a10);
+  border-inline-start-color: var(--fw-green);
+}
+
+.fw-wk__ev.is-blue {
+  background: rgba(122, 167, 255, 0.12);
+  border-inline-start-color: var(--fw-blue);
+}
+
+.fw-wk__ev.is-rose {
+  background: var(--fw-red-a10);
+  border-inline-start-color: var(--fw-red);
+}
+
+.fw-wk__ev.is-dragging {
+  opacity: 0.75;
+  z-index: 3;
+}
+
+.fw-wk__body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  color: var(--fw-txt);
+  text-align: start;
+  overflow: hidden;
+}
+
+.fw-wk__t {
+  font-size: 10px;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fw-wk__m {
+  font-size: 9px;
+  color: var(--fw-txt-2);
+  white-space: nowrap;
+}
+
+.fw-wk__grip {
+  height: 10px;
+  border: 0;
+  background: none;
+  cursor: ns-resize;
+  padding: 0;
+}
+
+.fw-wk__grip::after {
+  content: '';
+  display: block;
+  width: 16px;
+  height: 2px;
+  margin: 3px auto;
+  border-radius: 99px;
+  background: var(--fw-stroke);
+}
