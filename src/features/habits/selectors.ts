@@ -5,18 +5,9 @@
    the four-week bars. No counters are stored, so nothing can
    drift out of step with the logs.
    ============================================================ */
-import { ymd, type Habit, type HabitLog } from '../../core'
+import { weekDays, weekdayLetter, ymd, type Habit, type HabitLog } from '../../core'
 
-/** The week starts on Saturday here, exactly like the calendar's columns. */
-const WEEK_FROM_SAT = ['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج']
-export const weekdayLetter = (date: string): string => WEEK_FROM_SAT[(new Date(`${date}T00:00:00`).getDay() + 1) % 7]
-
-/** Saturday → Friday of the week that holds `now`. */
-export function weekDays(now: Date): string[] {
-  const start = new Date(now)
-  start.setDate(start.getDate() - ((start.getDay() + 1) % 7))
-  return lastDays(7, new Date(start.getTime() + 6 * 86400000))
-}
+export { weekDays, weekdayLetter }
 
 export function lastDays(n: number, now: Date): string[] {
   const out: string[] = []

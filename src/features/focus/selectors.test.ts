@@ -97,10 +97,12 @@ describe('focus maths', () => {
     expect(focusStreak(local, NOW)).toBe(3)
   })
 
-  it('gives seven days ending today', () => {
+  it('gives the calendar week, Saturday first, with today marked', () => {
     const week = lastSeven(sessions, NOW)
     expect(week).toHaveLength(7)
-    expect(week[6].today).toBe(true)
+    expect(week[0]).toMatchObject({ date: '2026-12-12', label: 'س', future: false })
+    expect(week[4]).toMatchObject({ date: '2026-12-16', label: 'ر', today: true })
+    expect(week[6]).toMatchObject({ date: '2026-12-18', future: true })
   })
 
   it('clamps the target percentage', () => {

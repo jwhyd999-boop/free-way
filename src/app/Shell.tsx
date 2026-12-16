@@ -7,6 +7,7 @@ import { Btn, Chip, Sheet, cn } from '../design/primitives'
 import { createTask } from '../data/repo'
 import { useUi } from './ui'
 import { Toasts } from './toast.tsx'
+import Palette from '../features/search/Palette'
 import './shell.css'
 
 type Tab = { to: string; label: string; icon: (p: TabIconProps) => ReactElement }
@@ -131,6 +132,7 @@ export default function Shell() {
       </nav>
 
       <QuickAdd />
+      <Palette />
       <Toasts />
       <TabIconDefs />
     </div>

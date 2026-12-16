@@ -8,6 +8,9 @@ interface UiState {
   moneySheet: boolean
   openMoneySheet: () => void
   closeMoneySheet: () => void
+  palette: boolean
+  openPalette: () => void
+  closePalette: () => void
 }
 
 export const useUi = create<UiState>(set => ({
@@ -16,5 +19,8 @@ export const useUi = create<UiState>(set => ({
   closeQuickAdd: () => set({ quickAdd: false }),
   moneySheet: false,
   openMoneySheet: () => set({ moneySheet: true }),
-  closeMoneySheet: () => set({ moneySheet: false })
+  closeMoneySheet: () => set({ moneySheet: false }),
+  palette: false,
+  openPalette: () => set({ palette: true }),
+  closePalette: () => set({ palette: false })
 }))

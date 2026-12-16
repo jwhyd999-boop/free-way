@@ -1,0 +1,160 @@
+/* The command palette: one box over everything, keyboard first. */
+
+.fw-pal {
+  position: fixed;
+  inset: 0;
+  z-index: var(--fw-z-sheet);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 10vh 14px 14px;
+}
+
+.fw-pal__scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 4, 6, 0.62);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.fw-pal__box {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  max-height: 74vh;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 22px;
+  background: linear-gradient(160deg, #17161b, #100f13 70%);
+  border: 1px solid var(--fw-stroke);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), var(--fw-inset-hi);
+  overflow: hidden;
+}
+
+.fw-pal__bar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  color: var(--fw-txt-4);
+}
+
+.fw-pal__bar input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: 0;
+  outline: none;
+  color: var(--fw-txt);
+  font-family: inherit;
+  font-size: 15px;
+}
+
+.fw-pal__bar input::placeholder {
+  color: var(--fw-txt-4);
+}
+
+.fw-pal__esc {
+  font-family: inherit;
+  font-size: 10px;
+  color: var(--fw-txt-4);
+  padding: 3px 7px;
+  border-radius: 7px;
+  background: var(--fw-fill-2);
+  border: 1px solid var(--fw-stroke-2);
+}
+
+.fw-pal__recent {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 0 10px 6px;
+}
+
+.fw-pal__k {
+  font-size: 10px;
+  color: var(--fw-txt-4);
+}
+
+.fw-pal__chip {
+  font-family: inherit;
+  font-size: 11px;
+  color: var(--fw-txt-3);
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: var(--fw-fill-1);
+  border: 1px solid var(--fw-stroke-2);
+}
+
+.fw-pal__list {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px;
+}
+
+.fw-pal__row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  text-align: start;
+  padding: 10px 10px;
+  border-radius: 13px;
+  font-family: inherit;
+  color: var(--fw-txt-2);
+}
+
+.fw-pal__row.on {
+  background: var(--fw-fill-3);
+  color: var(--fw-txt);
+}
+
+.fw-pal__kind {
+  flex: 0 0 auto;
+  font-size: 9.5px;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: var(--fw-fill-2);
+  color: var(--fw-txt-4);
+}
+
+.fw-pal__row.on .fw-pal__kind {
+  background: var(--fw-gold-a06);
+  color: var(--fw-gold);
+}
+
+.fw-pal__t {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fw-pal__hint {
+  font-size: 11px;
+  color: var(--fw-txt-4);
+}
+
+.fw-pal__empty {
+  padding: 22px 12px;
+  text-align: center;
+  font-size: var(--fw-tiny);
+  color: var(--fw-txt-4);
+}
+
+.fw-pal__foot {
+  display: flex;
+  gap: 12px;
+  padding: 6px 10px 2px;
+  border-top: 1px solid var(--fw-stroke-2);
+  font-size: 10px;
+  color: var(--fw-txt-4);
+}

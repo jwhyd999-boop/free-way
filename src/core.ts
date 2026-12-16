@@ -258,6 +258,26 @@ export const uid = () => {
 export const nowISO = () => new Date().toISOString()
 export const pad = (n: number) => String(n).padStart(2, '0')
 export const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+
+/* The week starts on Saturday everywhere in the app, exactly like the calendar
+   columns: س ح ن ث ر خ ج. Both the habit strip and the focus chart read this. */
+export const WEEK_LETTERS = ['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج']
+
+export const weekdayLetter = (date: string): string =>
+  WEEK_LETTERS[(new Date(`${date}T00:00:00`).getDay() + 1) % 7]
+
+/** Saturday → Friday of the week that holds `now`, oldest first. */
+export function weekDays(now: Date): string[] {
+  const out: string[] = []
+  const start = new Date(now)
+  start.setDate(start.getDate() - ((start.getDay() + 1) % 7))
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(start)
+    d.setDate(start.getDate() + i)
+    out.push(ymd(d))
+  }
+  return out
+}
 export const today = () => ymd(new Date())
 export const fromYmd = (s: string) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d) }
 export const addDays = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x }

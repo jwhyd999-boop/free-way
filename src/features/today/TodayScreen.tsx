@@ -44,6 +44,7 @@ const egp = (n: number) =>
 export default function TodayScreen() {
   const navigate = useNavigate()
   const openQuickAdd = useUi(s => s.openQuickAdd)
+  const openPalette = useUi(s => s.openPalette)
   const user = useAuth(s => s.user)
 
   const tasks = useTasks()
@@ -71,7 +72,7 @@ export default function TodayScreen() {
         kicker="FREE WAY"
         title="وقتك في إيدك"
         trail={
-          <IconBtn label="بحث" onClick={() => openQuickAdd()}>
+          <IconBtn label="بحث" onClick={() => openPalette()}>
             <Icon.search size={18} />
           </IconBtn>
         }

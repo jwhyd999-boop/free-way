@@ -4,7 +4,7 @@
    plain object kept in localStorage so a reload, a phone call or
    a closed tab does not lose the countdown.
    ============================================================ */
-import { ymd, type FocusSession } from '../../core'
+import { weekDays, weekdayLetter, ymd, type FocusSession } from '../../core'
 
 export interface FocusRun {
   startedAt: number
@@ -71,24 +71,19 @@ export interface FocusDay {
   label: string
   minutes: number
   today: boolean
+  future: boolean
 }
 
-/** The last seven days, for the little bar chart under the timer. */
+/** This week, Saturday first, the same columns the calendar and the habits use. */
 export function lastSeven(sessions: FocusSession[], now: Date): FocusDay[] {
-  const WD = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س']
-  const out: FocusDay[] = []
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date(now)
-    d.setDate(d.getDate() - i)
-    const key = ymd(d)
-    out.push({
-      date: key,
-      label: WD[d.getDay()],
-      minutes: minutesOn(sessions, key),
-      today: i === 0
-    })
-  }
-  return out
+  const today = ymd(now)
+  return weekDays(now).map(key => ({
+    date: key,
+    label: weekdayLetter(key),
+    minutes: minutesOn(sessions, key),
+    today: key === today,
+    future: key > today
+  }))
 }
 
 export const pctOf = (value: number, target: number): number =>

@@ -251,7 +251,7 @@ export default function FocusScreen() {
           {week.map(d => {
             const h = d.minutes > 0 ? Math.max(6, Math.min(100, pctOf(d.minutes, Math.max(30, target)))) : 0
             return (
-              <div className="fw-focus__day" key={d.date} title={`${d.minutes} دقيقة`}>
+              <div className={`fw-focus__day${d.future ? ' is-future' : ''}`} key={d.date} title={`${d.minutes} دقيقة`}>
                 <div className="fw-focus__track">
                   <i className={d.today ? 'is-today' : ''} style={{ height: `${h}%` }} />
                 </div>

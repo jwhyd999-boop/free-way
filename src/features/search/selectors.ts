@@ -45,7 +45,8 @@ export function score(title: string, sub: string, query: string): number {
   const s = normalize(sub)
   if (t === q) return 120
   if (t.startsWith(q)) return 100
-  if (t.split(' ').some(w => w.startsWith(q))) return 80
+  // people drop the definite article when they search: الفلوس as فلوس
+  if (t.split(' ').some(w => w.startsWith(q) || w.replace(/^ال/, '').startsWith(q))) return 80
   if (t.includes(q)) return 60
   if (s.includes(q)) return 30
   return 0
