@@ -207,13 +207,14 @@
   grid-template-columns: 1fr auto;
   grid-template-areas: 'name acts' 'status acts';
   gap: var(--fw-s1) var(--fw-s2);
-  padding: var(--fw-s2);
-  border-radius: var(--fw-r-md);
+  padding: var(--fw-s3);
+  border-radius: var(--fw-r-tile);
   background: var(--fw-fill-1);
-  border: 1px solid var(--fw-line);
+  border: 1px solid var(--fw-stroke);
 }
 .fw-coled__name {
   grid-area: name;
+  border-radius: var(--fw-r-btn);
 }
 .fw-coled__status {
   grid-area: status;
@@ -223,12 +224,12 @@
   align-items: center;
 }
 .fw-coled__btn {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  border: 1px solid var(--fw-line);
+  width: 32px;
+  height: 32px;
+  border-radius: var(--fw-r-pill);
+  border: 1px solid var(--fw-stroke);
   background: var(--fw-fill-2);
-  color: var(--fw-ink-2);
+  color: var(--fw-txt-2);
   font-size: 15px;
   line-height: 1;
   cursor: pointer;
