@@ -170,9 +170,10 @@ export default function HabitsScreen() {
                     <button
                       key={d.date}
                       type="button"
-                      className={`fw-hdot${d.done ? ' is-done' : ''}${d.today ? ' is-today' : ''}`}
+                      className={`fw-hdot${d.done ? ' is-done' : ''}${d.today ? ' is-today' : ''}${d.future ? ' is-future' : ''}`}
                       onClick={() => void toggleHabit(h.id, d.date)}
-                      aria-label={`${d.date} ${d.done ? 'متعلمة' : 'فاضية'}`}
+                      disabled={d.future}
+                      aria-label={`${d.date} ${d.done ? 'متعلمة' : d.future ? 'لسه' : 'فاضية'}`}
                       aria-pressed={d.done}
                     >
                       <span className="fw-hdot__l">{d.letter}</span>

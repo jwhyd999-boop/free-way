@@ -247,6 +247,10 @@
   font-weight: var(--fw-w-mid);
 }
 
+.fw-hdot.is-future {
+  opacity: 0.32;
+}
+
 .fw-hdot.is-today .fw-hdot__c {
   outline: 1px solid var(--fw-gold-a38);
   outline-offset: 2px;

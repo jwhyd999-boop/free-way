@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Habit, HabitLog } from '../../core'
-import { bestStreak, habitStat, lastDays, sortHabits, todayTally, weeklyBars, weekdayLetter } from './selectors'
+import { bestStreak, habitStat, lastDays, sortHabits, todayTally, weekDays, weeklyBars, weekdayLetter } from './selectors'
 
 const NOW = new Date(2026, 11, 16, 9, 0, 0) // Wednesday 16 Dec 2026, local time
 
@@ -22,10 +22,25 @@ describe('lastDays', () => {
   })
 })
 
+describe('weekDays', () => {
+  it('runs Saturday to Friday, the same columns as the calendar', () => {
+    expect(weekDays(NOW)).toEqual([
+      '2026-12-12',
+      '2026-12-13',
+      '2026-12-14',
+      '2026-12-15',
+      '2026-12-16',
+      '2026-12-17',
+      '2026-12-18'
+    ])
+  })
+})
+
 describe('weekdayLetter', () => {
-  it('is the one-letter Arabic day the dots use', () => {
+  it('is the one-letter Arabic day the dots use, week starting Saturday', () => {
     expect(weekdayLetter('2026-12-16')).toBe('ر') // Wednesday
     expect(weekdayLetter('2026-12-18')).toBe('ج') // Friday
+    expect(weekdayLetter('2026-12-12')).toBe('س') // Saturday, the first column
   })
 })
 
@@ -55,11 +70,12 @@ describe('habitStat', () => {
     expect(habitStat(habit('h'), logs, NOW).rate).toBe(50)
   })
 
-  it('gives seven dots ending today', () => {
+  it('gives the calendar week, Saturday first, with today marked', () => {
     const s = habitStat(habit('h'), [log('h', '2026-12-16')], NOW)
     expect(s.dots).toHaveLength(7)
-    expect(s.dots[6]).toMatchObject({ date: '2026-12-16', today: true, done: true })
-    expect(s.dots[0].date).toBe('2026-12-10')
+    expect(s.dots[0]).toMatchObject({ date: '2026-12-12', letter: 'س' })
+    expect(s.dots[4]).toMatchObject({ date: '2026-12-16', today: true, done: true, future: false })
+    expect(s.dots[6]).toMatchObject({ date: '2026-12-18', future: true })
   })
 })
 

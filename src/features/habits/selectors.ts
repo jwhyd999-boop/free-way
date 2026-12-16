@@ -7,9 +7,16 @@
    ============================================================ */
 import { ymd, type Habit, type HabitLog } from '../../core'
 
-/** Sun..Sat, the one-letter Arabic the design uses on the dots. */
-const WD = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س']
-export const weekdayLetter = (date: string): string => WD[new Date(`${date}T00:00:00`).getDay()]
+/** The week starts on Saturday here, exactly like the calendar's columns. */
+const WEEK_FROM_SAT = ['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج']
+export const weekdayLetter = (date: string): string => WEEK_FROM_SAT[(new Date(`${date}T00:00:00`).getDay() + 1) % 7]
+
+/** Saturday → Friday of the week that holds `now`. */
+export function weekDays(now: Date): string[] {
+  const start = new Date(now)
+  start.setDate(start.getDate() - ((start.getDay() + 1) % 7))
+  return lastDays(7, new Date(start.getTime() + 6 * 86400000))
+}
 
 export function lastDays(n: number, now: Date): string[] {
   const out: string[] = []
@@ -26,6 +33,8 @@ export interface HabitDot {
   letter: string
   done: boolean
   today: boolean
+  /** a day that has not happened yet: shown, not tappable */
+  future: boolean
 }
 
 export interface HabitStat {
@@ -54,7 +63,7 @@ export function habitStat(habit: Habit, logs: HabitLog[], now: Date): HabitStat 
     cursor.setDate(cursor.getDate() - 1)
   }
 
-  const week = lastDays(7, now)
+  const week = weekDays(now)
   const month = lastDays(30, now)
   const rate = Math.round((month.filter(d => mine.has(d)).length / 30) * 100)
 
@@ -67,7 +76,13 @@ export function habitStat(habit: Habit, logs: HabitLog[], now: Date): HabitStat 
     target: habit.targetPerWeek,
     streak,
     rate,
-    dots: week.map(d => ({ date: d, letter: weekdayLetter(d), done: mine.has(d), today: d === today }))
+    dots: week.map(d => ({
+      date: d,
+      letter: weekdayLetter(d),
+      done: mine.has(d),
+      today: d === today,
+      future: d > today
+    }))
   }
 }
 

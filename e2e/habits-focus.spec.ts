@@ -34,7 +34,7 @@ test('an older day can be ticked from the dots, and the habit can be edited', as
   await page.getByRole('button', { name: 'أضف العادة' }).click()
   await expect(page.locator('.fw-hdot')).toHaveCount(7)
 
-  await page.locator('.fw-hdot').nth(4).click()
+  await page.locator('.fw-hdot').nth(2).click()
   await expect(page.getByText('1 من 7 هذا الأسبوع')).toBeVisible()
 
   await page.getByRole('button', { name: 'تعديل عادة قراية' }).click()
@@ -49,13 +49,24 @@ test('a focus session runs, stops, and lands in today', async ({ page }) => {
 
   await page.getByRole('button', { name: /٢٥ \/ ٥/ }).click()
   await expect(page.getByText('جلسة تركيز')).toBeVisible()
+  await page.waitForTimeout(1200)
+  await page.screenshot({ path: '/downloads/fw-focus-running.png' })
   await page.getByRole('button', { name: 'وقفة' }).click()
   await expect(page.getByRole('button', { name: 'كمّل' })).toBeVisible()
+
+  // resuming must really start the clock again, not just relabel the button
+  await page.getByRole('button', { name: 'كمّل' }).click()
+  await expect(page.getByRole('button', { name: 'وقفة' })).toBeVisible()
+  const before = await page.locator('.fw-focus__t').innerText()
+  await page.waitForTimeout(2200)
+  const after = await page.locator('.fw-focus__t').innerText()
+  expect(after).not.toBe(before)
+  await page.getByRole('button', { name: 'وقفة' }).click()
 
   // a paused run must survive a reload
   await page.reload()
   await expect(page.getByRole('button', { name: 'كمّل' })).toBeVisible()
-  await page.screenshot({ path: '/downloads/fw-focus-running.png' })
+  await page.screenshot({ path: '/downloads/fw-focus-paused.png' })
 
   // pretend the run has been going for a while, then stop it by hand
   await page.evaluate(() => {
