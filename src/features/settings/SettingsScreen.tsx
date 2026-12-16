@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { Icon } from '../../design/icons'
 import { Btn, Card, IconBtn, ScreenHead, SectionHead } from '../../design/primitives'
 import { useSettings } from '../../data/live'
+import { db } from '../../core'
 import { saveSettings } from '../../data/repo'
 import { useAuth } from '../../auth'
 import { hashPin, pinMatches, validPin } from '../../lock'
@@ -83,6 +84,9 @@ export default function SettingsScreen() {
     if (!validPin(pin1)) return setPinMsg('الرقم من ٤ لـ٦ أرقام.')
     if (pin1 !== pin2) return setPinMsg('الرقمين مش زي بعض.')
     await saveSettings({ pin: await hashPin(pin1) })
+    // read it back: a lock that only looked saved is worse than no lock at all
+    const stored = await db.settings.get('app')
+    if (!stored?.pin) return setPinMsg('الرقم ماحصلش، جرّب تاني.')
     // setting a PIN must not lock the person who just set it
     markUnlocked()
     setPin1('')

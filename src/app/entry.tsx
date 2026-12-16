@@ -4,6 +4,7 @@ import { HashRouter, Navigate, Route, Routes, useParams } from 'react-router'
 import Shell from './Shell'
 import { setAuthHost } from '../auth'
 import { saveSettings } from '../data/repo'
+import { startSync } from '../sync'
 import '../design/tokens.css'
 import '../design/base.css'
 import '../design/primitives.css'
@@ -14,6 +15,9 @@ setAuthHost({
   reload: async () => {},
   saveSettings: async patch => saveSettings(patch)
 })
+
+/* the outbox starts with the app: a write that never reaches the server is not saved */
+startSync()
 
 const TodayScreen = lazy(() => import('../features/today/TodayScreen'))
 const TasksScreen = lazy(() => import('../features/tasks/TasksScreen'))

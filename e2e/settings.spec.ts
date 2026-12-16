@@ -1,5 +1,25 @@
 import { expect, test } from './fixtures'
 
+/** Waits until the PIN is readable from a fresh connection, i.e. really on disk. */
+const pinStored = async (page: import('@playwright/test').Page) => {
+  for (let i = 0; i < 20; i++) {
+    const pin = await page.evaluate(
+      () =>
+        new Promise<string>(resolve => {
+          const req = indexedDB.open('freeway')
+          req.onsuccess = () => {
+            const get = req.result.transaction('settings', 'readonly').objectStore('settings').get('app')
+            get.onsuccess = () => resolve(String(get.result?.pin ?? ''))
+          }
+          req.onerror = () => resolve('')
+        })
+    )
+    if (pin) return
+    await page.waitForTimeout(100)
+  }
+  throw new Error('the PIN never reached the store')
+}
+
 /* Settings: the account, the PIN, and a backup that is checked before it lands. */
 
 test('settings opens from Today and shows the account', async ({ page }) => {
@@ -17,21 +37,13 @@ test('a PIN can be turned on here, and the app then asks for it', async ({ page 
   await page.getByLabel('تأكيد الرقم').fill('4321')
   await page.getByRole('button', { name: 'فعّل القفل' }).click()
   await expect(page.getByText('شغال')).toBeVisible()
+  await pinStored(page)
 
   // setting a PIN must not lock the person who set it
   await page.goto('/next.html#/today')
   await expect(page.getByText('وقتك في إيدك')).toBeVisible()
-})
 
-/* OPEN BUG: a PIN set from the settings screen shows as on, but a reload does not
-   ask for it, while a PIN seeded straight into the store does (see lock.spec.ts).
-   Tracked here so the suite keeps it visible instead of forgetting it. */
-test.fixme('a PIN set in settings is still there after a reload', async ({ page }) => {
-  await page.goto('/next.html#/settings')
-  await page.getByRole('button', { name: 'فعّل قفل بـPIN' }).click()
-  await page.getByLabel('رقم جديد').fill('4321')
-  await page.getByLabel('تأكيد الرقم').fill('4321')
-  await page.getByRole('button', { name: 'فعّل القفل' }).click()
+  // but a fresh session must ask for it
   await page.reload()
   await expect(page.getByText('ادخل رقم القفل')).toBeVisible()
 })
