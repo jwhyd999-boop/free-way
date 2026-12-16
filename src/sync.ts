@@ -467,22 +467,50 @@ export function startSync() {
 export interface PullResult { ok: boolean; counts?: Record<string, number>; error?: string }
 
 /** Replace the local copy with what the account holds on the server. */
+/* ---------------- incremental pull ---------------- */
+
+const WATERMARK = 'lastPull'
+
+async function getWatermark(): Promise<string | null> {
+  try {
+    const row = await db.syncMeta.get(WATERMARK)
+    return row?.value ?? null
+  } catch {
+    return null
+  }
+}
+
+async function setWatermark(iso: string): Promise<void> {
+  await db.syncMeta.put({ key: WATERMARK, value: iso })
+}
+
+/** Start the next pull a minute before the newest row we saw, so nothing slips through. */
+const overlap = (iso: string): string => new Date(Date.parse(iso) - 60_000).toISOString()
+
 export async function pullAll(): Promise<PullResult> {
   const session = (await cloud.auth.getSession()).data.session
   if (!session) return { ok: false, error: 'no-session' }
   try {
+    // Only what changed since the last pull, tombstones included: a row deleted
+    // on another device has to come down so it can be deleted here too.
+    const since = await getWatermark()
+    const changed = (table: string) => {
+      const q = cloud.from(table).select('*')
+      return since ? q.gte('updated_at', since) : q
+    }
+
     const [tasks, notes, events, habits, logs, settings, files, tpls, mAcc, mTxn, mBud] = await Promise.all([
-      cloud.from(TASKS).select('*').is('deleted_at', null),
-      cloud.from(NOTES).select('*').is('deleted_at', null),
-      cloud.from(EVENTS).select('*').is('deleted_at', null),
-      cloud.from(HABITS).select('*'),
-      cloud.from(LOGS).select('*'),
+      changed(TASKS),
+      changed(NOTES),
+      changed(EVENTS),
+      changed(HABITS),
+      changed(LOGS),
       cloud.from(SETTINGS).select('*').maybeSingle(),
-      cloud.from(ATTACHMENTS).select('*').is('deleted_at', null),
-      cloud.from(TEMPLATES).select('*'),
-      cloud.from(MONEY_ACC).select('*').is('deleted_at', null),
-      cloud.from(MONEY_TXN).select('*').is('deleted_at', null),
-      cloud.from(MONEY_BUDGET).select('*').is('deleted_at', null),
+      changed(ATTACHMENTS),
+      changed(TEMPLATES),
+      changed(MONEY_ACC),
+      changed(MONEY_TXN),
+      changed(MONEY_BUDGET),
     ])
     const first = [tasks, notes, events, habits, logs, files, tpls, mAcc, mTxn, mBud].find(r => r.error)
     if (first?.error) return { ok: false, error: first.error.message }
@@ -527,9 +555,20 @@ export async function pullAll(): Promise<PullResult> {
 
     // money lives in its own local database, so it is written outside the core transaction
     const { moneyDb } = await import('./money')
-    if (mAcc.data?.length) await moneyDb.accounts.bulkPut(mAcc.data.map(moneyAccountFromRow))
+    if (mAcc.data?.length) {
+      const m = reconcile(await moneyDb.accounts.toArray(), mAcc.data, moneyAccountFromRow, r => r.id, r => r.createdAt, now)
+      await moneyDb.accounts.bulkPut(m.writes)
+      if (m.deletes.length) await moneyDb.accounts.bulkDelete(m.deletes)
+    }
     if (mTxn.data?.length) await moneyDb.txns.bulkPut(mTxn.data.map(txnFromRow))
     if (mBud.data?.length) await moneyDb.budgets.bulkPut(mBud.data.map(budgetFromRow))
+
+    const newest = [tasks, notes, events, habits, logs, files, tpls, mAcc, mTxn, mBud]
+      .flatMap(r => ((r.data ?? []) as Row[]).map(row => String(row.updated_at ?? '')))
+      .filter(Boolean)
+      .sort()
+      .pop()
+    if (newest) await setWatermark(overlap(newest))
 
     return {
       ok: true,

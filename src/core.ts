@@ -205,6 +205,7 @@ class FreeWayDB extends Dexie {
   templates!: Table<Template, string>
   syncQueue!: Table<SyncJobRow, string>
   syncDead!: Table<SyncJobRow, string>
+  syncMeta!: Table<{ key: string; value: string }, string>
   constructor() {
     super('freeway')
     this.version(1).stores({
@@ -229,6 +230,10 @@ class FreeWayDB extends Dexie {
     this.version(3).stores({
       syncQueue: 'key, nextTry',
       syncDead: 'key'
+    })
+    // small bookkeeping for sync, such as how far the last pull reached
+    this.version(4).stores({
+      syncMeta: 'key'
     })
   }
 }
