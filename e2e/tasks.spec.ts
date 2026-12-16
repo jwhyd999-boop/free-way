@@ -258,3 +258,64 @@ test('the due date is an Arabic day, month and year field, and it sticks', async
   await expect(page.getByLabel('تاريخ الاستحقاق السنة')).toHaveValue(String(year))
   await expect(page.getByLabel('تاريخ الاستحقاق الشهر')).toHaveValue('2')
 })
+
+test('a task can wait on another, warn before its due time, and keep a file', async ({ page }) => {
+  await page.goto('/index.html#/tasks')
+  await seedTasks(page)
+  await page.reload()
+
+  await page.locator('.fw-trow').filter({ hasText: 'تسليم تقرير المصاريف' }).locator('.fw-trow__tx').click()
+  await page.getByRole('button', { name: 'اختار مهمة' }).click()
+  await page.locator('.fw-picklist__i').filter({ hasText: 'تنظيم مجلد التصاميم' }).click()
+  await page.locator('.fw-editor__row').filter({ hasText: 'تنبيه' }).getByText('قبل ساعة').click()
+  await page.getByLabel('اختر ملف للمهمة').setInputFiles({
+    name: 'تقرير.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4 test')
+  })
+  await expect(page.locator('.fw-file').filter({ hasText: 'تقرير.pdf' })).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.screenshot({ path: '/downloads/fw-task-deps.png' })
+  await page.getByRole('button', { name: 'حفظ', exact: true }).click()
+
+  const row = page.locator('.fw-trow').filter({ hasText: 'تسليم تقرير المصاريف' })
+  await expect(row).toContainText('متوقف على تنظيم مجلد التصاميم')
+  await expect(row).toContainText('منبّه')
+
+  await page.getByRole('button', { name: 'خلّص تنظيم مجلد التصاميم' }).click()
+  await expect(row).not.toContainText('متوقف على')
+
+  await page.reload()
+  await row.click()
+  await expect(page.locator('.fw-file').filter({ hasText: 'تقرير.pdf' })).toBeVisible()
+})
+
+test('a task can be saved as a template and another task can start from it', async ({ page }) => {
+  await page.goto('/index.html#/tasks')
+  await seedTasks(page)
+  await page.reload()
+
+  const row = (t: string) => page.locator('.fw-trow').filter({ hasText: t }).locator('.fw-trow__tx')
+
+  // give a task a shape worth keeping
+  await row('تحديث صفحة الأسعار').click()
+  await page.getByLabel('الوصف').fill('مراجعة الأسعار مع التسويق')
+  await page.getByLabel('المدة بالدقايق').fill('45')
+  await page.getByRole('button', { name: 'حفظ', exact: true }).click()
+
+  await row('تحديث صفحة الأسعار').click()
+  await page.getByRole('button', { name: 'قالب جديد' }).click()
+  await page.getByLabel('اسم القالب').fill('تحديث صفحة')
+  await page.getByRole('button', { name: 'احفظ', exact: true }).click()
+  await page.getByRole('button', { name: 'حفظ', exact: true }).click()
+
+  // another task takes the template's shape
+  await row('تنظيم مجلد التصاميم').click()
+  await page.locator('.fw-editor__row').filter({ hasText: 'قالب' }).getByText('تحديث صفحة').click()
+  await expect(page.getByLabel('الوصف')).toHaveValue('مراجعة الأسعار مع التسويق')
+  await expect(page.getByLabel('المدة بالدقايق')).toHaveValue('45')
+  await page.getByRole('button', { name: 'حفظ', exact: true }).click()
+
+  await row('تنظيم مجلد التصاميم').click()
+  await expect(page.getByLabel('الوصف')).toHaveValue('مراجعة الأسعار مع التسويق')
+})

@@ -560,6 +560,15 @@ export const MONTHS_AR = [
   'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
 ]
 
+/** A timestamp as "16 ديسمبر 2026، 11:00 ص", in Latin digits like the rest of the app. */
+export const longDateTime = (iso: string): string => {
+  const d = new Date(iso)
+  const h = d.getHours()
+  const hour = h % 12 === 0 ? 12 : h % 12
+  const min = String(d.getMinutes()).padStart(2, '0')
+  return `${longDate(iso)}, ${hour}:${min} ${h < 12 ? 'ص' : 'م'}`
+}
+
 /** "2026-12-16" → "16 ديسمبر 2026". */
 export const longDate = (date: string): string => {
   const [y, m, d] = date.slice(0, 10).split('-').map(Number)

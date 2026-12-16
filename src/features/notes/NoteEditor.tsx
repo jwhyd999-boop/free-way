@@ -6,7 +6,7 @@ import Placeholder from '@tiptap/extension-placeholder'
 import { Icon } from '../../design/icons'
 import { Chip, IconBtn, Sheet } from '../../design/primitives'
 import { useNotes } from '../../data/live'
-import type { Attachment, NoteRevision } from '../../core'
+import { longDateTime, type Attachment, type NoteRevision } from '../../core'
 import {
   addNoteFile,
   dropNoteFile,
@@ -294,7 +294,7 @@ export default function NoteEditor() {
                 key={r.id}
                 onClick={() => void applyRevision(r)}
               >
-                <span className="fw-rev__when">{new Date(r.at).toLocaleString('ar-EG', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</span>
+                <span className="fw-rev__when">{longDateTime(r.at)}</span>
                 <span className="fw-rev__t">{r.title || 'بدون عنوان'}</span>
                 <span className="fw-rev__p">{notePreview(r.html, 60) || 'فاضية'}</span>
               </button>

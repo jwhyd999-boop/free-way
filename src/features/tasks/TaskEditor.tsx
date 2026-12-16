@@ -1,10 +1,42 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Icon } from '../../design/icons'
 import { Btn, Chip, Sheet } from '../../design/primitives'
 import { DateField } from '../../design/DateField'
-import { uid, ymd, type Project, type Task, type Subtask } from '../../core'
-import { removeTask, updateTask } from '../../data/repo'
-import { PRIORITY_LABEL, RECURRENCE_LABEL } from './selectors'
+import { SwipeRow } from '../../design/swipe'
+import { useToast } from '../../app/toast'
+import { useSettings } from '../../data/live'
+import {
+  db,
+  longDateTime,
+  uid,
+  ymd,
+  type Attachment,
+  type Project,
+  type Task,
+  type Subtask,
+  type Template
+} from '../../core'
+import {
+  addTaskFile,
+  dropTaskFile,
+  fileSize,
+  openNoteFile,
+  removeTask,
+  removeTemplate,
+  saveTemplate,
+  taskFiles,
+  updateTask
+} from '../../data/repo'
+import {
+  PRIORITY_LABEL,
+  RECURRENCE_LABEL,
+  REMINDER_LABEL,
+  blockersOf,
+  makesLoop,
+  reminderFor,
+  reminderLead,
+  type ReminderLead
+} from './selectors'
 import './tasks.css'
 
 const PRIORITIES: Task['priority'][] = ['critical', 'high', 'medium', 'low']
@@ -23,15 +55,37 @@ const withDay = (current: string | undefined, day: string): string | undefined =
 export default function TaskEditor({
   task,
   projects,
+  others,
   onClose
 }: {
   task: Task
   projects: Project[]
+  /** the rest of the tasks: dependencies and template names come from them */
+  others: Task[]
   onClose: () => void
 }) {
   const [draft, setDraft] = useState<Task>(task)
   const [sub, setSub] = useState('')
   const [saving, setSaving] = useState(false)
+  const [files, setFiles] = useState<Attachment[]>([])
+  const [tpls, setTpls] = useState<Template[]>([])
+  const [tplName, setTplName] = useState('')
+  const [showTpl, setShowTpl] = useState(false)
+  const [showBlockers, setShowBlockers] = useState(false)
+  const push = useToast(st => st.push)
+  const settings = useSettings()
+  const alertsOn = Boolean(settings?.notifications && settings?.notifTasks)
+
+  useEffect(() => {
+    let alive = true
+    void taskFiles(task.id).then(rows => alive && setFiles(rows))
+    void db.templates.toArray().then(rows => alive && setTpls(rows.sort((a, b) => a.name.localeCompare(b.name))))
+    return () => {
+      alive = false
+    }
+  }, [task.id])
+
+  const lead = reminderLead(draft)
 
   const patch = (p: Partial<Task>) => setDraft(d => ({ ...d, ...p }))
 
@@ -54,6 +108,8 @@ export default function TaskEditor({
         projectId: draft.projectId || undefined,
         dueAt: draft.dueAt,
         recurrence: draft.dueAt ? draft.recurrence : undefined,
+        reminderAt: draft.dueAt ? draft.reminderAt : undefined,
+        blockedBy: draft.blockedBy ?? [],
         estimateMin: draft.estimateMin,
         tags: draft.tags,
         subtasks: draft.subtasks
@@ -129,6 +185,137 @@ export default function TaskEditor({
       </div>
       {draft.recurrence && !draft.dueAt && (
         <p className="fw-hint">اختار تاريخ الاستحقاق الأول، والتكرار بيبدأ منه.</p>
+      )}
+
+      <div className="fw-editor__row">
+        <span className="fw-editor__k">تنبيه</span>
+        <div className="fw-chips">
+          {(['none', 'due', 'm10', 'h1'] as const).map(k => (
+            <Chip
+              key={k}
+              tone={lead === k ? 'gold' : 'plain'}
+              onClick={() => patch({ reminderAt: reminderFor(draft.dueAt, k as ReminderLead) })}
+            >
+              {REMINDER_LABEL[k]}
+            </Chip>
+          ))}
+          <Chip tone={lead === 'custom' ? 'gold' : 'plain'} onClick={() => patch({ reminderAt: reminderFor(draft.dueAt, 'm10') })}>
+            مخصص
+          </Chip>
+        </div>
+      </div>
+      {!draft.dueAt && <p className="fw-hint">التنبيه بيتعلق بتاريخ الاستحقاق، فاختار الموعد الأول.</p>}
+      {draft.dueAt && draft.reminderAt && (
+        <p className="fw-hint">
+          هيفكرك {longDateTime(draft.reminderAt)}
+          {alertsOn ? '' : ' — بس التنبيهات مقفولة من الإعدادات، افتحها عشان الإشعار يوصلك.'}
+        </p>
+      )}
+
+      <div className="fw-editor__row">
+        <span className="fw-editor__k">متوقف على</span>
+        <div className="fw-chips">
+          {blockersOf(draft, others).map(b => (
+            <Chip
+              key={b.id}
+              tone={b.status === 'done' ? 'plain' : 'gold'}
+              onClick={() => patch({ blockedBy: (draft.blockedBy ?? []).filter(id => id !== b.id) })}
+            >
+              {b.title}
+            </Chip>
+          ))}
+          <Chip tone="plain" onClick={() => setShowBlockers(v => !v)}>
+            {showBlockers ? 'اقفل' : 'اختار مهمة'}
+          </Chip>
+        </div>
+      </div>
+      {showBlockers && (
+        <div className="fw-picklist">
+          {others
+            .filter(t => t.status !== 'done' && t.status !== 'archived' && !(draft.blockedBy ?? []).includes(t.id))
+            .slice(0, 12)
+            .map(t => (
+              <button
+                type="button"
+                key={t.id}
+                className="fw-picklist__i"
+                disabled={makesLoop(draft, t.id, others)}
+                onClick={() => patch({ blockedBy: [...(draft.blockedBy ?? []), t.id] })}
+              >
+                {t.title}
+              </button>
+            ))}
+        </div>
+      )}
+
+      <div className="fw-editor__row">
+        <span className="fw-editor__k">قالب</span>
+        <div className="fw-chips">
+          {tpls.map(tp => (
+            <Chip
+              key={tp.id}
+              tone="plain"
+              onClick={() =>
+                patch({
+                  title: draft.title.trim() ? draft.title : tp.title,
+                  description: tp.description,
+                  priority: tp.priority,
+                  estimateMin: tp.estimateMin,
+                  tags: tp.tags,
+                  subtasks: tp.subtasks.map(title => ({ id: uid(), title, done: false }))
+                })
+              }
+            >
+              {tp.name}
+            </Chip>
+          ))}
+          <Chip tone="plain" onClick={() => setShowTpl(v => !v)}>
+            قالب جديد
+          </Chip>
+        </div>
+      </div>
+      {showTpl && (
+        <div className="fw-editor__line">
+          <input
+            className="fw-input fw-input--sm"
+            value={tplName}
+            onChange={e => setTplName(e.target.value)}
+            placeholder="اسم القالب"
+            aria-label="اسم القالب"
+          />
+          <Btn
+            kind="plain"
+            onClick={() => {
+              void saveTemplate(draft, tplName).then(tp => {
+                setTpls(list => [...list.filter(x => x.name !== tp.name), tp].sort((a, b) => a.name.localeCompare(b.name)))
+                setTplName('')
+                setShowTpl(false)
+                push(`اتحفظ القالب: ${tp.name}`)
+              })
+            }}
+          >
+            احفظ
+          </Btn>
+        </div>
+      )}
+      {showTpl && tpls.length > 0 && (
+        <div className="fw-picklist">
+          {tpls.map(tp => (
+            <div key={tp.id} className="fw-picklist__row">
+              <span>{tp.name}</span>
+              <button
+                type="button"
+                className="fw-editor__clear"
+                aria-label={`امسح قالب ${tp.name}`}
+                onClick={() => {
+                  void removeTemplate(tp.id).then(() => setTpls(list => list.filter(x => x.id !== tp.id)))
+                }}
+              >
+                <Icon.trash size={14} />
+              </button>
+            </div>
+          ))}
+        </div>
       )}
 
       <div className="fw-editor__row">
@@ -231,6 +418,39 @@ export default function TaskEditor({
             <Icon.plusSolid size={16} />
           </button>
         </div>
+      </div>
+
+      <div className="fw-files">
+        {files.map(f => (
+          <SwipeRow
+            key={f.id}
+            label="اسحب أكتر للحذف"
+            onDelete={() => {
+              void dropTaskFile(f).then(() => setFiles(list => list.filter(x => x.id !== f.id)))
+            }}
+          >
+            <button type="button" className="fw-file" onClick={() => void openNoteFile(f)}>
+              <Icon.download size={16} />
+              <span className="fw-file__n">{f.name}</span>
+              <span className="fw-file__s">{fileSize(f.size)}</span>
+            </button>
+          </SwipeRow>
+        ))}
+        <label className="fw-file fw-file--add">
+          <Icon.plus size={16} />
+          <span className="fw-file__n">أضف ملف للمهمة</span>
+          <input
+            type="file"
+            className="fw-file__input"
+            aria-label="اختر ملف للمهمة"
+            onChange={e => {
+              const file = e.target.files?.[0]
+              e.target.value = ''
+              if (!file) return
+              void addTaskFile(draft.id, file).then(async () => setFiles(await taskFiles(draft.id)))
+            }}
+          />
+        </label>
       </div>
 
       <div className="fw-editor__acts">

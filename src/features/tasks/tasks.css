@@ -216,3 +216,39 @@
   color: var(--fw-txt-2);
   font-size: var(--fw-small, 13px);
 }
+
+/* picking what a task waits on, and managing templates */
+.fw-picklist {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 200px;
+  overflow-y: auto;
+  padding: var(--fw-s2);
+  border: 1px solid var(--fw-stroke);
+  border-radius: var(--fw-r-tile);
+  background: var(--fw-surface-2);
+}
+
+.fw-picklist__i,
+.fw-picklist__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fw-s2);
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--fw-r-btn);
+  background: transparent;
+  color: var(--fw-txt);
+  font-size: var(--fw-f-sm);
+  text-align: start;
+}
+
+.fw-picklist__i:disabled {
+  opacity: 0.45;
+}
+
+.fw-trow__tm .is-blocked {
+  color: var(--fw-gold);
+}

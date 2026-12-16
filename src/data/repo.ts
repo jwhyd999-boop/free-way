@@ -20,7 +20,8 @@ import {
   type Project,
   type Page,
   type NoteRevision,
-  type Attachment
+  type Attachment,
+  type Template
 } from '../core'
 import { nextDue } from '../features/tasks/selectors'
 import {
@@ -32,6 +33,8 @@ import {
   pushEvent,
   pushNote,
   pushProject,
+  pushTemplate,
+  purgeAttachmentsFor,
   removeAttachment,
   uploadAttachment
 } from '../sync'
@@ -204,6 +207,7 @@ export async function updateTask(id: string, patch: Partial<Task>): Promise<void
 
 /** A delete is a tombstone: the row goes locally, the server keeps the mark. */
 export async function removeTask(id: string): Promise<void> {
+  await purgeAttachmentsFor(id)
   await db.tasks.delete(id)
   pushDelete('tasks', id)
 }
@@ -412,13 +416,13 @@ export async function saveSettings(patch: Partial<Settings>): Promise<void> {
   await db.settings.put({ ...current, ...patch, id: 'app' })
 }
 
-/* ---------- files on a note ---------- */
+/* ---------- files on a task or a note ---------- */
 /** Keeps the file on the device first, then sends it up when there is a connection. */
-export async function addNoteFile(pageId: string, file: File): Promise<Attachment> {
+export async function addFile(ownerType: 'task' | 'page', ownerId: string, file: File): Promise<Attachment> {
   const row: Attachment = {
     id: uid(),
-    ownerType: 'page',
-    ownerId: pageId,
+    ownerType,
+    ownerId,
     name: file.name || 'ملف',
     mime: file.type || 'application/octet-stream',
     size: file.size,
@@ -430,12 +434,18 @@ export async function addNoteFile(pageId: string, file: File): Promise<Attachmen
   return row
 }
 
-export async function noteFiles(pageId: string): Promise<Attachment[]> {
-  const rows = await db.attachments.where('ownerId').equals(pageId).toArray()
-  return rows.filter(a => a.ownerType === 'page').sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+/** Files of one task or one note, oldest first. */
+export async function filesOf(ownerId: string, ownerType: 'task' | 'page'): Promise<Attachment[]> {
+  const rows = await db.attachments.where('ownerId').equals(ownerId).toArray()
+  return rows.filter(a => a.ownerType === ownerType).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
 }
 
+export const addNoteFile = (pageId: string, file: File) => addFile('page', pageId, file)
+export const noteFiles = (pageId: string) => filesOf(pageId, 'page')
+export const addTaskFile = (taskId: string, file: File) => addFile('task', taskId, file)
+export const taskFiles = (taskId: string) => filesOf(taskId, 'task')
 export const dropNoteFile = removeAttachment
+export const dropTaskFile = removeAttachment
 
 /** Opens a file: the copy on the device if it is still here, otherwise a short-lived link. */
 export async function openNoteFile(a: Attachment): Promise<void> {
@@ -449,4 +459,36 @@ export function fileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} بايت`
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} ك.ب`
   return `${(bytes / 1024 / 1024).toFixed(1)} م.ب`
+}
+
+/* ---------- task templates ---------- */
+/** Everything a template carries, taken from a task. */
+export function templateFromTask(task: Task, name: string): Omit<Template, 'id' | 'createdAt' | 'updatedAt'> {
+  return {
+    name: name.trim() || task.title.trim() || 'قالب',
+    title: task.title,
+    description: task.description,
+    priority: task.priority,
+    estimateMin: task.estimateMin,
+    tags: task.tags,
+    subtasks: task.subtasks.map(s => s.title)
+  }
+}
+
+/** Saves a task's shape as a template, or replaces the one with the same name. */
+export async function saveTemplate(task: Task, name: string): Promise<Template> {
+  const body = templateFromTask(task, name)
+  const all = await db.templates.toArray()
+  const same = all.find(t => t.name.trim() === body.name)
+  const row: Template = same
+    ? { ...same, ...body, updatedAt: nowISO() }
+    : { id: uid(), createdAt: nowISO(), ...body }
+  await db.templates.put(row)
+  pushTemplate(row)
+  return row
+}
+
+export async function removeTemplate(id: string): Promise<void> {
+  await db.templates.delete(id)
+  pushDelete('templates', id)
 }

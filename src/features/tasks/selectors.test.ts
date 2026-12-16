@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import type { Task } from '../../core'
-import { dueLabel, filterTasks, groupTasks, sortTasks, taskCounts } from './selectors'
+import {
+  REMINDER_LABEL,
+  blockedLabel,
+  blockersOf,
+  dueLabel,
+  filterTasks,
+  groupTasks,
+  isBlocked,
+  makesLoop,
+  reminderFor,
+  reminderLead,
+  sortTasks,
+  taskCounts
+} from './selectors'
 
 const NOW = new Date('2026-12-15T14:30:00')
 

@@ -12,6 +12,7 @@ import {
   dueLabel,
   filterTasks,
   groupTasks,
+  blockedLabel,
   subtaskProgress,
   taskCounts,
   type TaskFilter
@@ -162,6 +163,18 @@ export default function TasksScreen() {
                             <span>{subtaskProgress(t)}</span>
                           </>
                         )}
+                        {!done && blockedLabel(t, tasks ?? []) && (
+                          <>
+                            <span className="fw-dot" />
+                            <span className="is-blocked">{blockedLabel(t, tasks ?? [])}</span>
+                          </>
+                        )}
+                        {t.reminderAt && !done && (
+                          <>
+                            <span className="fw-dot" />
+                            <span>منبّه</span>
+                          </>
+                        )}
                       </span>
                     </button>
                   </div>
@@ -209,7 +222,14 @@ export default function TasksScreen() {
         </div>
       )}
 
-      {editing && <TaskEditor task={editing} projects={projects ?? []} onClose={() => setOpenId(null)} />}
+      {editing && (
+        <TaskEditor
+          task={editing}
+          projects={projects ?? []}
+          others={(tasks ?? []).filter(t => t.id !== editing.id)}
+          onClose={() => setOpenId(null)}
+        />
+      )}
     </div>
   )
 }

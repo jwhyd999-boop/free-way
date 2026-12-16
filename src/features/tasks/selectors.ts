@@ -171,3 +171,65 @@ export function nextDue(dueAt: string, rec: Recurrence, now: Date): string | nul
   if (rec.until && ymd(next) > rec.until.slice(0, 10)) return null
   return next.toISOString()
 }
+
+/* ---------- dependencies ---------- */
+/** The tasks this one waits on, in the order they were picked. */
+export function blockersOf(task: Task, tasks: Task[]): Task[] {
+  return (task.blockedBy ?? []).map(id => tasks.find(t => t.id === id)).filter((t): t is Task => Boolean(t))
+}
+
+/** Still waiting while any task it depends on is not finished. */
+export function isBlocked(task: Task, tasks: Task[]): boolean {
+  return blockersOf(task, tasks).some(t => t.status !== 'done' && t.status !== 'archived')
+}
+
+/** Short line for the list: «متوقف على ٢». */
+export function blockedLabel(task: Task, tasks: Task[]): string | undefined {
+  const waiting = blockersOf(task, tasks).filter(t => t.status !== 'done' && t.status !== 'archived')
+  if (waiting.length === 0) return undefined
+  return `متوقف على ${waiting.length === 1 ? waiting[0].title : `${waiting.length} مهام`}`
+}
+
+/** Would making `blockerId` a dependency of `task` create a loop? */
+export function makesLoop(task: Task, blockerId: string, tasks: Task[]): boolean {
+  if (blockerId === task.id) return true
+  const seen = new Set<string>()
+  const walk = (id: string): boolean => {
+    if (id === task.id) return true
+    if (seen.has(id)) return false
+    seen.add(id)
+    const t = tasks.find(x => x.id === id)
+    return (t?.blockedBy ?? []).some(walk)
+  }
+  return walk(blockerId)
+}
+
+/* ---------- reminders ---------- */
+export type ReminderLead = 'none' | 'due' | 'm10' | 'h1' | 'custom'
+
+export const REMINDER_LABEL: Record<Exclude<ReminderLead, 'custom'>, string> = {
+  none: 'من غير تنبيه',
+  due: 'في الميعاد',
+  m10: 'قبل ١٠ دقايق',
+  h1: 'قبل ساعة'
+}
+
+/** Where the reminder sits relative to the due date, for the editor's chips. */
+export function reminderLead(task: Pick<Task, 'dueAt' | 'reminderAt'>, leadMinutes = 10): ReminderLead {
+  if (!task.reminderAt) return 'none'
+  if (!task.dueAt) return 'custom'
+  const diff = Math.round((new Date(task.dueAt).getTime() - new Date(task.reminderAt).getTime()) / 60000)
+  if (diff === 0) return 'due'
+  if (diff === leadMinutes) return 'm10'
+  if (diff === 60) return 'h1'
+  return 'custom'
+}
+
+/** The reminder time a lead choice means, or undefined for «من غير تنبيه». */
+export function reminderFor(dueAt: string | undefined, lead: ReminderLead): string | undefined {
+  if (lead === 'none') return undefined
+  if (!dueAt) return undefined
+  const due = new Date(dueAt).getTime()
+  const before = lead === 'due' ? 0 : lead === 'h1' ? 60 : lead === 'm10' ? 10 : 0
+  return new Date(due - before * 60000).toISOString()
+}
