@@ -1,0 +1,273 @@
+/* Focus module — the ring, the presets, the week bars, the zen overlay. */
+
+.fw-focus {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fw-s2);
+  padding-bottom: var(--fw-s5);
+}
+
+.fw-card.fw-focus__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--fw-s3);
+  padding-top: var(--fw-s4);
+}
+
+.fw-focus__ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.fw-focus__svg {
+  transform: rotate(-90deg);
+}
+
+.fw-focus__mid {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.fw-focus__t {
+  font-size: 42px;
+  font-weight: var(--fw-w-heavy);
+  letter-spacing: -0.03em;
+  color: var(--fw-txt);
+  font-variant-numeric: tabular-nums;
+}
+
+.fw-focus__l {
+  font-size: var(--fw-micro);
+  color: var(--fw-txt-4);
+}
+
+.fw-focus__task {
+  font-size: var(--fw-meta);
+  color: var(--fw-gold);
+  max-width: 90%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fw-focus__presets {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.fw-focus__preset {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 0;
+  border-radius: 16px;
+  background: var(--fw-fill-1);
+  border: 1px solid var(--fw-stroke-2);
+  color: var(--fw-txt);
+}
+
+.fw-focus__preset b {
+  font-size: 15px;
+  font-weight: var(--fw-w-heavy);
+  font-variant-numeric: tabular-nums;
+}
+
+.fw-focus__preset span {
+  font-size: 10px;
+  color: var(--fw-txt-4);
+}
+
+.fw-focus__preset:active {
+  background: var(--fw-gold-a06);
+  border-color: var(--fw-gold-a38);
+}
+
+.fw-focus__sel {
+  width: 100%;
+}
+
+.fw-focus__acts {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+}
+
+.fw-focus__acts .fw-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ---------- today ---------- */
+.fw-card.fw-focus__today {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fw-s2);
+}
+
+.fw-focus__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fw-focus__k {
+  font-size: var(--fw-micro);
+  color: var(--fw-txt-4);
+}
+
+.fw-focus__v {
+  font-size: var(--fw-meta);
+  font-weight: var(--fw-w-mid);
+  color: var(--fw-txt);
+  font-variant-numeric: tabular-nums;
+}
+
+.fw-focus__row--muted {
+  font-size: var(--fw-tiny);
+  color: var(--fw-txt-4);
+}
+
+.fw-bar {
+  height: 6px;
+  border-radius: 99px;
+  background: var(--fw-fill-2);
+  overflow: hidden;
+}
+
+.fw-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #f7d9a0, #d9a24a);
+  box-shadow: 0 0 12px var(--fw-gold-a22);
+}
+
+.fw-focus__week {
+  display: flex;
+  gap: 8px;
+  height: 84px;
+  align-items: flex-end;
+  padding-top: 4px;
+}
+
+.fw-focus__day {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+}
+
+.fw-focus__day span {
+  font-size: 9.5px;
+  color: var(--fw-txt-4);
+}
+
+.fw-focus__track {
+  flex: 1;
+  width: 100%;
+  border-radius: 8px;
+  background: var(--fw-fill-1);
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+
+.fw-focus__track i {
+  width: 100%;
+  border-radius: 8px;
+  background: var(--fw-fill-4);
+}
+
+.fw-focus__track i.is-today {
+  background: linear-gradient(180deg, #f7d9a0, #c8923f);
+  box-shadow: 0 0 12px var(--fw-gold-a22);
+}
+
+/* ---------- sessions ---------- */
+.fw-card.fw-focus__list {
+  padding: 4px;
+}
+
+.fw-focus__sess {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 10px;
+}
+
+.fw-focus__sess-t {
+  font-size: var(--fw-tiny);
+  color: var(--fw-txt-4);
+  font-variant-numeric: tabular-nums;
+  min-width: 52px;
+}
+
+.fw-focus__sess-n {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fw-meta);
+  color: var(--fw-txt-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fw-focus__sess-m {
+  font-size: var(--fw-tiny);
+  color: var(--fw-gold);
+}
+
+/* ---------- distraction-free ---------- */
+.fw-zen {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--fw-s4);
+  background: radial-gradient(120% 80% at 50% 0%, #171310 0%, #08070a 62%);
+}
+
+.fw-zen__x {
+  position: absolute;
+  top: 18px;
+  inset-inline-start: 18px;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--fw-fill-1);
+  border: 1px solid var(--fw-stroke);
+  color: var(--fw-txt-3);
+}
+
+.fw-zen__ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.fw-zen__hint {
+  font-size: var(--fw-tiny);
+  color: var(--fw-txt-4);
+}

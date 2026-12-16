@@ -1,0 +1,292 @@
+/* Habits module — the summary card, the habit cards and the dots. */
+
+.fw-habits-screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fw-s2);
+  padding-bottom: var(--fw-s5);
+}
+
+/* ---------- summary ---------- */
+.fw-card.fw-hsum {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fw-s3);
+}
+
+.fw-hsum__top {
+  display: flex;
+  align-items: center;
+  gap: var(--fw-s3);
+}
+
+.fw-hsum__txt {
+  flex: 1;
+  min-width: 0;
+}
+
+.fw-hsum__n {
+  font-size: 22px;
+  font-weight: var(--fw-w-heavy);
+  color: var(--fw-txt);
+  letter-spacing: -0.02em;
+}
+
+.fw-hsum__m {
+  font-size: var(--fw-micro);
+  color: var(--fw-txt-4);
+  margin-top: 2px;
+}
+
+.fw-hsum__streak {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 7px 12px;
+  border-radius: 16px;
+  background: var(--fw-gold-a06);
+  border: 1px solid var(--fw-gold-a22);
+  color: var(--fw-gold);
+}
+
+.fw-hsum__streak span {
+  font-size: 17px;
+  font-weight: var(--fw-w-heavy);
+  line-height: 1.1;
+}
+
+.fw-hsum__streak em {
+  font-style: normal;
+  font-size: 9px;
+  color: var(--fw-txt-4);
+}
+
+.fw-hsum__switch {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--fw-fill-1);
+  border: 1px solid var(--fw-stroke-2);
+}
+
+.fw-hsum__switch button {
+  flex: 1;
+  padding: 6px 0;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 11px;
+  color: var(--fw-txt-4);
+}
+
+.fw-hsum__switch button.on {
+  background: var(--fw-fill-3);
+  color: var(--fw-txt);
+}
+
+/* ---------- four-week bars ---------- */
+.fw-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--fw-s2);
+  height: 108px;
+}
+
+.fw-bars__col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+}
+
+.fw-bars__track {
+  flex: 1;
+  width: 100%;
+  border-radius: 10px;
+  background: var(--fw-fill-1);
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+
+.fw-bars__fill {
+  width: 100%;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #f7d9a0, #c8923f);
+  box-shadow: 0 0 14px var(--fw-gold-a22);
+}
+
+.fw-bars__v {
+  font-size: 10.5px;
+  color: var(--fw-txt-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.fw-bars__l {
+  font-size: 9.5px;
+  color: var(--fw-txt-4);
+  text-align: center;
+  line-height: 1.2;
+}
+
+/* ---------- habit card ---------- */
+.fw-card.fw-hcard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fw-s2);
+}
+
+.fw-hcard__top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fw-hcard__ic {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--fw-fill-2);
+  color: var(--fw-txt-3);
+  flex: 0 0 36px;
+}
+
+.fw-hcard__ic.is-done {
+  background: var(--fw-gold-a06);
+  border: 1px solid var(--fw-gold-a22);
+  color: var(--fw-gold);
+}
+
+.fw-hcard__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: start;
+}
+
+.fw-hcard__n {
+  font-size: 14.5px;
+  font-weight: var(--fw-w-mid);
+  color: var(--fw-txt);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fw-hcard__m {
+  font-size: var(--fw-tiny);
+  color: var(--fw-txt-4);
+}
+
+.fw-hcard__check {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: var(--fw-fill-1);
+  border: 1px solid var(--fw-stroke);
+  color: var(--fw-txt-4);
+  flex: 0 0 34px;
+}
+
+.fw-hcard__check.is-done {
+  background: linear-gradient(160deg, #f7d9a0, #d9a24a);
+  border-color: transparent;
+  color: #1a1206;
+  box-shadow: 0 6px 18px var(--fw-gold-a22);
+}
+
+.fw-hcard__full {
+  font-size: var(--fw-tiny);
+  color: var(--fw-gold);
+}
+
+/* ---------- the seven dots ---------- */
+.fw-hdots {
+  display: flex;
+  gap: 6px;
+}
+
+.fw-hdot {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 0;
+  border-radius: 10px;
+}
+
+.fw-hdot__l {
+  font-size: 9.5px;
+  color: var(--fw-txt-4);
+}
+
+.fw-hdot__c {
+  width: 100%;
+  height: 7px;
+  border-radius: 99px;
+  background: var(--fw-fill-2);
+}
+
+.fw-hdot.is-done .fw-hdot__c {
+  background: linear-gradient(90deg, #f7d9a0, #d9a24a);
+  box-shadow: 0 0 10px var(--fw-gold-a22);
+}
+
+.fw-hdot.is-today .fw-hdot__l {
+  color: var(--fw-gold);
+  font-weight: var(--fw-w-mid);
+}
+
+.fw-hdot.is-today .fw-hdot__c {
+  outline: 1px solid var(--fw-gold-a38);
+  outline-offset: 2px;
+}
+
+/* ---------- sheet bits ---------- */
+.fw-glyphs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.fw-glyph {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--fw-fill-1);
+  border: 1px solid var(--fw-stroke-2);
+  color: var(--fw-txt-3);
+}
+
+.fw-glyph.on {
+  background: var(--fw-gold-a06);
+  border-color: var(--fw-gold-a38);
+  color: var(--fw-gold);
+}
+
+.fw-hint {
+  font-size: var(--fw-tiny);
+  color: var(--fw-txt-4);
+  line-height: 1.6;
+}
+
+.fw-link-danger {
+  width: 100%;
+  padding: 10px 0;
+  font-family: inherit;
+  font-size: var(--fw-tiny);
+  color: var(--fw-red);
+  text-align: center;
+}

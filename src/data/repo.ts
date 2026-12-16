@@ -5,11 +5,26 @@
    and then hands the same row to the sync queue. Nothing else
    in src/app or src/features calls db.* directly for a write.
    ============================================================ */
-import { db, uid, nowISO, type Task, type HabitLog, type Status, type CalEvent, type Project, type Page } from '../core'
-import { pushTask, pushHabitLog, pushDelete, pushEvent, pushNote } from '../sync'
+import {
+  db,
+  uid,
+  nowISO,
+  defaultSettings,
+  type Task,
+  type Habit,
+  type HabitLog,
+  type FocusSession,
+  type Settings,
+  type Status,
+  type CalEvent,
+  type Project,
+  type Page
+} from '../core'
+import { pushTask, pushHabit, pushHabitLog, pushDelete, pushEvent, pushNote } from '../sync'
 
 /** The Supabase table name a tombstone has to be queued against. */
 const HABIT_LOGS = 'habit_logs'
+const HABITS = 'habits'
 
 export async function createTask(patch: Partial<Task>): Promise<Task> {
   const now = nowISO()
@@ -161,4 +176,69 @@ export async function removeNote(id: string): Promise<void> {
 export async function restoreNote(page: Page): Promise<void> {
   await db.pages.put({ ...page, updatedAt: nowISO() })
   pushNote({ ...page, updatedAt: nowISO() })
+}
+
+/* ---------- habits ---------- */
+
+export async function createHabit(patch: Partial<Habit> & { name: string }): Promise<Habit> {
+  const now = nowISO()
+  const habit: Habit = {
+    ...patch,
+    id: uid(),
+    name: patch.name.trim(),
+    icon: patch.icon ?? 'heart',
+    targetPerWeek: patch.targetPerWeek ?? 7,
+    archived: patch.archived ?? false,
+    createdAt: now,
+    updatedAt: now
+  }
+  await db.habits.put(habit)
+  pushHabit(habit)
+  return habit
+}
+
+export async function updateHabit(id: string, patch: Partial<Habit>): Promise<void> {
+  const habit = await db.habits.get(id)
+  if (!habit) return
+  const next: Habit = { ...habit, ...patch, id: habit.id, updatedAt: nowISO() }
+  await db.habits.put(next)
+  pushHabit(next)
+}
+
+/** Archiving keeps the history; the habit just stops showing up. */
+export async function archiveHabit(id: string): Promise<void> {
+  await updateHabit(id, { archived: true })
+}
+
+export async function restoreHabit(id: string): Promise<void> {
+  await updateHabit(id, { archived: false })
+}
+
+/** Only for a habit that never had a log worth keeping. */
+export async function removeHabit(id: string): Promise<void> {
+  const logs = await db.habitLogs.where('habitId').equals(id).toArray()
+  await db.transaction('rw', [db.habits, db.habitLogs], async () => {
+    await db.habits.delete(id)
+    if (logs.length) await db.habitLogs.bulkDelete(logs.map(l => l.id))
+  })
+  for (const l of logs) pushDelete(HABIT_LOGS, l.id)
+  pushDelete(HABITS, id)
+}
+
+/* ---------- focus ---------- */
+
+/** Sessions stay on the device: there is no sessions table on the server yet. */
+export async function addSession(session: Omit<FocusSession, 'id'> & { id?: string }): Promise<FocusSession> {
+  const row: FocusSession = { ...session, id: session.id ?? uid() }
+  await db.sessions.put(row)
+  return row
+}
+
+export async function removeSession(id: string): Promise<void> {
+  await db.sessions.delete(id)
+}
+
+export async function saveSettings(patch: Partial<Settings>): Promise<void> {
+  const current = (await db.settings.get('app')) ?? defaultSettings
+  await db.settings.put({ ...current, ...patch, id: 'app' })
 }

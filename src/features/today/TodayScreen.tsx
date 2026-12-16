@@ -177,9 +177,9 @@ export default function TodayScreen() {
           <SectionHead
             title="العادات"
             action={
-              <span className="fw-sec__l">
+              <button type="button" className="fw-sec__l" onClick={() => navigate('/habits')}>
                 {habitRows.filter(h => h.done).length} خلصوا النهاردة
-              </span>
+              </button>
             }
           />
           <Card>

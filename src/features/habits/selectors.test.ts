@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest'
+import type { Habit, HabitLog } from '../../core'
+import { bestStreak, habitStat, lastDays, sortHabits, todayTally, weeklyBars, weekdayLetter } from './selectors'
+
+const NOW = new Date(2026, 11, 16, 9, 0, 0) // Wednesday 16 Dec 2026, local time
+
+const habit = (id: string, patch: Partial<Habit> = {}): Habit => ({
+  id,
+  name: id,
+  icon: 'heart',
+  targetPerWeek: 7,
+  archived: false,
+  createdAt: '2026-11-01T00:00:00.000Z',
+  ...patch
+})
+
+const log = (habitId: string, date: string): HabitLog => ({ id: `${habitId}-${date}`, habitId, date })
+
+describe('lastDays', () => {
+  it('counts back from today, oldest first', () => {
+    expect(lastDays(3, NOW)).toEqual(['2026-12-14', '2026-12-15', '2026-12-16'])
+  })
+})
+
+describe('weekdayLetter', () => {
+  it('is the one-letter Arabic day the dots use', () => {
+    expect(weekdayLetter('2026-12-16')).toBe('ر') // Wednesday
+    expect(weekdayLetter('2026-12-18')).toBe('ج') // Friday
+  })
+})
+
+describe('habitStat', () => {
+  it('counts a streak that runs up to today', () => {
+    const logs = [log('h', '2026-12-14'), log('h', '2026-12-15'), log('h', '2026-12-16')]
+    const s = habitStat(habit('h'), logs, NOW)
+    expect(s.doneToday).toBe(true)
+    expect(s.streak).toBe(3)
+    expect(s.weekCount).toBe(3)
+  })
+
+  it('keeps the streak alive when today is not ticked yet', () => {
+    const logs = [log('h', '2026-12-14'), log('h', '2026-12-15')]
+    const s = habitStat(habit('h'), logs, NOW)
+    expect(s.doneToday).toBe(false)
+    expect(s.streak).toBe(2)
+  })
+
+  it('breaks the streak on a missed day', () => {
+    const logs = [log('h', '2026-12-12'), log('h', '2026-12-13')]
+    expect(habitStat(habit('h'), logs, NOW).streak).toBe(0)
+  })
+
+  it('measures the rate over the last thirty days', () => {
+    const logs = lastDays(15, NOW).map(d => log('h', d))
+    expect(habitStat(habit('h'), logs, NOW).rate).toBe(50)
+  })
+
+  it('gives seven dots ending today', () => {
+    const s = habitStat(habit('h'), [log('h', '2026-12-16')], NOW)
+    expect(s.dots).toHaveLength(7)
+    expect(s.dots[6]).toMatchObject({ date: '2026-12-16', today: true, done: true })
+    expect(s.dots[0].date).toBe('2026-12-10')
+  })
+})
+
+describe('sortHabits', () => {
+  it('puts what is still open today first', () => {
+    const habits = [habit('done'), habit('open')]
+    const logs = [log('done', '2026-12-16')]
+    expect(sortHabits(habits, logs, NOW).map(h => h.id)).toEqual(['open', 'done'])
+  })
+
+  it('leaves archived habits out', () => {
+    expect(sortHabits([habit('a'), habit('b', { archived: true })], [], NOW).map(h => h.id)).toEqual(['a'])
+  })
+})
+
+describe('todayTally and bestStreak', () => {
+  it('counts how many habits are ticked today', () => {
+    const habits = [habit('a'), habit('b'), habit('c', { archived: true })]
+    expect(todayTally(habits, [log('a', '2026-12-16')], NOW)).toEqual({ done: 1, total: 2 })
+  })
+
+  it('reports the longest run across the habits', () => {
+    const habits = [habit('a'), habit('b')]
+    const logs = [
+      log('a', '2026-12-16'),
+      log('b', '2026-12-16'),
+      log('b', '2026-12-15'),
+      log('b', '2026-12-14')
+    ]
+    expect(bestStreak(habits, logs, NOW)).toBe(3)
+  })
+})
+
+describe('weeklyBars', () => {
+  it('returns one bar per week, oldest first, capped at 100%', () => {
+    const bars = weeklyBars([habit('a', { targetPerWeek: 2 })], [], NOW, 4)
+    expect(bars).toHaveLength(4)
+    expect(bars[3].label).toBe('الأسبوع ده')
+    expect(bars[0].pct).toBe(0)
+  })
+
+  it('hits 100% when the weekly target is met', () => {
+    const logs = ['2026-12-14', '2026-12-16'].map(d => log('a', d))
+    const bars = weeklyBars([habit('a', { targetPerWeek: 2 })], logs, NOW, 1)
+    expect(bars[0]).toMatchObject({ pct: 100, done: 2, possible: 2 })
+  })
+})

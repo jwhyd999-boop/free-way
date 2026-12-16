@@ -13,6 +13,8 @@ const CalendarScreen = lazy(() => import('../features/calendar/CalendarScreen'))
 const BoardsScreen = lazy(() => import('../features/boards/BoardsScreen'))
 const NotesScreen = lazy(() => import('../features/notes/NotesScreen'))
 const NoteEditor = lazy(() => import('../features/notes/NoteEditor'))
+const HabitsScreen = lazy(() => import('../features/habits/HabitsScreen'))
+const FocusScreen = lazy(() => import('../features/focus/FocusScreen'))
 
 const MODULE_LABEL: Record<string, string> = {
   notes: 'المعرفة'
@@ -82,6 +84,22 @@ function Root() {
           element={
             <Suspense fallback={<Loading />}>
               <BoardsScreen />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/habits"
+          element={
+            <Suspense fallback={<Loading />}>
+              <HabitsScreen />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/focus"
+          element={
+            <Suspense fallback={<Loading />}>
+              <FocusScreen />
             </Suspense>
           }
         />

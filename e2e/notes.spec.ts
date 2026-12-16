@@ -65,6 +65,8 @@ test('a note can be pinned, and a deleted one can be brought back', async ({ pag
   await expect(page.getByText('مفيش ملاحظات لسه')).toBeVisible()
 
   await page.getByRole('button', { name: 'تراجع' }).click()
+  // the restore is a write: wait for the row to be back before reloading
+  await expect(page.getByText('ملاحظة مؤقتة')).toBeVisible()
   await page.reload()
   await expect(page.getByText('ملاحظة مؤقتة')).toBeVisible()
 })
