@@ -105,6 +105,8 @@ export interface Page {
   html?: string
   tags: string[]
   journalDate?: string
+  /** kept at the top of the knowledge list */
+  pinned?: boolean
   createdAt: string
   updatedAt: string
 }

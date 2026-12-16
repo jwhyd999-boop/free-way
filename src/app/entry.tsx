@@ -11,6 +11,8 @@ const TasksScreen = lazy(() => import('../features/tasks/TasksScreen'))
 const MoneyScreen = lazy(() => import('../features/money/MoneyScreen'))
 const CalendarScreen = lazy(() => import('../features/calendar/CalendarScreen'))
 const BoardsScreen = lazy(() => import('../features/boards/BoardsScreen'))
+const NotesScreen = lazy(() => import('../features/notes/NotesScreen'))
+const NoteEditor = lazy(() => import('../features/notes/NoteEditor'))
 
 const MODULE_LABEL: Record<string, string> = {
   notes: 'المعرفة'
@@ -80,6 +82,22 @@ function Root() {
           element={
             <Suspense fallback={<Loading />}>
               <BoardsScreen />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/notes"
+          element={
+            <Suspense fallback={<Loading />}>
+              <NotesScreen />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/notes/:id"
+          element={
+            <Suspense fallback={<Loading />}>
+              <NoteEditor />
             </Suspense>
           }
         />

@@ -11,45 +11,6 @@
   padding: 0 2px var(--fw-s2);
 }
 
-.fw-search {
-  display: flex;
-  align-items: center;
-  gap: var(--fw-s2);
-  height: 42px;
-  padding: 0 var(--fw-s3);
-  border-radius: var(--fw-r-pill);
-  background: var(--fw-fill-1);
-  border: 1px solid var(--fw-stroke);
-  color: var(--fw-txt-4);
-}
-
-.fw-search input {
-  flex: 1;
-  min-width: 0;
-  background: none;
-  border: 0;
-  outline: none;
-  color: var(--fw-txt);
-  font-family: inherit;
-  font-size: var(--fw-meta);
-}
-
-.fw-search input::placeholder {
-  color: var(--fw-txt-4);
-}
-
-.fw-chips {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding: 2px;
-}
-
-.fw-chips::-webkit-scrollbar {
-  display: none;
-}
-
 /* ---------- list ---------- */
 .fw-card.fw-tlist {
   padding: 6px;

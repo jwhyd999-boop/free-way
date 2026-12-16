@@ -14,7 +14,8 @@ import {
   type Habit,
   type HabitLog,
   type Settings,
-  type Project
+  type Project,
+  type Page
 } from '../core'
 import { moneyDb, type Budget, type MoneyAccount, type Txn } from '../money'
 
@@ -43,3 +44,5 @@ export const useMoney = (): { accounts: MoneyAccount[]; txns: Txn[]; budgets: Bu
 
 export const useProjects = (): Project[] | undefined =>
   useLiveQuery(() => db.projects.filter(p => !p.archived).toArray(), [], undefined)
+
+export const useNotes = (): Page[] | undefined => useLiveQuery(() => db.pages.toArray(), [], undefined)

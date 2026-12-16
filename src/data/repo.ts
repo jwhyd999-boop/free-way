@@ -5,8 +5,8 @@
    and then hands the same row to the sync queue. Nothing else
    in src/app or src/features calls db.* directly for a write.
    ============================================================ */
-import { db, uid, nowISO, type Task, type HabitLog, type Status, type CalEvent, type Project } from '../core'
-import { pushTask, pushHabitLog, pushDelete, pushEvent } from '../sync'
+import { db, uid, nowISO, type Task, type HabitLog, type Status, type CalEvent, type Project, type Page } from '../core'
+import { pushTask, pushHabitLog, pushDelete, pushEvent, pushNote } from '../sync'
 
 /** The Supabase table name a tombstone has to be queued against. */
 const HABIT_LOGS = 'habit_logs'
@@ -124,4 +124,41 @@ export async function createBoard(
   }
   await db.projects.put(board)
   return board
+}
+
+export async function createNote(patch: Partial<Page> = {}): Promise<Page> {
+  const now = nowISO()
+  const page: Page = {
+    id: uid(),
+    title: '',
+    icon: '',
+    tags: [],
+    blocks: [],
+    html: '',
+    createdAt: now,
+    updatedAt: now,
+    ...patch
+  }
+  await db.pages.put(page)
+  pushNote(page)
+  return page
+}
+
+export async function updateNote(id: string, patch: Partial<Page>): Promise<void> {
+  const page = await db.pages.get(id)
+  if (!page) return
+  const next: Page = { ...page, ...patch, id: page.id, updatedAt: nowISO() }
+  await db.pages.put(next)
+  pushNote(next)
+}
+
+export async function removeNote(id: string): Promise<void> {
+  await db.pages.delete(id)
+  pushDelete('notes', id)
+}
+
+/** Puts a deleted note back exactly as it was (the undo path). */
+export async function restoreNote(page: Page): Promise<void> {
+  await db.pages.put({ ...page, updatedAt: nowISO() })
+  pushNote({ ...page, updatedAt: nowISO() })
 }
