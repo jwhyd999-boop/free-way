@@ -1,4 +1,4 @@
-import { test } from '@playwright/test'
+import { test } from './fixtures'
 
 /* The shelf at its real size, then the same five icons at 4× (active + resting),
    cloned from the live DOM so the zoom shows the real shapes, not a redraw. */

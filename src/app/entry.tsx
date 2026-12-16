@@ -2,9 +2,18 @@ import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter, Navigate, Route, Routes, useParams } from 'react-router'
 import Shell from './Shell'
+import { setAuthHost } from '../auth'
+import { saveSettings } from '../data/repo'
 import '../design/tokens.css'
 import '../design/base.css'
 import '../design/primitives.css'
+
+/* The rebuilt shell reads Dexie live, so a pull needs no reload: the screens
+   repaint by themselves. Settings writes go through the same repo as everything else. */
+setAuthHost({
+  reload: async () => {},
+  saveSettings: async patch => saveSettings(patch)
+})
 
 const TodayScreen = lazy(() => import('../features/today/TodayScreen'))
 const TasksScreen = lazy(() => import('../features/tasks/TasksScreen'))

@@ -9,6 +9,7 @@ import { useUi } from './ui'
 import { Toasts } from './toast.tsx'
 import Palette from '../features/search/Palette'
 import { LockScreen, useLock } from '../features/lock/LockGate'
+import { AuthGate } from '../features/auth/AuthGate'
 import './shell.css'
 
 type Tab = { to: string; label: string; icon: (p: TabIconProps) => ReactElement }
@@ -98,7 +99,8 @@ export default function Shell() {
   if (locked && settings?.pin) return <LockScreen pin={settings.pin} onUnlock={unlock} />
 
   return (
-    <div className="fw-app">
+    <AuthGate>
+      <div className="fw-app">
       <div className="fw-screen">
         <Outlet />
       </div>
@@ -140,6 +142,7 @@ export default function Shell() {
       <Palette />
       <Toasts />
       <TabIconDefs />
-    </div>
+      </div>
+    </AuthGate>
   )
 }

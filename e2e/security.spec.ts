@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './fixtures'
 
 /* Adversarial probes against the rebuilt client. Each payload is stored the way a
    real row would be stored (through IndexedDB, exactly what a sync pull would

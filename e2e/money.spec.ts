@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './fixtures'
 
 /** Seeds the money database through the same IndexedDB the app reads. */
 const seedMoney = async (page: Page) => {

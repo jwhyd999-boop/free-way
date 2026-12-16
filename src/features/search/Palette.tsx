@@ -59,6 +59,12 @@ export default function Palette() {
         e.preventDefault()
         if (useUi.getState().palette) close()
         else openPalette()
+        return
+      }
+      // escape closes wherever the focus is, not only inside the input
+      if (e.key === 'Escape' && useUi.getState().palette) {
+        e.preventDefault()
+        close()
       }
     }
     window.addEventListener('keydown', onKey)

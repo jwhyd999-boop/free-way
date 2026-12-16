@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './fixtures'
 
 /* These run against the production build of next.html, on a phone viewport.
    They are the guard against "looks done but does nothing". */

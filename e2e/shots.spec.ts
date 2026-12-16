@@ -1,4 +1,4 @@
-import { test } from '@playwright/test'
+import { test } from './fixtures'
 
 /* Screenshots for review: the same build, three states, two screen sizes. */
 

@@ -4,9 +4,39 @@ import { create } from 'zustand'
 import { signUpWithInvite, signInCloud, changePasswordCloud, requestPasswordReset, claimStatus, redeemInvite } from './cloud'
 import { pullAll } from './sync'
 import { persistSession } from './sessionVault'
-import { useApp } from './store'
 
 export type ClaimGate = 'unknown' | 'needed' | 'ok'
+
+/**
+ * What the auth store needs from the shell it runs in.
+ *
+ * The old app keeps user data in one zustand store, so after a pull it has to be
+ * told to reload, and the claim flow writes a settings flag through that store.
+ * The rebuilt shell reads Dexie live, so both are different there. This one
+ * injection point keeps a single copy of the auth logic for both shells: the
+ * default below is the old store, and the new tree overrides it once at boot.
+ */
+export interface AuthHost {
+  /** re-read the user's data after a pull */
+  reload: () => Promise<void>
+  /** persist a settings flag the claim flow owns */
+  saveSettings: (patch: { offerClaimed: boolean }) => Promise<void>
+}
+
+let host: AuthHost = {
+  reload: async () => {
+    const { useApp } = await import('./store')
+    await useApp.getState().load()
+  },
+  saveSettings: async patch => {
+    const { useApp } = await import('./store')
+    await useApp.getState().saveSettings(patch)
+  }
+}
+
+export const setAuthHost = (next: AuthHost) => {
+  host = next
+}
 
 export interface Profile {
   name: string
@@ -287,7 +317,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     persistSession()
     // pull what this account holds so a fresh install is not empty
     const pulled = await pullAll()
-    if (pulled.ok) await useApp.getState().load()
+    if (pulled.ok) await host.reload()
     return { ok: true }
   },
 
@@ -304,7 +334,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     const r = await redeemInvite(code)
     if (!r.valid) return { ok: false, error: r.status === 'used' ? 'invite-used' : r.status === 'no-rpc' ? 'no-rpc' : 'invite-bad' }
     // a redeemed code is exactly the "offer claimed" state the offer screen reports
-    await useApp.getState().saveSettings({ offerClaimed: true })
+    await host.saveSettings({ offerClaimed: true })
     set({ claimGate: 'ok' })
     return { ok: true }
   },
