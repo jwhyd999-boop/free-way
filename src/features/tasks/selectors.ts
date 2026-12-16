@@ -3,7 +3,7 @@
    Pure functions: filtering, grouping, sorting and the one-line
    meta a row shows. `now` is always passed in.
    ============================================================ */
-import { ymd, type Task } from '../../core'
+import { ymd, type Recurrence, type Task } from '../../core'
 
 export type TaskFilter = 'all' | 'today' | 'overdue' | 'high' | 'done'
 
@@ -130,4 +130,44 @@ export function dueLabel(t: Task, now: Date): string {
 export function subtaskProgress(t: Task): string {
   if (t.subtasks.length === 0) return ''
   return `${t.subtasks.filter(s => s.done).length}/${t.subtasks.length}`
+}
+
+export const RECURRENCE_LABEL: Record<'daily' | 'weekly' | 'monthly', string> = {
+  daily: 'كل يوم',
+  weekly: 'كل أسبوع',
+  monthly: 'كل شهر'
+}
+
+const addDays = (d: Date, n: number) => {
+  const c = new Date(d)
+  c.setDate(c.getDate() + n)
+  return c
+}
+
+/** Same day of the month, clamped: 31 January plus one month is 28 February. */
+const addMonths = (d: Date, n: number) => {
+  const c = new Date(d)
+  const day = c.getDate()
+  c.setDate(1)
+  c.setMonth(c.getMonth() + n)
+  const last = new Date(c.getFullYear(), c.getMonth() + 1, 0).getDate()
+  c.setDate(Math.min(day, last))
+  return c
+}
+
+/**
+ * The next due date after finishing a recurring task, or null when the series
+ * is over. It always lands today or later, so finishing a week-old daily task
+ * does not hand back a week of overdue copies.
+ */
+export function nextDue(dueAt: string, rec: Recurrence, now: Date): string | null {
+  if (rec.freq !== 'daily' && rec.freq !== 'weekly' && rec.freq !== 'monthly') return null
+  const step = Math.max(1, rec.interval || 1)
+  const advance = (d: Date) =>
+    rec.freq === 'daily' ? addDays(d, step) : rec.freq === 'weekly' ? addDays(d, 7 * step) : addMonths(d, step)
+  let next = advance(new Date(dueAt))
+  const today = ymd(now)
+  for (let i = 0; i < 400 && ymd(next) < today; i++) next = advance(next)
+  if (rec.until && ymd(next) > rec.until.slice(0, 10)) return null
+  return next.toISOString()
 }

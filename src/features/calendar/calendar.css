@@ -169,7 +169,8 @@
 
 .fw-cal__times {
   display: flex;
-  gap: var(--fw-s2);
+  flex-direction: column;
+  gap: var(--fw-s1);
   margin-top: var(--fw-s3);
 }
 

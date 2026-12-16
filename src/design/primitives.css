@@ -506,3 +506,23 @@
 .fw-chips::-webkit-scrollbar {
   display: none;
 }
+
+/* ---------- time field ---------- */
+.fw-timefield {
+  display: flex;
+  align-items: center;
+  gap: var(--fw-s1);
+}
+.fw-timefield .fw-input {
+  width: auto;
+  min-width: 56px;
+  padding-inline: var(--fw-s3);
+}
+.fw-timefield__sep {
+  color: var(--fw-txt-3);
+}
+.fw-timefield__ap {
+  display: flex;
+  gap: var(--fw-s1);
+  margin-inline-start: var(--fw-s1);
+}

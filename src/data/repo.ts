@@ -20,6 +20,7 @@ import {
   type Project,
   type Page
 } from '../core'
+import { nextDue } from '../features/tasks/selectors'
 import { pushTask, pushHabit, pushHabitLog, pushDelete, pushEvent, pushNote, pushProject } from '../sync'
 
 /** The Supabase table name a tombstone has to be queued against. */
@@ -48,18 +49,87 @@ export async function createTask(patch: Partial<Task>): Promise<Task> {
   return task
 }
 
+/**
+ * Finishing a recurring task hands the series to a fresh copy due on the next
+ * date. The finished one stops recurring, so un-ticking and ticking it again
+ * cannot spawn a second copy. Returns the copy, or null when there is nothing to add.
+ */
+function followUp(task: Task, now: string): Task | null {
+  if (!task.recurrence || !task.dueAt) return null
+  const due = nextDue(task.dueAt, task.recurrence, new Date(now))
+  if (!due) return null
+  const shift = new Date(due).getTime() - new Date(task.dueAt).getTime()
+  return {
+    ...task,
+    id: uid(),
+    status: 'todo',
+    dueAt: due,
+    startAt: task.startAt ? new Date(new Date(task.startAt).getTime() + shift).toISOString() : undefined,
+    reminderAt: task.reminderAt ? new Date(new Date(task.reminderAt).getTime() + shift).toISOString() : undefined,
+    subtasks: task.subtasks.map(s => ({ ...s, id: uid(), done: false })),
+    completedAt: undefined,
+    createdAt: now,
+    updatedAt: now,
+    order: Date.now(),
+    postponeCount: 0
+  }
+}
+
 export async function setTaskStatus(id: string, status: Status): Promise<void> {
   const task = await db.tasks.get(id)
   if (!task) return
   const now = nowISO()
+  const finishing = status === 'done' && task.status !== 'done'
+  const copy = finishing ? followUp(task, now) : null
   const next: Task = {
     ...task,
     status,
     updatedAt: now,
-    completedAt: status === 'done' ? now : undefined
+    completedAt: status === 'done' ? now : undefined,
+    recurrence: copy ? undefined : task.recurrence
   }
   await db.tasks.put(next)
   pushTask(next)
+  if (copy) {
+    await db.tasks.put(copy)
+    pushTask(copy)
+  }
+}
+
+/** Several tasks at once: one status for all of them, recurring ones included. */
+export async function setManyStatus(ids: string[], status: Status): Promise<void> {
+  for (const id of ids) await setTaskStatus(id, status)
+}
+
+/** Move several tasks to the same day, keeping each one's time of day. */
+export async function setManyDue(ids: string[], day: string): Promise<void> {
+  const rows = await db.tasks.bulkGet(ids)
+  const now = nowISO()
+  const [y, m, d] = day.split('-').map(Number)
+  const writes: Task[] = []
+  for (const t of rows) {
+    if (!t) continue
+    const prev = t.dueAt ? new Date(t.dueAt) : null
+    const due = new Date(y, m - 1, d, prev ? prev.getHours() : 23, prev ? prev.getMinutes() : 59, 0, 0).toISOString()
+    writes.push({ ...t, dueAt: due, updatedAt: now, postponeCount: (t.postponeCount ?? 0) + 1 })
+  }
+  if (!writes.length) return
+  await db.tasks.bulkPut(writes)
+  writes.forEach(pushTask)
+}
+
+/** Several deletes in one go. The snapshot is what an undo needs to bring them back. */
+export async function removeMany(ids: string[]): Promise<Task[]> {
+  const rows = (await db.tasks.bulkGet(ids)).filter((t): t is Task => !!t)
+  await db.tasks.bulkDelete(rows.map(t => t.id))
+  rows.forEach(t => pushDelete('tasks', t.id))
+  return rows
+}
+
+export async function restoreTasks(rows: Task[]): Promise<void> {
+  if (!rows.length) return
+  await db.tasks.bulkPut(rows)
+  rows.forEach(pushTask)
 }
 
 /**
@@ -77,6 +147,13 @@ export async function moveCard(id: string, status: Status, orderedIds: string[])
     if (task.order === i && task.status === nextStatus) return
     const next: Task = { ...task, order: i, status: nextStatus, updatedAt: now }
     if (task.id === id) next.completedAt = status === 'done' ? now : undefined
+    if (task.id === id && status === 'done' && task.status !== 'done') {
+      const copy = followUp(task, now)
+      if (copy) {
+        next.recurrence = undefined
+        writes.push(copy)
+      }
+    }
     writes.push(next)
   })
   if (writes.length === 0) return

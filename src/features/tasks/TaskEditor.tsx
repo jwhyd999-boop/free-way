@@ -3,7 +3,7 @@ import { Icon } from '../../design/icons'
 import { Btn, Chip, Sheet } from '../../design/primitives'
 import { uid, type Project, type Task, type Subtask } from '../../core'
 import { removeTask, updateTask } from '../../data/repo'
-import { PRIORITY_LABEL } from './selectors'
+import { PRIORITY_LABEL, RECURRENCE_LABEL } from './selectors'
 import './tasks.css'
 
 const PRIORITIES: Task['priority'][] = ['critical', 'high', 'medium', 'low']
@@ -52,6 +52,7 @@ export default function TaskEditor({
         priority: draft.priority,
         projectId: draft.projectId || undefined,
         dueAt: draft.dueAt,
+        recurrence: draft.dueAt ? draft.recurrence : undefined,
         estimateMin: draft.estimateMin,
         tags: draft.tags,
         subtasks: draft.subtasks
@@ -105,6 +106,27 @@ export default function TaskEditor({
           )}
         </div>
       </div>
+
+      <div className="fw-editor__row">
+        <span className="fw-editor__k">تكرار</span>
+        <div className="fw-chips">
+          <Chip tone={!draft.recurrence ? 'gold' : 'plain'} onClick={() => patch({ recurrence: undefined })}>
+            مرة واحدة
+          </Chip>
+          {(['daily', 'weekly', 'monthly'] as const).map(freq => (
+            <Chip
+              key={freq}
+              tone={draft.recurrence?.freq === freq ? 'gold' : 'plain'}
+              onClick={() => patch({ recurrence: { freq, interval: 1 } })}
+            >
+              {RECURRENCE_LABEL[freq]}
+            </Chip>
+          ))}
+        </div>
+      </div>
+      {draft.recurrence && !draft.dueAt && (
+        <p className="fw-hint">اختار تاريخ الاستحقاق الأول، والتكرار بيبدأ منه.</p>
+      )}
 
       <div className="fw-editor__row">
         <span className="fw-editor__k">المدة</span>

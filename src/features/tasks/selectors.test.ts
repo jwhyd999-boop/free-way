@@ -100,3 +100,26 @@ describe('taskCounts', () => {
     expect(c.open).toBe(1)
   })
 })
+
+import { nextDue } from './selectors'
+
+describe('nextDue', () => {
+  const now = new Date('2026-12-16T09:00:00')
+  it('adds one step for each kind', () => {
+    const at = '2026-12-16T10:00:00'
+    expect(nextDue(at, { freq: 'daily', interval: 1 }, now)?.slice(0, 10)).toBe(new Date('2026-12-17T10:00:00').toISOString().slice(0, 10))
+    expect(new Date(nextDue(at, { freq: 'weekly', interval: 1 }, now)!).getDate()).toBe(23)
+    expect(new Date(nextDue(at, { freq: 'monthly', interval: 1 }, now)!).getMonth()).toBe(0)
+  })
+  it('clamps the end of the month', () => {
+    const next = new Date(nextDue('2027-01-31T10:00:00', { freq: 'monthly', interval: 1 }, new Date('2027-01-31T09:00:00'))!)
+    expect([next.getMonth(), next.getDate()]).toEqual([1, 28])
+  })
+  it('never lands in the past after a long delay', () => {
+    const next = new Date(nextDue('2026-12-01T10:00:00', { freq: 'daily', interval: 1 }, now)!)
+    expect(next.getDate()).toBe(16)
+  })
+  it('stops after the end date', () => {
+    expect(nextDue('2026-12-16T10:00:00', { freq: 'daily', interval: 1, until: '2026-12-16' }, now)).toBeNull()
+  })
+})

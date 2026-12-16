@@ -1,11 +1,14 @@
 import { Fragment, useMemo, useState } from 'react'
 import { Icon } from '../../design/icons'
-import { Card, Chip, Empty, IconBtn, ScreenHead, cn } from '../../design/primitives'
+import { Btn, Card, Chip, Empty, IconBtn, ScreenHead, cn } from '../../design/primitives'
 import { useProjects, useTasks } from '../../data/live'
-import { setTaskStatus } from '../../data/repo'
+import { useToast } from '../../app/toast'
+import { removeMany, restoreTasks, setManyDue, setManyStatus, setTaskStatus } from '../../data/repo'
+import { ymd, type Task } from '../../core'
 import {
   FILTERS,
   PRIORITY_LABEL,
+  RECURRENCE_LABEL,
   dueLabel,
   filterTasks,
   groupTasks,
@@ -22,12 +25,25 @@ export default function TasksScreen() {
   const [filter, setFilter] = useState<TaskFilter>('all')
   const [query, setQuery] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
+  const [picking, setPicking] = useState(false)
+  const [picked, setPicked] = useState<string[]>([])
+  const push = useToast(s => s.push)
 
   const now = useMemo(() => new Date(), [])
   const list = useMemo(() => filterTasks(tasks ?? [], filter, now, query), [tasks, filter, query, now])
   const groups = useMemo(() => groupTasks(list, now), [list, now])
   const counts = useMemo(() => taskCounts(tasks ?? [], now), [tasks, now])
   const editing = openId ? (tasks ?? []).find(t => t.id === openId) ?? null : null
+  const toggle = (id: string) => setPicked(p => (p.includes(id) ? p.filter(x => x !== id) : [...p, id]))
+  const endPicking = () => {
+    setPicking(false)
+    setPicked([])
+  }
+  const tomorrow = () => {
+    const d = new Date()
+    d.setDate(d.getDate() + 1)
+    return ymd(d)
+  }
   const projectName = (id?: string) => (id ? projects?.find(p => p.id === id)?.name : undefined)
 
   return (
@@ -37,9 +53,14 @@ export default function TasksScreen() {
         kicker="FREE WAY"
         title="المهام"
         trail={
-          <IconBtn label="فلتر" onClick={() => setFilter('all')}>
-            <Icon.filter size={18} />
-          </IconBtn>
+          <div className="fw-inline">
+            <IconBtn label={picking ? 'خلّصت التحديد' : 'تحديد'} onClick={() => (picking ? endPicking() : setPicking(true))}>
+              {picking ? <Icon.close size={18} /> : <Icon.done size={18} />}
+            </IconBtn>
+            <IconBtn label="فلتر" onClick={() => setFilter('all')}>
+              <Icon.filter size={18} />
+            </IconBtn>
+          </div>
         }
       />
       <p className="fw-meta fw-tasks__sub">
@@ -91,22 +112,44 @@ export default function TasksScreen() {
                 const due = dueLabel(t, now)
                 const overdue = due.startsWith('متأخر') || due === 'امبارح'
                 return (
-                  <div key={t.id} className={cn('fw-trow', done && 'is-done')}>
+                  <div key={t.id} className={cn('fw-trow', done && 'is-done', picked.includes(t.id) && 'is-picked')}>
+                    {picking ? (
+                      <button
+                        type="button"
+                        className={cn('fw-check', picked.includes(t.id) && 'on')}
+                        aria-label={`حدد ${t.title}`}
+                        aria-pressed={picked.includes(t.id)}
+                        onClick={() => toggle(t.id)}
+                      >
+                        {picked.includes(t.id) && <Icon.check size={13} />}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className={cn('fw-check', done && 'on')}
+                        aria-label={done ? `إرجاع ${t.title}` : `خلّص ${t.title}`}
+                        aria-pressed={done}
+                        onClick={() => void setTaskStatus(t.id, done ? 'todo' : 'done')}
+                      >
+                        {done && <Icon.check size={13} />}
+                      </button>
+                    )}
                     <button
                       type="button"
-                      className={cn('fw-check', done && 'on')}
-                      aria-label={done ? `إرجاع ${t.title}` : `خلّص ${t.title}`}
-                      aria-pressed={done}
-                      onClick={() => void setTaskStatus(t.id, done ? 'todo' : 'done')}
+                      className="fw-trow__tx"
+                      onClick={() => (picking ? toggle(t.id) : setOpenId(t.id))}
                     >
-                      {done && <Icon.check size={13} />}
-                    </button>
-                    <button type="button" className="fw-trow__tx" onClick={() => setOpenId(t.id)}>
                       <span className="fw-trow__tt">{t.title}</span>
                       <span className="fw-trow__tm">
                         {due && <span className={overdue ? 'is-late' : undefined}>{due}</span>}
                         {due && <span className="fw-dot" />}
                         <span>{PRIORITY_LABEL[t.priority]}</span>
+                        {t.recurrence && t.recurrence.freq !== 'custom' && (
+                          <>
+                            <span className="fw-dot" />
+                            <span>{RECURRENCE_LABEL[t.recurrence.freq]}</span>
+                          </>
+                        )}
                         {t.projectId && projectName(t.projectId) && (
                           <>
                             <span className="fw-dot" />
@@ -127,6 +170,43 @@ export default function TasksScreen() {
             </Fragment>
           ))}
         </Card>
+      )}
+
+      {picking && (
+        <div className="fw-bulk" role="toolbar" aria-label="إجراءات على المحدد">
+          <span className="fw-bulk__n fw-num">{picked.length} محددة</span>
+          <Btn
+            kind="primary"
+            disabled={picked.length === 0}
+            onClick={async () => {
+              await setManyStatus(picked, 'done')
+              endPicking()
+            }}
+          >
+            خلّص
+          </Btn>
+          <Btn
+            kind="plain"
+            disabled={picked.length === 0}
+            onClick={async () => {
+              await setManyDue(picked, tomorrow())
+              endPicking()
+            }}
+          >
+            لبكرة
+          </Btn>
+          <Btn
+            kind="plain"
+            disabled={picked.length === 0}
+            onClick={async () => {
+              const removed: Task[] = await removeMany(picked)
+              endPicking()
+              push(`اتمسح ${removed.length}`, { label: 'تراجع', run: () => void restoreTasks(removed) })
+            }}
+          >
+            امسح
+          </Btn>
+        </div>
       )}
 
       {editing && <TaskEditor task={editing} projects={projects ?? []} onClose={() => setOpenId(null)} />}

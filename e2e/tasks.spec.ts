@@ -152,3 +152,80 @@ test('screenshot: the task list on a phone', async ({ page }) => {
   await expect(page.getByLabel('عنوان المهمة')).toHaveValue('مراجعة عرض العميل النهائي')
   await page.screenshot({ path: '/downloads/fw-task-editor.png' })
 })
+
+const allTasks = (page: Page) =>
+  page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>(r => {
+      const q = indexedDB.open('freeway')
+      q.onsuccess = () => r(q.result)
+    })
+    const rows = await new Promise<{ title: string; status: string; dueAt?: string; recurrence?: unknown }[]>(r => {
+      const q = db.transaction('tasks').objectStore('tasks').getAll()
+      q.onsuccess = () => r(q.result)
+    })
+    db.close()
+    return rows
+  })
+
+test('finishing a weekly task adds the next one a week later, and only one', async ({ page }) => {
+  await page.goto('/index.html#/tasks')
+  await seedTasks(page)
+  await page.reload()
+
+  await page.locator('.fw-trow__tx').filter({ hasText: 'تصميم شاشة الفلوس' }).click()
+  await page.getByRole('button', { name: 'كل أسبوع' }).click()
+  await page.getByRole('button', { name: 'حفظ', exact: true }).click()
+  await expect(page.getByText('كل أسبوع')).toBeVisible()
+
+  await page.getByRole('button', { name: 'خلّص تصميم شاشة الفلوس' }).click()
+  await expect.poll(async () => (await allTasks(page)).filter(t => t.title === 'تصميم شاشة الفلوس').length).toBe(2)
+
+  const mine = (await allTasks(page)).filter(t => t.title === 'تصميم شاشة الفلوس')
+  const open = mine.find(t => t.status === 'todo')!
+  const done = mine.find(t => t.status === 'done')!
+  expect(done.recurrence).toBeUndefined()
+  expect(open.recurrence).toBeTruthy()
+  const gap = (new Date(open.dueAt!).getTime() - new Date().getTime()) / 86400000
+  expect(gap).toBeGreaterThan(6)
+  expect(gap).toBeLessThan(8.5)
+
+  // ticking the finished one again must not add a third
+  await page.getByRole('button', { name: 'خلصوا', exact: true }).click()
+  await page.getByRole('button', { name: 'إرجاع تصميم شاشة الفلوس' }).click()
+  await page.getByRole('button', { name: 'الكل', exact: true }).click()
+  await page.getByRole('button', { name: 'خلّص تصميم شاشة الفلوس' }).first().click()
+  await page.waitForTimeout(500)
+  expect((await allTasks(page)).filter(t => t.title === 'تصميم شاشة الفلوس').length).toBe(2)
+})
+
+test('several tasks can be picked, finished together, moved to tomorrow, or deleted with an undo', async ({ page }) => {
+  await page.goto('/index.html#/tasks')
+  await seedTasks(page)
+  await page.reload()
+
+  await page.getByRole('button', { name: 'تحديد', exact: true }).click()
+  await page.getByRole('button', { name: 'حدد تحديث صفحة الأسعار' }).click()
+  await page.getByRole('button', { name: 'حدد تنظيم مجلد التصاميم' }).click()
+  await expect(page.getByText('2 محددة')).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.screenshot({ path: '/downloads/fw-tasks-bulk.png' })
+
+  await page.getByRole('button', { name: 'لبكرة' }).click()
+  await expect(page.getByRole('toolbar')).toHaveCount(0)
+  const moved = (await allTasks(page)).filter(t => ['تحديث صفحة الأسعار', 'تنظيم مجلد التصاميم'].includes(t.title))
+  const tomorrow = new Date()
+  tomorrow.setDate(tomorrow.getDate() + 1)
+  for (const t of moved) expect(new Date(t.dueAt!).getDate()).toBe(tomorrow.getDate())
+
+  await page.getByRole('button', { name: 'تحديد', exact: true }).click()
+  await page.getByRole('button', { name: 'حدد تحديث صفحة الأسعار' }).click()
+  await page.getByRole('button', { name: 'امسح' }).click()
+  await expect(page.getByText('تحديث صفحة الأسعار')).toHaveCount(0)
+  await page.getByRole('button', { name: 'تراجع' }).click()
+  await expect(page.getByText('تحديث صفحة الأسعار')).toBeVisible()
+
+  await page.getByRole('button', { name: 'تحديد', exact: true }).click()
+  await page.getByRole('button', { name: 'حدد تحديث صفحة الأسعار' }).click()
+  await page.getByRole('button', { name: 'خلّص', exact: true }).click()
+  await expect.poll(async () => (await allTasks(page)).find(t => t.title === 'تحديث صفحة الأسعار')?.status).toBe('done')
+})

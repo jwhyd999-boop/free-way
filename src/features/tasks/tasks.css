@@ -190,3 +190,29 @@
   color: var(--fw-gold);
   font-variant-numeric: tabular-nums;
 }
+
+.fw-trow.is-picked {
+  background: var(--fw-gold-a06);
+}
+
+/* the action bar sits right above the shelf while tasks are being picked */
+.fw-bulk {
+  position: fixed;
+  inset-inline: var(--fw-s4);
+  bottom: calc(var(--fw-shelf-h) + var(--fw-s3) + env(safe-area-inset-bottom));
+  z-index: var(--fw-z-toast);
+  display: flex;
+  align-items: center;
+  gap: var(--fw-s2);
+  padding: var(--fw-s3);
+  border-radius: var(--fw-r-glass);
+  background: var(--fw-deep-1);
+  border: 1px solid var(--fw-stroke-3);
+  box-shadow: var(--fw-shadow-float);
+}
+
+.fw-bulk__n {
+  flex: 1 1 auto;
+  color: var(--fw-txt-2);
+  font-size: var(--fw-small, 13px);
+}
