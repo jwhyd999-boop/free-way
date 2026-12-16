@@ -184,6 +184,8 @@ export function habitRow(h: Habit): Row {
     icon: h.icon,
     color: null,
     target_per_week: h.targetPerWeek,
+    // only sent when a schedule is set, so a server without the column keeps working for everyone else
+    ...(h.days && h.days.length ? { days: h.days } : {}),
     archived: h.archived,
     created_at: h.createdAt,
     updated_at: h.updatedAt ?? h.createdAt,
@@ -196,6 +198,7 @@ export function habitFromRow(r: Row): Habit {
     name: String(r.title ?? ''),
     icon: String(r.icon ?? 'leaf'),
     targetPerWeek: Number(r.target_per_week ?? 7),
+    days: Array.isArray(r.days) ? (r.days as unknown[]).map(Number).filter(n => n >= 0 && n <= 6) : undefined,
     archived: Boolean(r.archived),
     createdAt: String(r.created_at ?? new Date().toISOString()),
   }

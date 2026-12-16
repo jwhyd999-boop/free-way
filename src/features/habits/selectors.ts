@@ -28,11 +28,17 @@ export interface HabitDot {
   future: boolean
 }
 
+/** A habit with no schedule is due every day. */
+export const isDue = (h: Habit, date: string): boolean =>
+  !h.days || h.days.length === 0 || h.days.includes(new Date(`${date}T00:00:00`).getDay())
+
 export interface HabitStat {
   id: string
   name: string
   icon: string
   doneToday: boolean
+  /** scheduled for today, or ticked anyway */
+  dueToday: boolean
   weekCount: number
   target: number
   /** consecutive days up to today; a day not ticked yet does not break it */
@@ -46,23 +52,27 @@ export function habitStat(habit: Habit, logs: HabitLog[], now: Date): HabitStat 
   const mine = new Set(logs.filter(l => l.habitId === habit.id).map(l => l.date.slice(0, 10)))
   const today = ymd(now)
 
+  // days the habit is not scheduled for neither count nor break the run
   let streak = 0
   const cursor = new Date(now)
-  if (!mine.has(today)) cursor.setDate(cursor.getDate() - 1)
-  while (mine.has(ymd(cursor))) {
-    streak++
+  for (let i = 0; i < 800; i++) {
+    const key = ymd(cursor)
+    if (mine.has(key)) streak++
+    else if (isDue(habit, key) && key !== today) break
     cursor.setDate(cursor.getDate() - 1)
   }
 
   const week = weekDays(now)
   const month = lastDays(30, now)
-  const rate = Math.round((month.filter(d => mine.has(d)).length / 30) * 100)
+  const dueDays = month.filter(d => isDue(habit, d) || mine.has(d)).length || 1
+  const rate = Math.min(100, Math.round((month.filter(d => mine.has(d)).length / dueDays) * 100))
 
   return {
     id: habit.id,
     name: habit.name,
     icon: habit.icon,
     doneToday: mine.has(today),
+    dueToday: isDue(habit, today) || mine.has(today),
     weekCount: week.filter(d => mine.has(d)).length,
     target: habit.targetPerWeek,
     streak,
@@ -94,8 +104,8 @@ export function sortHabits(habits: Habit[], logs: HabitLog[], now: Date): HabitS
 /** How many of the active habits are ticked today. */
 export function todayTally(habits: Habit[], logs: HabitLog[], now: Date): { done: number; total: number } {
   const active = habits.filter(h => !h.archived)
-  const stats = active.map(h => habitStat(h, logs, now))
-  return { done: stats.filter(s => s.doneToday).length, total: active.length }
+  const stats = active.map(h => habitStat(h, logs, now)).filter(s => s.dueToday)
+  return { done: stats.filter(s => s.doneToday).length, total: stats.length }
 }
 
 export interface WeekBar {
@@ -119,7 +129,7 @@ export function weeklyBars(habits: Habit[], logs: HabitLog[], now: Date, weeks =
     for (const h of active) {
       const mine = logs.filter(l => l.habitId === h.id).map(l => l.date.slice(0, 10))
       done += days.filter(d => mine.includes(d)).length
-      possible += Math.min(7, h.targetPerWeek)
+      possible += h.days && h.days.length ? h.days.length : Math.min(7, h.targetPerWeek)
     }
     out.push({
       label: w === 0 ? 'الأسبوع ده' : `قبل ${w} أسبوع`,

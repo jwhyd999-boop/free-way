@@ -125,6 +125,8 @@ export interface Habit {
   name: string
   icon: string
   targetPerWeek: number
+  /** the weekdays it is due (JS getDay: 0 Sunday .. 6 Saturday); empty or missing means flexible */
+  days?: number[]
   archived: boolean
   createdAt: string
   updatedAt?: string

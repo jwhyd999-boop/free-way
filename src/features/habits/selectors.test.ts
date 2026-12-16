@@ -123,3 +123,22 @@ describe('weeklyBars', () => {
     expect(bars[0]).toMatchObject({ pct: 100, done: 2, possible: 2 })
   })
 })
+
+describe('scheduled habits', () => {
+  // NOW is Wednesday 16 Dec 2026; the habit is due Saturday (6) and Monday (1) only
+  const h = { id: 'h', name: 'x', icon: 'heart', targetPerWeek: 2, days: [6, 1], archived: false, createdAt: '2026-01-01' }
+  it('is due only on its days', async () => {
+    const { isDue } = await import('./selectors')
+    expect(isDue(h, '2026-12-14')).toBe(true)
+    expect(isDue(h, '2026-12-16')).toBe(false)
+    expect(isDue({ ...h, days: undefined }, '2026-12-16')).toBe(true)
+  })
+  it('keeps the streak across days it is not scheduled for', () => {
+    const logs = [log('h', '2026-12-12'), log('h', '2026-12-14')]
+    expect(habitStat(h, logs, NOW).streak).toBe(2)
+    expect(habitStat({ ...h, days: undefined }, logs, NOW).streak).toBe(0)
+  })
+  it('drops it from today\'s tally when it is not due', () => {
+    expect(todayTally([h], [], NOW)).toEqual({ done: 0, total: 0 })
+  })
+})

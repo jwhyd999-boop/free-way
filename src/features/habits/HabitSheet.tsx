@@ -1,7 +1,10 @@
 import { useEffect, useState, type ReactElement } from 'react'
 import { Icon } from '../../design/icons'
 import { Btn, Sheet } from '../../design/primitives'
-import type { Habit } from '../../core'
+import { WEEK_LETTERS, type Habit } from '../../core'
+
+/** the letters run Saturday to Friday; each one carries its JS getDay value */
+const WEEK_GETDAY = [6, 0, 1, 2, 3, 4, 5]
 
 const GLYPHS: { key: string; node: ReactElement; label: string }[] = [
   { key: 'heart', node: <Icon.heart size={17} />, label: 'صحة' },
@@ -25,23 +28,25 @@ export function HabitSheet({
   /** an existing habit means edit, nothing means create */
   habit?: Habit
   onClose: () => void
-  onSave: (patch: { name: string; icon: string; targetPerWeek: number }) => void
+  onSave: (patch: { name: string; icon: string; targetPerWeek: number; days: number[] }) => void
   onArchive?: () => void
 }) {
   const [name, setName] = useState('')
   const [icon, setIcon] = useState('heart')
   const [target, setTarget] = useState(7)
+  const [days, setDays] = useState<number[]>([])
 
   useEffect(() => {
     if (!open) return
     setName(habit?.name ?? '')
     setIcon(habit?.icon ?? 'heart')
     setTarget(habit?.targetPerWeek ?? 7)
+    setDays(habit?.days ?? [])
   }, [open, habit])
 
   const save = () => {
     if (!name.trim()) return
-    onSave({ name: name.trim(), icon, targetPerWeek: target })
+    onSave({ name: name.trim(), icon, targetPerWeek: days.length ? days.length : target, days })
   }
 
   return (
@@ -80,7 +85,7 @@ export function HabitSheet({
             <button
               key={n}
               type="button"
-              className={`fw-chip${target === n ? ' fw-chip--gold' : ''}`}
+              className={`fw-chip${target === n && !days.length ? ' fw-chip--gold' : ''}`}
               onClick={() => setTarget(n)}
               aria-pressed={target === n}
               aria-label={`${n} في الأسبوع`}
@@ -91,7 +96,35 @@ export function HabitSheet({
         </div>
       </div>
 
-      <p className="fw-hint">{target === 7 ? 'كل يوم.' : `${target} أيام في الأسبوع، وأنت اللي تختار الأيام.`}</p>
+      <div className="fw-editor__row">
+        <span className="fw-editor__k">أيام محددة</span>
+        <div className="fw-chips">
+          {WEEK_LETTERS.map((l, i) => {
+            const d = WEEK_GETDAY[i]
+            const on = days.includes(d)
+            return (
+              <button
+                key={d}
+                type="button"
+                className={`fw-chip${on ? ' fw-chip--gold' : ''}`}
+                aria-pressed={on}
+                aria-label={`يوم ${l}`}
+                onClick={() => setDays(list => (on ? list.filter(x => x !== d) : [...list, d]))}
+              >
+                {l}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      <p className="fw-hint">
+        {days.length
+          ? `مجدولة ${days.length} أيام. الأيام التانية مش بتتحسب ومش بتكسر السلسلة.`
+          : target === 7
+            ? 'كل يوم.'
+            : `${target} أيام في الأسبوع، وأنت اللي تختار الأيام.`}
+      </p>
 
       <Btn kind="primary" className="fw-btn--block" onClick={save} disabled={!name.trim()}>
         {habit ? 'احفظ التعديل' : 'أضف العادة'}

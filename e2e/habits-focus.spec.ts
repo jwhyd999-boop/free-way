@@ -101,3 +101,26 @@ test('distraction-free mode covers the screen and comes back', async ({ page }) 
   await page.getByRole('button', { name: 'اقفل وضع التركيز' }).click()
   await expect(zen).toHaveCount(0)
 })
+
+test('a habit can be scheduled for chosen weekdays, and the schedule survives a reload', async ({ page }) => {
+  await page.goto('/index.html#/habits')
+  await page.getByRole('button', { name: 'أضف أول عادة' }).click()
+  await page.getByLabel('اسم العادة').fill('جيم')
+  await page.getByRole('button', { name: 'يوم س' }).click()
+  await page.getByRole('button', { name: 'يوم ن' }).click()
+  await expect(page.getByText('مجدولة 2 أيام', { exact: false })).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.screenshot({ path: '/downloads/fw-habit-days.png' })
+  await page.getByRole('button', { name: 'أضف العادة' }).click()
+  await expect(page.getByText('0 من 2 هذا الأسبوع')).toBeVisible()
+
+  await page.reload()
+  await expect(page.getByText('0 من 2 هذا الأسبوع')).toBeVisible()
+  const days = await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>(r => { const q = indexedDB.open('freeway'); q.onsuccess = () => r(q.result) })
+    const rows = await new Promise<{ days?: number[] }[]>(r => { const q = db.transaction('habits').objectStore('habits').getAll(); q.onsuccess = () => r(q.result) })
+    db.close()
+    return rows[0]?.days
+  })
+  expect(days?.slice().sort()).toEqual([1, 6])
+})

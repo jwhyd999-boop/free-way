@@ -40,7 +40,7 @@ export default function HabitsScreen() {
   const best = useMemo(() => bestStreak(habits ?? [], logs ?? [], now), [habits, logs, now])
   const day = ymd(now)
 
-  const save = async (patch: { name: string; icon: string; targetPerWeek: number }) => {
+  const save = async (patch: { name: string; icon: string; targetPerWeek: number; days: number[] }) => {
     if (sheet.habit) await updateHabit(sheet.habit.id, patch)
     else await createHabit(patch)
     setSheet({ open: false })
