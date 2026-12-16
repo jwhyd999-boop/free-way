@@ -5,8 +5,8 @@
    and then hands the same row to the sync queue. Nothing else
    in src/app or src/features calls db.* directly for a write.
    ============================================================ */
-import { db, uid, nowISO, type Task, type HabitLog, type Status } from '../core'
-import { pushTask, pushHabitLog, pushDelete } from '../sync'
+import { db, uid, nowISO, type Task, type HabitLog, type Status, type CalEvent } from '../core'
+import { pushTask, pushHabitLog, pushDelete, pushEvent } from '../sync'
 
 /** The Supabase table name a tombstone has to be queued against. */
 const HABIT_LOGS = 'habit_logs'
@@ -79,4 +79,27 @@ export async function updateTask(id: string, patch: Partial<Task>): Promise<void
 export async function removeTask(id: string): Promise<void> {
   await db.tasks.delete(id)
   pushDelete('tasks', id)
+}
+
+export async function saveEvent(patch: Partial<CalEvent> & { title: string; startAt: string; endAt: string }): Promise<CalEvent> {
+  const existing = patch.id ? await db.events.get(patch.id) : undefined
+  const now = nowISO()
+  const event: CalEvent = {
+    id: existing?.id ?? uid(),
+    title: patch.title,
+    startAt: patch.startAt,
+    endAt: patch.endAt,
+    locked: existing?.locked ?? false,
+    color: patch.color ?? existing?.color,
+    taskId: patch.taskId ?? existing?.taskId,
+    updatedAt: now
+  }
+  await db.events.put(event)
+  pushEvent(event)
+  return event
+}
+
+export async function removeEvent(id: string): Promise<void> {
+  await db.events.delete(id)
+  pushDelete('calendar_events', id)
 }
