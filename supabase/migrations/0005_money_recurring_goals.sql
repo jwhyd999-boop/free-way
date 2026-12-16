@@ -15,8 +15,8 @@
 -- account_id has no foreign key on purpose: the app creates rows offline and a
 -- push can arrive before its account does. The app already handles that order.
 --
--- NOT APPLIED. Until it runs, the app keeps working: the pull skips a table that
--- is missing, and rows written meanwhile wait in the sync queue and go up after.
+-- APPLIED 16 Dec 2026 from the SQL editor, and verified afterwards: both tables
+-- exist, RLS is on, one policy and two triggers each.
 -- ============================================================
 
 create table if not exists public.money_recurring (
