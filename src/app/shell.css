@@ -39,9 +39,14 @@
 }
 
 .fw-shelf__tab svg {
-  width: 20px;
-  height: 20px;
-  flex: 0 0 20px;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+}
+
+/* the active tab is the only thing on the shelf that carries light */
+.fw-shelf__tab.on svg {
+  filter: drop-shadow(0 2px 7px rgba(240, 190, 114, 0.45));
 }
 
 .fw-shelf__tab.on {
@@ -85,6 +90,12 @@
   .fw-shelf__tab {
     padding-top: 2px;
     gap: 3px;
+  }
+
+  .fw-shelf__tab svg {
+    width: 22px;
+    height: 22px;
+    flex: 0 0 22px;
   }
 
   .fw-shelf__fab {

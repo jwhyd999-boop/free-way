@@ -71,6 +71,13 @@ Rejected alternatives, recorded so the decision is not revisited blindly:
   package (`@iconify-json/solar` 1.2.18) is CC-BY-4.0, which would require a
   visible attribution in the app. Both are out for FREE WAY.
 
+## Shelf icons are ours (16 Dec 2026)
+
+The five bottom-bar icons (today, tasks, money, boards, knowledge) are drawn for
+FREE WAY in `src/design/tab-icons.tsx`. They are not from any icon library, so
+they carry no licence and no attribution. Every other icon in the app is
+Phosphor (MIT).
+
 ## Icons — weight used per state (16 Dec 2026)
 
 The active shelf tab uses the `fill` weight, every other icon uses `duotone`.

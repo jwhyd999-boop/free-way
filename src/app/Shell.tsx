@@ -1,21 +1,22 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import type { ReactElement } from 'react'
-import { Icon, type IconSize } from '../design/icons'
+import { Icon } from '../design/icons'
+import { TAB_ICONS, TabIconDefs, type TabIconProps } from '../design/tab-icons'
 import { Btn, Chip, Sheet, cn } from '../design/primitives'
 import { createTask } from '../data/repo'
 import { useUi } from './ui'
 import { Toasts } from './toast.tsx'
 import './shell.css'
 
-type Tab = { to: string; label: string; icon: (p: IconSize) => ReactElement }
+type Tab = { to: string; label: string; icon: (p: TabIconProps) => ReactElement }
 
 const TABS: Tab[] = [
-  { to: '/today', label: 'النهاردة', icon: Icon.today },
-  { to: '/tasks', label: 'المهام', icon: Icon.tasks },
-  { to: '/money', label: 'فلوس', icon: Icon.money },
-  { to: '/boards', label: 'البورد', icon: Icon.boards },
-  { to: '/notes', label: 'المعرفة', icon: Icon.notes }
+  { to: '/today', label: 'النهاردة', icon: TAB_ICONS.today },
+  { to: '/tasks', label: 'المهام', icon: TAB_ICONS.tasks },
+  { to: '/money', label: 'فلوس', icon: TAB_ICONS.money },
+  { to: '/boards', label: 'البورد', icon: TAB_ICONS.boards },
+  { to: '/notes', label: 'المعرفة', icon: TAB_ICONS.notes }
 ]
 
 type When = 'today' | 'tomorrow' | 'none'
@@ -101,7 +102,7 @@ export default function Shell() {
           <NavLink key={t.to} to={t.to} className={({ isActive }) => cn('fw-shelf__tab', isActive && 'on')}>
             {({ isActive }) => (
               <>
-                <t.icon weight={isActive ? 'fill' : 'duotone'} />
+                <t.icon size={26} active={isActive} />
                 <span>{t.label}</span>
               </>
             )}
@@ -121,7 +122,7 @@ export default function Shell() {
           <NavLink key={t.to} to={t.to} className={({ isActive }) => cn('fw-shelf__tab', isActive && 'on')}>
             {({ isActive }) => (
               <>
-                <t.icon weight={isActive ? 'fill' : 'duotone'} />
+                <t.icon size={26} active={isActive} />
                 <span>{t.label}</span>
               </>
             )}
@@ -131,6 +132,7 @@ export default function Shell() {
 
       <QuickAdd />
       <Toasts />
+      <TabIconDefs />
     </div>
   )
 }
