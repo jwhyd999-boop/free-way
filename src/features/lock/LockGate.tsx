@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Icon } from '../../design/icons'
 import { useSettings } from '../../data/live'
+import { useUi } from '../../app/ui'
 import { saveSettings } from '../../data/repo'
 import { RELOCK_MS, checkPin, msUntilNextTry, noteFailure, noteSuccess } from '../../lock'
 import './lock.css'
@@ -11,7 +12,9 @@ import './lock.css'
  */
 export function useLock() {
   const settings = useSettings()
-  const [unlocked, setUnlocked] = useState(false)
+  const unlocked = useUi(s => s.appUnlocked)
+  const markUnlocked = useUi(s => s.markUnlocked)
+  const markLocked = useUi(s => s.markLocked)
   const [hiddenAt, setHiddenAt] = useState<number | null>(null)
 
   // coming back to the app after a while asks for the PIN again
@@ -19,16 +22,16 @@ export function useLock() {
     const onHide = () => {
       if (document.visibilityState === 'hidden') setHiddenAt(Date.now())
       else if (hiddenAt && Date.now() - hiddenAt > RELOCK_MS) {
-        setUnlocked(false)
+        markLocked()
         setHiddenAt(null)
       }
     }
     document.addEventListener('visibilitychange', onHide)
     return () => document.removeEventListener('visibilitychange', onHide)
-  }, [hiddenAt])
+  }, [hiddenAt, markLocked])
 
   const locked = Boolean(settings?.pin) && !unlocked
-  return { locked, settings, unlock: () => setUnlocked(true) }
+  return { locked, settings, unlock: markUnlocked }
 }
 
 export function LockScreen({ pin, onUnlock }: { pin: string; onUnlock: () => void }) {

@@ -1,0 +1,93 @@
+/* Settings: one column of cards, each with its own actions. */
+
+.fw-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fw-s2);
+  padding-bottom: var(--fw-s6);
+}
+
+.fw-card.fw-set {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fw-set__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fw-set__k {
+  font-size: var(--fw-tiny);
+  color: var(--fw-txt-4);
+}
+
+.fw-set__v {
+  font-size: var(--fw-meta);
+  color: var(--fw-txt);
+  font-weight: var(--fw-w-mid);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fw-set__act {
+  width: 100%;
+  text-align: start;
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: var(--fw-fill-1);
+  border: 1px solid var(--fw-stroke-2);
+  font-family: inherit;
+  font-size: var(--fw-meta);
+  color: var(--fw-txt-2);
+}
+
+.fw-set__act--danger {
+  color: var(--fw-red);
+}
+
+.fw-set__form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.fw-set__err {
+  font-size: var(--fw-tiny);
+  color: var(--fw-red);
+}
+
+.fw-set__hint {
+  font-size: var(--fw-tiny);
+  color: var(--fw-txt-4);
+  line-height: 1.7;
+}
+
+.fw-set__report {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: var(--fw-fill-1);
+  border: 1px solid var(--fw-stroke-2);
+}
+
+.fw-set__report p {
+  font-size: var(--fw-tiny);
+  color: var(--fw-green);
+  line-height: 1.6;
+}
+
+.fw-set__report.is-bad {
+  border-color: rgba(255, 120, 110, 0.32);
+}
+
+.fw-set__report.is-bad p {
+  color: var(--fw-red);
+}

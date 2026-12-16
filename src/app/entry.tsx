@@ -24,6 +24,7 @@ const NotesScreen = lazy(() => import('../features/notes/NotesScreen'))
 const NoteEditor = lazy(() => import('../features/notes/NoteEditor'))
 const HabitsScreen = lazy(() => import('../features/habits/HabitsScreen'))
 const FocusScreen = lazy(() => import('../features/focus/FocusScreen'))
+const SettingsScreen = lazy(() => import('../features/settings/SettingsScreen'))
 
 const MODULE_LABEL: Record<string, string> = {
   notes: 'المعرفة'
@@ -109,6 +110,14 @@ function Root() {
           element={
             <Suspense fallback={<Loading />}>
               <FocusScreen />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/settings"
+          element={
+            <Suspense fallback={<Loading />}>
+              <SettingsScreen />
             </Suspense>
           }
         />

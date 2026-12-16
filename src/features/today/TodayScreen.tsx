@@ -72,9 +72,14 @@ export default function TodayScreen() {
         kicker="FREE WAY"
         title="وقتك في إيدك"
         trail={
-          <IconBtn label="بحث" onClick={() => openPalette()}>
-            <Icon.search size={18} />
-          </IconBtn>
+          <div className="fw-inline">
+            <IconBtn label="بحث" onClick={() => openPalette()}>
+              <Icon.search size={18} />
+            </IconBtn>
+            <IconBtn label="الإعدادات" onClick={() => navigate('/settings')}>
+              <Icon.gear size={18} />
+            </IconBtn>
+          </div>
         }
       />
 

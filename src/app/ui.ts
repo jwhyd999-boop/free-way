@@ -11,6 +11,10 @@ interface UiState {
   palette: boolean
   openPalette: () => void
   closePalette: () => void
+  /** true once the PIN has been entered, or just set, in this session */
+  appUnlocked: boolean
+  markUnlocked: () => void
+  markLocked: () => void
 }
 
 export const useUi = create<UiState>(set => ({
@@ -22,5 +26,8 @@ export const useUi = create<UiState>(set => ({
   closeMoneySheet: () => set({ moneySheet: false }),
   palette: false,
   openPalette: () => set({ palette: true }),
-  closePalette: () => set({ palette: false })
+  closePalette: () => set({ palette: false }),
+  appUnlocked: false,
+  markUnlocked: () => set({ appUnlocked: true }),
+  markLocked: () => set({ appUnlocked: false })
 }))
