@@ -8,9 +8,9 @@ import '../design/primitives.css'
 
 const TodayScreen = lazy(() => import('../features/today/TodayScreen'))
 const TasksScreen = lazy(() => import('../features/tasks/TasksScreen'))
+const MoneyScreen = lazy(() => import('../features/money/MoneyScreen'))
 
 const MODULE_LABEL: Record<string, string> = {
-  money: 'فلوس',
   boards: 'البورد',
   calendar: 'التقويم',
   notes: 'المعرفة'
@@ -56,6 +56,14 @@ function Root() {
           element={
             <Suspense fallback={<Loading />}>
               <TasksScreen />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/money"
+          element={
+            <Suspense fallback={<Loading />}>
+              <MoneyScreen />
             </Suspense>
           }
         />

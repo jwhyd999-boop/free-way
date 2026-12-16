@@ -16,7 +16,7 @@ import {
   type Settings,
   type Project
 } from '../core'
-import { moneyDb, type MoneyAccount, type Txn } from '../money'
+import { moneyDb, type Budget, type MoneyAccount, type Txn } from '../money'
 
 export const useTasks = (): Task[] | undefined => useLiveQuery(() => db.tasks.toArray(), [], undefined)
 
@@ -31,10 +31,14 @@ export const useHabitLogs = (): HabitLog[] | undefined =>
 export const useSettings = (): Settings | undefined =>
   useLiveQuery(async () => (await db.settings.get('app')) ?? defaultSettings, [], undefined)
 
-export const useMoney = (): { accounts: MoneyAccount[]; txns: Txn[] } | undefined =>
+export const useMoney = (): { accounts: MoneyAccount[]; txns: Txn[]; budgets: Budget[] } | undefined =>
   useLiveQuery(async () => {
-    const [accounts, txns] = await Promise.all([moneyDb.accounts.toArray(), moneyDb.txns.toArray()])
-    return { accounts, txns }
+    const [accounts, txns, budgets] = await Promise.all([
+      moneyDb.accounts.toArray(),
+      moneyDb.txns.toArray(),
+      moneyDb.budgets.toArray()
+    ])
+    return { accounts, txns, budgets }
   }, [], undefined)
 
 export const useProjects = (): Project[] | undefined =>

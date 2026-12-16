@@ -5,10 +5,16 @@ interface UiState {
   quickAdd: boolean
   openQuickAdd: () => void
   closeQuickAdd: () => void
+  moneySheet: boolean
+  openMoneySheet: () => void
+  closeMoneySheet: () => void
 }
 
 export const useUi = create<UiState>(set => ({
   quickAdd: false,
   openQuickAdd: () => set({ quickAdd: true }),
-  closeQuickAdd: () => set({ quickAdd: false })
+  closeQuickAdd: () => set({ quickAdd: false }),
+  moneySheet: false,
+  openMoneySheet: () => set({ moneySheet: true }),
+  closeMoneySheet: () => set({ moneySheet: false })
 }))

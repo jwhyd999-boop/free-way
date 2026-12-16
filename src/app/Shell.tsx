@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import type { ReactElement } from 'react'
 import { Icon, type IconSize } from '../design/icons'
 import { Btn, Chip, Sheet, cn } from '../design/primitives'
@@ -85,6 +85,9 @@ function QuickAdd() {
 
 export default function Shell() {
   const openQuickAdd = useUi(s => s.openQuickAdd)
+  const openMoneySheet = useUi(s => s.openMoneySheet)
+  const { pathname } = useLocation()
+  const onMoney = pathname.startsWith('/money')
 
   return (
     <div className="fw-app">
@@ -104,7 +107,12 @@ export default function Shell() {
           </NavLink>
         ))}
 
-        <button type="button" className="fw-shelf__fab" onClick={openQuickAdd} aria-label="إضافة سريعة">
+        <button
+          type="button"
+          className="fw-shelf__fab"
+          onClick={onMoney ? openMoneySheet : openQuickAdd}
+          aria-label={onMoney ? 'حركة جديدة' : 'إضافة سريعة'}
+        >
           <Icon.plusSolid size={22} />
         </button>
 

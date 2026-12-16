@@ -1,0 +1,374 @@
+/* Money module — layout only. */
+
+.fw-money {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fw-s3);
+  padding-bottom: var(--fw-s5);
+}
+
+/* ---------- balance hero ---------- */
+.fw-bal {
+  padding: 14px 16px 12px;
+  border-radius: var(--fw-r-sheet) var(--fw-r-sheet) var(--fw-r-fold) var(--fw-r-sheet);
+}
+
+.fw-bal__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fw-s2);
+}
+
+.fw-bal__k {
+  font-size: var(--fw-micro);
+  color: var(--fw-txt-3);
+  font-weight: var(--fw-w-mid);
+}
+
+.fw-bal__v {
+  font-size: 40px;
+  font-weight: var(--fw-w-heavy);
+  letter-spacing: -0.028em;
+  line-height: 1.1;
+  margin: 2px 0 6px;
+  background: linear-gradient(180deg, var(--fw-txt), var(--fw-txt-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.fw-spark {
+  width: 100%;
+  height: 46px;
+  display: block;
+  margin: 2px 0 4px;
+}
+
+.fw-bal__nospark {
+  font-size: var(--fw-tiny);
+  color: var(--fw-txt-4);
+  padding: 14px 0;
+}
+
+.fw-bal__foot {
+  display: flex;
+  align-items: center;
+  gap: var(--fw-s3);
+  padding-top: 10px;
+  border-top: 1px solid var(--fw-stroke-2);
+}
+
+.fw-bal__cell {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.fw-bal__cell b {
+  font-size: 14px;
+  font-weight: var(--fw-w-heavy);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fw-bal__ck {
+  font-size: var(--fw-tiny);
+  color: var(--fw-txt-4);
+}
+
+.fw-vr {
+  width: 1px;
+  height: 24px;
+  background: var(--fw-stroke-2);
+  flex: 0 0 1px;
+}
+
+/* ---------- accounts ---------- */
+.fw-accs {
+  display: flex;
+  gap: var(--fw-s2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 1px;
+}
+
+.fw-accs::-webkit-scrollbar {
+  display: none;
+}
+
+.fw-acc {
+  flex: 1 0 33%;
+  min-width: 104px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 10px 12px;
+  border-radius: var(--fw-r-tile);
+  background: linear-gradient(150deg, var(--fw-fill-2), var(--fw-fill-1));
+  border: 1px solid var(--fw-stroke);
+}
+
+.fw-acc__k {
+  font-size: var(--fw-tiny);
+  color: var(--fw-txt-4);
+}
+
+.fw-acc__n {
+  font-size: var(--fw-meta);
+  font-weight: var(--fw-w-mid);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fw-acc__v {
+  font-size: var(--fw-meta);
+  font-weight: var(--fw-w-heavy);
+  color: var(--fw-gold);
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
+/* ---------- budget ---------- */
+.fw-card.fw-budget {
+  padding: 14px;
+}
+
+.fw-budget__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--fw-s2);
+  margin-bottom: 8px;
+}
+
+.fw-budget__k {
+  font-size: var(--fw-micro);
+  color: var(--fw-txt-3);
+  font-weight: var(--fw-w-mid);
+}
+
+.fw-budget__v {
+  font-size: var(--fw-tiny);
+  color: var(--fw-txt-4);
+}
+
+.fw-budget__track {
+  height: 6px;
+  border-radius: 99px;
+  background: var(--fw-fill-2);
+  overflow: hidden;
+}
+
+.fw-budget__fill {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--fw-gold-3), var(--fw-gold));
+}
+
+.fw-budget__fill[data-over] {
+  background: linear-gradient(90deg, #b4341b, var(--fw-red));
+}
+
+/* ---------- movements ---------- */
+.fw-card.fw-mvs {
+  padding: 6px;
+}
+
+.fw-mv {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 6px;
+}
+
+.fw-mv + .fw-mv {
+  border-top: 1px solid var(--fw-stroke-2);
+}
+
+.fw-mv__ic {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border-radius: 10px;
+  background: var(--fw-red-a10);
+  color: var(--fw-red);
+  font-size: 13px;
+  font-weight: var(--fw-w-heavy);
+}
+
+.fw-mv__ic.is-in {
+  background: var(--fw-green-a10);
+  color: var(--fw-green);
+}
+
+.fw-mv__ic.is-move {
+  background: var(--fw-fill-2);
+  color: var(--fw-txt-3);
+}
+
+.fw-mv__tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.fw-mv__tt {
+  font-size: 14px;
+  font-weight: var(--fw-w-mid);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fw-mv__mm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fw-tiny);
+  color: var(--fw-txt-4);
+}
+
+.fw-mv__v {
+  font-size: var(--fw-meta);
+  font-weight: var(--fw-w-heavy);
+  white-space: nowrap;
+}
+
+.fw-mv__v.is-in {
+  color: var(--fw-green);
+}
+
+/* ---------- add sheet ---------- */
+.fw-seg {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--fw-r-pill);
+  background: var(--fw-fill-1);
+  border: 1px solid var(--fw-stroke-2);
+  margin-bottom: var(--fw-s3);
+}
+
+.fw-seg button {
+  flex: 1;
+  height: 34px;
+  border-radius: var(--fw-r-pill);
+  font-size: var(--fw-meta);
+  font-weight: var(--fw-w-mid);
+  color: var(--fw-txt-3);
+  transition: background var(--fw-dur-2) var(--fw-ease), color var(--fw-dur-2) var(--fw-ease);
+}
+
+.fw-seg button.on {
+  background: linear-gradient(145deg, var(--fw-gold-4), var(--fw-gold-2));
+  color: var(--fw-gold-ink);
+}
+
+.fw-amt {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  padding: var(--fw-s2) 0 0;
+  direction: ltr;
+}
+
+.fw-amt__v {
+  font-size: 42px;
+  font-weight: var(--fw-w-heavy);
+  letter-spacing: -0.03em;
+  color: var(--fw-gold);
+  line-height: 1.1;
+}
+
+.fw-amt__c {
+  font-size: var(--fw-meta);
+  color: var(--fw-txt-4);
+}
+
+.fw-amt__hint {
+  text-align: center;
+  font-size: var(--fw-tiny);
+  color: var(--fw-txt-4);
+  margin-bottom: var(--fw-s3);
+}
+
+.fw-chips--wrap {
+  flex-wrap: wrap;
+  overflow: visible;
+  padding: 0 0 var(--fw-s2);
+}
+
+.fw-txnrow {
+  display: flex;
+  align-items: center;
+  gap: var(--fw-s2);
+  padding: var(--fw-s2) 0;
+}
+
+.fw-txnrow__k {
+  font-size: var(--fw-micro);
+  color: var(--fw-txt-4);
+  flex: 0 0 auto;
+}
+
+.fw-txnrow select {
+  flex: 1;
+  min-width: 0;
+}
+
+.fw-kb {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: var(--fw-s3) 0;
+  /* a keypad reads left to right even in an RTL app: 7 8 9 on the first row */
+  direction: ltr;
+}
+
+.fw-kb__k {
+  height: 50px;
+  border-radius: 14px;
+  background: var(--fw-fill-1);
+  border: 1px solid var(--fw-stroke-2);
+  color: var(--fw-txt);
+  font-size: 18px;
+  font-weight: var(--fw-w-mid);
+  font-variant-numeric: tabular-nums;
+  transition: background var(--fw-dur-1) var(--fw-ease), transform var(--fw-dur-1) var(--fw-ease);
+}
+
+.fw-kb__k:active {
+  background: var(--fw-fill-2);
+  transform: scale(0.96);
+}
+
+.fw-kb__k.is-op {
+  color: var(--fw-gold);
+  background: var(--fw-gold-a06);
+  border-color: var(--fw-gold-a22);
+}
+
+.fw-w-full {
+  width: 100%;
+}
+
+.fw-txn-empty {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+  padding-top: var(--fw-s2);
+  color: var(--fw-red);
+}
