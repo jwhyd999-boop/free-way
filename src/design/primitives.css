@@ -1,0 +1,428 @@
+/* ============================================================
+   FREE WAY — primitives
+   The only classes the product's own screens are allowed to
+   compose from. Anything a screen needs that is not here is a
+   new primitive, added here, not a rule in a screen file.
+   ============================================================ */
+
+/* ---------- 1. card: hairline + inner highlight, flat page ---------- */
+.fw-card {
+  position: relative;
+  background: linear-gradient(150deg, var(--fw-fill-2), var(--fw-fill-1) 60%);
+  border: 1px solid var(--fw-stroke);
+  border-radius: var(--fw-r-card);
+  box-shadow: var(--fw-inset-hi);
+  padding: var(--fw-card-pad);
+}
+
+/* the fold: one corner lifted, only on the hero card of a screen */
+.fw-card--hero {
+  border-radius: var(--fw-r-card) var(--fw-r-card) var(--fw-r-fold) var(--fw-r-card);
+}
+
+/* ---------- 2. glass: only for things that float over content ---------- */
+.fw-glass {
+  position: relative;
+  background: var(--fw-glass-bg);
+  border: 1px solid var(--fw-stroke);
+  border-radius: var(--fw-r-glass);
+  box-shadow: var(--fw-inset-hi), var(--fw-shadow-card);
+  -webkit-backdrop-filter: var(--fw-glass-blur);
+  backdrop-filter: var(--fw-glass-blur);
+  overflow: hidden;
+}
+
+.fw-glass::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14%;
+  right: 14%;
+  height: 1px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--fw-stroke-3), transparent);
+  pointer-events: none;
+}
+
+/* ---------- 3. buttons ---------- */
+.fw-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--fw-s2);
+  height: 42px;
+  padding: 0 var(--fw-s4);
+  border-radius: var(--fw-r-btn);
+  font-size: var(--fw-body);
+  font-weight: var(--fw-w-mid);
+  border: 1px solid transparent;
+  transition: transform var(--fw-dur-1) var(--fw-ease), background var(--fw-dur-2) var(--fw-ease),
+    opacity var(--fw-dur-2) var(--fw-ease);
+}
+
+.fw-btn:active {
+  transform: scale(0.97);
+}
+
+.fw-btn--primary {
+  background: linear-gradient(145deg, var(--fw-gold-4), var(--fw-gold-2) 58%, var(--fw-gold-3));
+  color: var(--fw-gold-ink);
+  box-shadow: 0 12px 24px -12px var(--fw-gold-a38), var(--fw-inset-hi);
+}
+
+.fw-btn--ghost {
+  background: var(--fw-fill-1);
+  border-color: var(--fw-stroke);
+  color: var(--fw-txt-2);
+}
+
+.fw-btn--plain {
+  height: 34px;
+  padding: 0 var(--fw-s3);
+  background: none;
+  color: var(--fw-gold);
+  font-size: var(--fw-meta);
+}
+
+.fw-btn[disabled] {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.fw-iconbtn {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  background: var(--fw-fill-1);
+  border: 1px solid var(--fw-stroke);
+  color: var(--fw-txt-2);
+  transition: background var(--fw-dur-2) var(--fw-ease), color var(--fw-dur-2) var(--fw-ease);
+}
+
+.fw-iconbtn:active {
+  background: var(--fw-fill-2);
+  color: var(--fw-txt);
+}
+
+/* ---------- 4. chip / pill ---------- */
+.fw-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--fw-r-pill);
+  background: var(--fw-fill-1);
+  border: 1px solid var(--fw-stroke-2);
+  color: var(--fw-txt-3);
+  font-size: var(--fw-micro);
+  font-weight: var(--fw-w-mid);
+  white-space: nowrap;
+}
+
+.fw-chip--gold {
+  background: var(--fw-gold-a12);
+  border-color: var(--fw-gold-a22);
+  color: var(--fw-gold);
+}
+
+.fw-chip--red {
+  background: var(--fw-red-a10);
+  border-color: var(--fw-red-a22);
+  color: var(--fw-red);
+}
+
+.fw-chip--green {
+  background: var(--fw-green-a10);
+  border-color: var(--fw-green-a20);
+  color: var(--fw-green);
+}
+
+/* ---------- 5. stat tile ---------- */
+.fw-stats {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--fw-s2);
+}
+
+.fw-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: var(--fw-r-tile);
+  background: linear-gradient(150deg, var(--fw-fill-2), var(--fw-fill-1));
+  border: 1px solid var(--fw-stroke);
+}
+
+.fw-stat__n {
+  font-size: 19px;
+  font-weight: var(--fw-w-heavy);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.fw-stat__k {
+  font-size: var(--fw-tiny);
+  color: var(--fw-txt-4);
+  font-weight: var(--fw-w-mid);
+}
+
+.fw-stat--alert .fw-stat__n {
+  color: var(--fw-red);
+}
+
+/* ---------- 6. section head ---------- */
+.fw-sec {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fw-s3);
+  padding: var(--fw-s3) 2px var(--fw-s2);
+}
+
+.fw-sec__t {
+  font-size: var(--fw-meta);
+  font-weight: var(--fw-w-mid);
+  color: var(--fw-txt-2);
+}
+
+.fw-sec__l {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--fw-micro);
+  font-weight: var(--fw-w-mid);
+  color: var(--fw-gold);
+}
+
+/* ---------- 7. progress ring ---------- */
+.fw-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+
+.fw-ring svg {
+  display: block;
+  transform: rotate(-90deg);
+}
+
+.fw-ring__pct {
+  position: absolute;
+  font-size: 10px;
+  font-weight: var(--fw-w-heavy);
+  color: var(--fw-txt-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 8. rows ---------- */
+.fw-row {
+  display: flex;
+  align-items: center;
+  gap: var(--fw-s3);
+  padding: 9px;
+  border-radius: 18px;
+}
+
+.fw-row + .fw-row {
+  margin-top: 2px;
+}
+
+.fw-row__tx {
+  flex: 1;
+  min-width: 0;
+}
+
+.fw-row__tt {
+  font-size: 14px;
+  font-weight: var(--fw-w-mid);
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fw-row__tm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fw-tiny);
+  color: var(--fw-txt-4);
+  margin-top: 2px;
+}
+
+.fw-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.6;
+}
+
+/* ---------- 9. empty state ---------- */
+.fw-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--fw-s2);
+  padding: var(--fw-s6) var(--fw-s4);
+  text-align: center;
+}
+
+.fw-empty__ic {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--fw-gold-a06);
+  border: 1px solid var(--fw-gold-a22);
+  color: var(--fw-gold);
+  margin-bottom: var(--fw-s1);
+}
+
+.fw-empty__t {
+  font-size: var(--fw-lead);
+  font-weight: var(--fw-w-mid);
+}
+
+.fw-empty__s {
+  font-size: var(--fw-meta);
+  color: var(--fw-txt-4);
+  max-width: 30ch;
+  line-height: 1.5;
+}
+
+/* ---------- 10. sheet ---------- */
+.fw-sheet-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--fw-z-sheet);
+  background: rgba(4, 5, 7, 0.62);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: fw-fade var(--fw-dur-2) var(--fw-ease);
+}
+
+.fw-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--fw-z-sheet);
+  max-height: 88dvh;
+  overflow-y: auto;
+  padding: var(--fw-s3) var(--fw-s4) calc(var(--fw-s5) + env(safe-area-inset-bottom));
+  border-radius: var(--fw-r-sheet) var(--fw-r-sheet) 0 0;
+  background: var(--fw-glass-bg), var(--fw-bg-2);
+  border: 1px solid var(--fw-stroke);
+  border-bottom: 0;
+  box-shadow: 0 -30px 60px -30px rgba(0, 0, 0, 0.9);
+  animation: fw-rise var(--fw-dur-3) var(--fw-ease);
+}
+
+.fw-sheet__grip {
+  width: 38px;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--fw-fill-3);
+  margin: 0 auto var(--fw-s3);
+}
+
+.fw-sheet__title {
+  font-size: var(--fw-lead);
+  font-weight: var(--fw-w-heavy);
+  letter-spacing: var(--fw-track-lead);
+  margin-bottom: var(--fw-s3);
+}
+
+@keyframes fw-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fw-rise {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}
+
+/* ---------- 11. screen head ---------- */
+.fw-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fw-s3);
+  padding: 2px 2px var(--fw-s3);
+}
+
+.fw-head__brand {
+  width: 37px;
+  height: 37px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(140deg, var(--fw-gold-4), var(--fw-gold-2) 60%, var(--fw-gold-3));
+  box-shadow: 0 8px 20px -8px var(--fw-gold-a38), var(--fw-inset-hi);
+  color: var(--fw-gold-ink);
+  flex: 0 0 37px;
+}
+
+.fw-head__k {
+  font-size: var(--fw-tiny);
+  color: var(--fw-txt-4);
+  letter-spacing: 0.06em;
+  font-weight: var(--fw-w-mid);
+}
+
+.fw-head__t {
+  font-size: 18.5px;
+  font-weight: var(--fw-w-heavy);
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+/* ---------- 12. stack helper ---------- */
+.fw-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fw-s3);
+}
+
+.fw-inline {
+  display: flex;
+  align-items: center;
+  gap: var(--fw-s2);
+}
+
+/* ---------- 13. input ---------- */
+.fw-input {
+  width: 100%;
+  height: 48px;
+  padding: 0 var(--fw-s4);
+  border-radius: var(--fw-r-btn);
+  background: var(--fw-fill-1);
+  border: 1px solid var(--fw-stroke);
+  color: var(--fw-txt);
+  font-family: inherit;
+  font-size: var(--fw-lead);
+  font-weight: var(--fw-w-base);
+  outline: none;
+  transition: border-color var(--fw-dur-2) var(--fw-ease), background var(--fw-dur-2) var(--fw-ease);
+}
+
+.fw-input::placeholder {
+  color: var(--fw-txt-4);
+}
+
+.fw-input:focus {
+  border-color: var(--fw-gold-a38);
+  background: var(--fw-fill-2);
+}

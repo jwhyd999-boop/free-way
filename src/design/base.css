@@ -1,0 +1,160 @@
+/* ============================================================
+   FREE WAY — base layer
+   Reset, the page surface, and the type ramp. Imported once by
+   the app entry, before anything else.
+   ============================================================ */
+
+@import "./fonts.css";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--fw-bg-1);
+  color: var(--fw-txt);
+  font-family: var(--fw-font);
+  font-size: var(--fw-body);
+  font-weight: var(--fw-w-base);
+  line-height: 1.55;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+/* The page is a place, not a panel: one warm light from the top right,
+   one cool light from the top left, a floor glow at the bottom. */
+.fw-app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 52% at 88% -10%, var(--fw-gold-a22), transparent 62%),
+    radial-gradient(90% 42% at 4% 2%, rgba(96, 124, 255, 0.1), transparent 60%),
+    radial-gradient(120% 46% at 50% 106%, var(--fw-gold-a06), transparent 62%),
+    linear-gradient(180deg, var(--fw-bg-2) 0%, var(--fw-bg-1) 46%, var(--fw-bg-0) 100%);
+}
+
+[data-theme="light"] .fw-app {
+  background:
+    radial-gradient(120% 52% at 88% -10%, var(--fw-gold-a12), transparent 62%),
+    radial-gradient(120% 46% at 50% 106%, var(--fw-gold-a06), transparent 62%),
+    linear-gradient(180deg, var(--fw-bg-2) 0%, var(--fw-bg-1) 60%, var(--fw-bg-3) 100%);
+}
+
+/* grain: the only texture in the product, at 4% */
+.fw-app::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.04;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- the scrolling screen ---------- */
+.fw-screen {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: calc(6px + env(safe-area-inset-top)) var(--fw-gutter)
+    calc(var(--fw-shelf-h) + var(--fw-s5) + env(safe-area-inset-bottom));
+  scrollbar-width: none;
+}
+
+.fw-screen::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---------- type ramp ---------- */
+.fw-display {
+  font-size: var(--fw-display);
+  font-weight: var(--fw-w-heavy);
+  letter-spacing: var(--fw-track-display);
+  line-height: 1.12;
+}
+
+.fw-title {
+  font-size: var(--fw-title);
+  font-weight: var(--fw-w-heavy);
+  letter-spacing: var(--fw-track-title);
+  line-height: 1.2;
+}
+
+.fw-lead {
+  font-size: var(--fw-lead);
+  font-weight: var(--fw-w-mid);
+  letter-spacing: var(--fw-track-lead);
+  line-height: 1.3;
+}
+
+.fw-body {
+  font-size: var(--fw-body);
+  font-weight: var(--fw-w-base);
+  letter-spacing: var(--fw-track-flat);
+}
+
+.fw-meta {
+  font-size: var(--fw-meta);
+  font-weight: var(--fw-w-base);
+  color: var(--fw-txt-3);
+}
+
+.fw-micro {
+  font-size: var(--fw-micro);
+  font-weight: var(--fw-w-mid);
+  color: var(--fw-txt-4);
+  letter-spacing: 0.04em;
+}
+
+.fw-num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* ---------- a11y ---------- */
+:focus-visible {
+  outline: 2px solid var(--fw-gold-a38);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+button {
+  font-family: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

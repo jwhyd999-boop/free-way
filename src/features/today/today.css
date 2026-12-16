@@ -1,0 +1,226 @@
+/* Command Center — only the layout a primitive cannot express. */
+
+.fw-today {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fw-s3);
+  padding-bottom: var(--fw-s5);
+}
+
+.fw-today__hello {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 2px var(--fw-s1);
+}
+
+.fw-today__skeleton {
+  min-height: 148px;
+  display: grid;
+  place-items: center;
+}
+
+/* ---------- hero: the one glass object on the screen ---------- */
+.fw-hero {
+  padding: 14px 16px 12px;
+  border-radius: var(--fw-r-sheet) var(--fw-r-sheet) var(--fw-r-fold) var(--fw-r-sheet);
+}
+
+.fw-hero::before {
+  content: "";
+  position: absolute;
+  left: -25%;
+  top: -150px;
+  width: 300px;
+  height: 250px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--fw-gold-a22), transparent 68%);
+  pointer-events: none;
+}
+
+.fw-hero__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fw-s2);
+  position: relative;
+}
+
+.fw-hero__lbl {
+  font-size: var(--fw-micro);
+  color: var(--fw-txt-3);
+  font-weight: var(--fw-w-mid);
+}
+
+.fw-hero__title {
+  position: relative;
+  font-size: var(--fw-title);
+  font-weight: var(--fw-w-heavy);
+  letter-spacing: var(--fw-track-title);
+  line-height: 1.25;
+  margin: 6px 0 10px;
+}
+
+.fw-hero__meta {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fw-hero__acts {
+  position: relative;
+  display: flex;
+  gap: var(--fw-s2);
+  margin-top: 14px;
+}
+
+.fw-hero__acts .fw-btn {
+  flex: 1;
+}
+
+.fw-hero--empty {
+  padding: 4px;
+}
+
+/* ---------- plan ---------- */
+.fw-plan {
+  padding: 8px;
+}
+
+.fw-plan__row {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  padding: 7px 6px;
+}
+
+.fw-plan__row + .fw-plan__row {
+  border-top: 1px solid var(--fw-stroke-2);
+}
+
+.fw-plan__h {
+  flex: 0 0 52px;
+  font-size: var(--fw-micro);
+  font-weight: var(--fw-w-mid);
+  color: var(--fw-txt-3);
+  padding-top: 1px;
+}
+
+.fw-plan__bar {
+  flex: 0 0 3px;
+  border-radius: 99px;
+  background: var(--fw-fill-3);
+}
+
+.fw-plan__bar.is-gold {
+  background: linear-gradient(180deg, var(--fw-gold), var(--fw-gold-3));
+  box-shadow: 0 0 12px var(--fw-gold-a38);
+}
+
+.fw-plan__tx {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fw-plan__tt {
+  font-size: 14px;
+  font-weight: var(--fw-w-mid);
+  line-height: 1.35;
+}
+
+.fw-plan__mm {
+  font-size: var(--fw-tiny);
+  color: var(--fw-txt-4);
+}
+
+/* ---------- habits ---------- */
+.fw-habits {
+  display: flex;
+  gap: var(--fw-s3);
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px;
+}
+
+.fw-habits::-webkit-scrollbar {
+  display: none;
+}
+
+.fw-habit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  width: 62px;
+}
+
+.fw-habit__n {
+  font-size: var(--fw-tiny);
+  color: var(--fw-txt-4);
+  font-weight: var(--fw-w-mid);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.fw-habit.is-done .fw-habit__n {
+  color: var(--fw-gold);
+}
+
+.fw-habit.is-done .fw-ring__pct {
+  color: var(--fw-gold);
+}
+
+/* ---------- money snapshot ---------- */
+.fw-cash {
+  display: flex;
+  align-items: center;
+  gap: var(--fw-s3);
+  padding: 14px;
+  cursor: pointer;
+}
+
+.fw-cash__ic {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  background: var(--fw-gold-a12);
+  border: 1px solid var(--fw-gold-a22);
+  color: var(--fw-gold);
+  flex: 0 0 38px;
+}
+
+.fw-cash__tx,
+.fw-cash__sp {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.fw-cash__sp {
+  margin-inline-start: auto;
+  align-items: flex-end;
+}
+
+.fw-cash__k {
+  font-size: var(--fw-tiny);
+  color: var(--fw-txt-4);
+  font-weight: var(--fw-w-mid);
+}
+
+.fw-cash__v {
+  font-size: 16px;
+  font-weight: var(--fw-w-heavy);
+  letter-spacing: -0.01em;
+}
+
+.fw-cash__v.is-out {
+  color: var(--fw-red);
+}

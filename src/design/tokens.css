@@ -1,0 +1,162 @@
+/* ============================================================
+   FREE WAY — design tokens (single source of truth)
+
+   Every value a component can use lives here. Nothing in
+   src/app, src/design or src/features writes a raw colour,
+   radius, shadow or duration. The old tree (src/screens,
+   src/styles.css, ...) keeps its own tokens until it is ported;
+   the two never share a variable name (this file is --fw-*).
+   ============================================================ */
+
+:root {
+  /* ---------- surfaces: graphite, never pure black ---------- */
+  --fw-bg-0: #06070a;
+  --fw-bg-1: #08090c;
+  --fw-bg-2: #0a0c10;
+  --fw-bg-3: #101319;
+
+  /* ---------- text: warm off-white, four steps ---------- */
+  --fw-txt: #f6f3ee;
+  --fw-txt-2: rgba(246, 243, 238, 0.72);
+  --fw-txt-3: rgba(246, 243, 238, 0.52);
+  --fw-txt-4: rgba(246, 243, 238, 0.34);
+
+  /* ---------- champagne accent ---------- */
+  --fw-gold: #f0be72;
+  --fw-gold-2: #e0a44b;
+  --fw-gold-3: #c5862f;
+  --fw-gold-4: #ffdca4;
+  --fw-gold-ink: #26190a;
+  --fw-gold-a06: rgba(240, 190, 114, 0.06);
+  --fw-gold-a12: rgba(240, 190, 114, 0.12);
+  --fw-gold-a22: rgba(240, 190, 114, 0.22);
+  --fw-gold-a38: rgba(240, 190, 114, 0.38);
+
+  /* ---------- signal colours, used sparingly ---------- */
+  --fw-green: #57dda6;
+  --fw-green-a10: rgba(87, 221, 166, 0.1);
+  --fw-green-a20: rgba(87, 221, 166, 0.2);
+  --fw-red: #ff8574;
+  --fw-red-a10: rgba(255, 133, 116, 0.1);
+  --fw-red-a22: rgba(255, 133, 116, 0.22);
+  --fw-blue: #7aa7ff;
+
+  /* ---------- hairlines: borders do the work, shadows separate ---------- */
+  --fw-stroke: rgba(255, 255, 255, 0.075);
+  --fw-stroke-2: rgba(255, 255, 255, 0.05);
+  --fw-stroke-3: rgba(255, 255, 255, 0.14);
+  --fw-fill-1: rgba(255, 255, 255, 0.045);
+  --fw-fill-2: rgba(255, 255, 255, 0.075);
+  --fw-fill-3: rgba(255, 255, 255, 0.12);
+
+  /* ---------- depth: three levels only ---------- */
+  --fw-shadow-card: 0 26px 48px -28px rgba(0, 0, 0, 0.95);
+  --fw-shadow-float: 0 18px 40px -18px rgba(0, 0, 0, 0.9);
+  --fw-inset-hi: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --fw-glass-bg: linear-gradient(
+    158deg,
+    rgba(255, 255, 255, 0.085),
+    rgba(255, 255, 255, 0.018) 46%,
+    rgba(255, 255, 255, 0.042)
+  );
+  --fw-glass-blur: blur(22px) saturate(150%);
+
+  /* ---------- radii: cards carry a fold, chips are capsules ---------- */
+  --fw-r-card: 24px;
+  --fw-r-fold: 6px;
+  --fw-r-tile: 18px;
+  --fw-r-glass: 26px;
+  --fw-r-sheet: 28px;
+  --fw-r-btn: 14px;
+  --fw-r-pill: 99px;
+
+  /* ---------- type ---------- */
+  --fw-font: "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fw-display: 34px;
+  --fw-title: 22px;
+  --fw-lead: 17px;
+  --fw-body: 15px;
+  --fw-meta: 13px;
+  --fw-micro: 11.5px;
+  --fw-tiny: 10px;
+  --fw-w-heavy: 700;
+  --fw-w-mid: 600;
+  --fw-w-base: 400;
+  --fw-track-display: -1.1px;
+  --fw-track-title: -0.5px;
+  --fw-track-lead: -0.3px;
+  --fw-track-flat: 0;
+
+  /* ---------- space: 4px base, fixed rhythm ---------- */
+  --fw-s1: 4px;
+  --fw-s2: 8px;
+  --fw-s3: 12px;
+  --fw-s4: 16px;
+  --fw-s5: 24px;
+  --fw-s6: 32px;
+  --fw-s7: 48px;
+  --fw-gutter: 16px;
+  --fw-card-pad: 20px;
+
+  /* ---------- motion ---------- */
+  --fw-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --fw-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --fw-dur-1: 120ms;
+  --fw-dur-2: 180ms;
+  --fw-dur-3: 260ms;
+  --fw-dur-4: 380ms;
+
+  /* ---------- chrome ---------- */
+  --fw-shelf-h: 86px;
+  --fw-z-shelf: 40;
+  --fw-z-sheet: 60;
+  --fw-z-toast: 70;
+}
+
+/* Light theme: warm paper, graphite ink, the same champagne accent.
+   Selected on <html data-theme="light">, the same hook the old app uses. */
+[data-theme="light"] {
+  --fw-bg-0: #f4efe8;
+  --fw-bg-1: #fbf7f3;
+  --fw-bg-2: #ffffff;
+  --fw-bg-3: #f1ebe3;
+
+  --fw-txt: #1b1714;
+  --fw-txt-2: rgba(27, 23, 20, 0.72);
+  --fw-txt-3: rgba(27, 23, 20, 0.52);
+  --fw-txt-4: rgba(27, 23, 20, 0.36);
+
+  --fw-gold: #a8741f;
+  --fw-gold-2: #c98a2b;
+  --fw-gold-3: #8a5c14;
+  --fw-gold-4: #e6c489;
+  --fw-gold-ink: #fffaf1;
+  --fw-gold-a06: rgba(168, 116, 31, 0.06);
+  --fw-gold-a12: rgba(168, 116, 31, 0.12);
+  --fw-gold-a22: rgba(168, 116, 31, 0.2);
+  --fw-gold-a38: rgba(168, 116, 31, 0.34);
+
+  --fw-green: #1f8f66;
+  --fw-green-a10: rgba(31, 143, 102, 0.1);
+  --fw-green-a20: rgba(31, 143, 102, 0.2);
+  --fw-red: #b4341b;
+  --fw-red-a10: rgba(180, 52, 27, 0.08);
+  --fw-red-a22: rgba(180, 52, 27, 0.2);
+
+  --fw-stroke: rgba(27, 23, 20, 0.1);
+  --fw-stroke-2: rgba(27, 23, 20, 0.07);
+  --fw-stroke-3: rgba(27, 23, 20, 0.16);
+  --fw-fill-1: rgba(27, 23, 20, 0.04);
+  --fw-fill-2: rgba(27, 23, 20, 0.07);
+  --fw-fill-3: rgba(27, 23, 20, 0.11);
+
+  --fw-shadow-card: 0 18px 36px -26px rgba(60, 44, 26, 0.55);
+  --fw-shadow-float: 0 14px 30px -16px rgba(60, 44, 26, 0.45);
+  --fw-inset-hi: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --fw-glass-bg: linear-gradient(
+    158deg,
+    rgba(255, 255, 255, 0.92),
+    rgba(255, 255, 255, 0.72) 46%,
+    rgba(250, 244, 236, 0.86)
+  );
+}

@@ -17,5 +17,12 @@ function buildId(): string {
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  define: { __BUILD_ID__: JSON.stringify(buildId()) }
+  define: { __BUILD_ID__: JSON.stringify(buildId()) },
+  build: {
+    rollupOptions: {
+      // index.html is the shipped app; next.html is the rebuilt foundation,
+      // built side by side until the last module is ported and the two swap.
+      input: { main: 'index.html', next: 'next.html' }
+    }
+  }
 })

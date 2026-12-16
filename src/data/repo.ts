@@ -1,0 +1,68 @@
+/* ============================================================
+   FREE WAY — writes
+   Every mutation of user data goes through this file: it writes
+   Dexie first (the screen repaints immediately, even offline)
+   and then hands the same row to the sync queue. Nothing else
+   in src/app or src/features calls db.* directly for a write.
+   ============================================================ */
+import { db, uid, nowISO, type Task, type HabitLog, type Status } from '../core'
+import { pushTask, pushHabitLog, pushDelete } from '../sync'
+
+/** The Supabase table name a tombstone has to be queued against. */
+const HABIT_LOGS = 'habit_logs'
+
+export async function createTask(patch: Partial<Task>): Promise<Task> {
+  const now = nowISO()
+  const task: Task = {
+    id: uid(),
+    title: '',
+    description: '',
+    status: 'todo',
+    priority: 'medium',
+    tags: [],
+    subtasks: [],
+    blockedBy: [],
+    createdAt: now,
+    updatedAt: now,
+    order: Date.now(),
+    postponeCount: 0,
+    ...patch
+  }
+  await db.tasks.put(task)
+  pushTask(task)
+  return task
+}
+
+export async function setTaskStatus(id: string, status: Status): Promise<void> {
+  const task = await db.tasks.get(id)
+  if (!task) return
+  const now = nowISO()
+  const next: Task = {
+    ...task,
+    status,
+    updatedAt: now,
+    completedAt: status === 'done' ? now : undefined
+  }
+  await db.tasks.put(next)
+  pushTask(next)
+}
+
+/** Returns true when the habit is now ticked for that day. */
+export async function toggleHabit(habitId: string, day: string): Promise<boolean> {
+  const existing = await db.habitLogs
+    .where('habitId')
+    .equals(habitId)
+    .filter(l => l.date.slice(0, 10) === day.slice(0, 10))
+    .first()
+
+  if (existing) {
+    await db.habitLogs.delete(existing.id)
+    pushDelete(HABIT_LOGS, existing.id)
+    return false
+  }
+
+  const log: HabitLog = { id: uid(), habitId, date: day }
+  await db.habitLogs.put(log)
+  pushHabitLog(log)
+  return true
+}

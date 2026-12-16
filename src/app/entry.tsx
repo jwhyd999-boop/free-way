@@ -1,0 +1,66 @@
+import { StrictMode, Suspense, lazy } from 'react'
+import { createRoot } from 'react-dom/client'
+import { HashRouter, Navigate, Route, Routes, useParams } from 'react-router'
+import Shell from './Shell'
+import '../design/tokens.css'
+import '../design/base.css'
+import '../design/primitives.css'
+
+const TodayScreen = lazy(() => import('../features/today/TodayScreen'))
+
+const MODULE_LABEL: Record<string, string> = {
+  tasks: 'المهام',
+  money: 'فلوس',
+  boards: 'البورد',
+  calendar: 'التقويم',
+  notes: 'المعرفة'
+}
+
+/** A module that has not been ported yet says so. It never fakes a screen. */
+function Pending() {
+  const { tab } = useParams<{ tab: string }>()
+  const label = MODULE_LABEL[tab ?? ''] ?? 'الشاشة'
+  return (
+    <div className="fw-pending">
+      <span className="fw-pending__t">{label}</span>
+      <span className="fw-pending__s">
+        التاب ده لسه على الشكل القديم. جاري تحويله على النظام الجديد، وهيتفتح هنا أول ما يخلص.
+      </span>
+    </div>
+  )
+}
+
+function Loading() {
+  return (
+    <div className="fw-pending">
+      <span className="fw-pending__s">بتحمّل…</span>
+    </div>
+  )
+}
+
+function Root() {
+  return (
+    <Routes>
+      <Route element={<Shell />}>
+        <Route index element={<Navigate to="/today" replace />} />
+        <Route
+          path="/today"
+          element={
+            <Suspense fallback={<Loading />}>
+              <TodayScreen />
+            </Suspense>
+          }
+        />
+        <Route path="/:tab" element={<Pending />} />
+      </Route>
+    </Routes>
+  )
+}
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <HashRouter>
+      <Root />
+    </HashRouter>
+  </StrictMode>
+)
