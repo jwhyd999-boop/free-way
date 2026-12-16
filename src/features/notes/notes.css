@@ -330,3 +330,46 @@
   font-size: var(--fw-f-xs);
   color: var(--fw-txt-2);
 }
+
+/* files kept with a note */
+.fw-files {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fw-s1);
+  margin-top: var(--fw-s4);
+}
+
+.fw-file {
+  display: flex;
+  align-items: center;
+  gap: var(--fw-s2);
+  width: 100%;
+  padding: var(--fw-s2) var(--fw-s3);
+  border: 1px solid var(--fw-stroke);
+  border-radius: var(--fw-r-btn);
+  background: var(--fw-surface-2);
+  color: var(--fw-txt);
+  text-align: start;
+}
+
+.fw-file--add {
+  color: var(--fw-gold);
+  border-style: dashed;
+}
+
+.fw-file__n {
+  flex: 1;
+  font-size: var(--fw-f-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fw-file__s {
+  font-size: var(--fw-f-xs);
+  color: var(--fw-txt-2);
+}
+
+.fw-file__input {
+  display: none;
+}

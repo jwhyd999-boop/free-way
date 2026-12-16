@@ -508,6 +508,13 @@ export async function uploadAttachment(a: Attachment): Promise<string | null> {
   return path
 }
 
+/** A link to the file that works for an hour, for a file that already reached the bucket. */
+export async function attachmentUrl(a: Attachment): Promise<string | null> {
+  if (!a.path) return null
+  const signed = await cloud.storage.from(BUCKET).createSignedUrl(a.path, 3600)
+  return signed.data?.signedUrl ?? null
+}
+
 /** The file goes before the row: a cascade drops rows and would leave the bytes orphaned. */
 export async function removeAttachment(a: Attachment): Promise<void> {
   if (a.path) await cloud.storage.from(BUCKET).remove([a.path]).catch(() => {})

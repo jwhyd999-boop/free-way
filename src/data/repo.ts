@@ -19,10 +19,22 @@ import {
   type CalEvent,
   type Project,
   type Page,
-  type NoteRevision
+  type NoteRevision,
+  type Attachment
 } from '../core'
 import { nextDue } from '../features/tasks/selectors'
-import { pushTask, pushHabit, pushHabitLog, pushDelete, pushEvent, pushNote, pushProject } from '../sync'
+import {
+  attachmentUrl,
+  pushTask,
+  pushHabit,
+  pushHabitLog,
+  pushDelete,
+  pushEvent,
+  pushNote,
+  pushProject,
+  removeAttachment,
+  uploadAttachment
+} from '../sync'
 
 /** The Supabase table name a tombstone has to be queued against. */
 const HABIT_LOGS = 'habit_logs'
@@ -398,4 +410,43 @@ export async function removeSession(id: string): Promise<void> {
 export async function saveSettings(patch: Partial<Settings>): Promise<void> {
   const current = (await db.settings.get('app')) ?? defaultSettings
   await db.settings.put({ ...current, ...patch, id: 'app' })
+}
+
+/* ---------- files on a note ---------- */
+/** Keeps the file on the device first, then sends it up when there is a connection. */
+export async function addNoteFile(pageId: string, file: File): Promise<Attachment> {
+  const row: Attachment = {
+    id: uid(),
+    ownerType: 'page',
+    ownerId: pageId,
+    name: file.name || 'ملف',
+    mime: file.type || 'application/octet-stream',
+    size: file.size,
+    blob: file,
+    createdAt: nowISO()
+  }
+  await db.attachments.add(row)
+  void uploadAttachment(row)
+  return row
+}
+
+export async function noteFiles(pageId: string): Promise<Attachment[]> {
+  const rows = await db.attachments.where('ownerId').equals(pageId).toArray()
+  return rows.filter(a => a.ownerType === 'page').sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+}
+
+export const dropNoteFile = removeAttachment
+
+/** Opens a file: the copy on the device if it is still here, otherwise a short-lived link. */
+export async function openNoteFile(a: Attachment): Promise<void> {
+  const href = a.blob ? URL.createObjectURL(a.blob) : await attachmentUrl(a)
+  if (!href) return
+  window.open(href, '_blank', 'noopener')
+}
+
+/** 12.4 MB / 980 kB, for a size a person can read. */
+export function fileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} بايت`
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} ك.ب`
+  return `${(bytes / 1024 / 1024).toFixed(1)} م.ب`
 }

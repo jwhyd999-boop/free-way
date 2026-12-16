@@ -163,3 +163,23 @@ test('an edit keeps the version before it, and the old one can be brought back',
   await page.reload()
   await expect(page.locator('.tiptap')).toContainText('الحليب والبيض')
 })
+
+test('a file can be kept with a note, and it survives a reload', async ({ page }) => {
+  await page.goto('/index.html#/notes')
+  await page.getByRole('button', { name: 'اكتب ملاحظة' }).click()
+  await page.getByLabel('عنوان الملاحظة').fill('أوراق الشقة')
+  await page.waitForTimeout(1200)
+
+  await page.getByLabel('اختر ملف للملاحظة').setInputFiles({
+    name: 'عقد.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4 test')
+  })
+
+  await expect(page.locator('.fw-file').filter({ hasText: 'عقد.pdf' })).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.screenshot({ path: '/downloads/fw-note-files.png' })
+
+  await page.reload()
+  await expect(page.locator('.fw-file').filter({ hasText: 'عقد.pdf' })).toBeVisible()
+})

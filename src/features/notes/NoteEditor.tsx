@@ -6,11 +6,24 @@ import Placeholder from '@tiptap/extension-placeholder'
 import { Icon } from '../../design/icons'
 import { Chip, IconBtn, Sheet } from '../../design/primitives'
 import { useNotes } from '../../data/live'
-import type { NoteRevision } from '../../core'
-import { moveNote, noteRevisions, removeNote, restoreNote, restoreRevision, updateNote } from '../../data/repo'
+import type { Attachment, NoteRevision } from '../../core'
+import {
+  addNoteFile,
+  dropNoteFile,
+  fileSize,
+  moveNote,
+  noteFiles,
+  noteRevisions,
+  openNoteFile,
+  removeNote,
+  restoreNote,
+  restoreRevision,
+  updateNote
+} from '../../data/repo'
 import { useToast } from '../../app/toast'
 import { folders, isFolder, notePreview, noteTitle, notesOnly, parseTags } from './selectors'
 import { backlinks, outgoing } from './links'
+import { SwipeRow } from '../../design/swipe'
 import './notes.css'
 
 /** Autosave: the editor writes 700ms after the last keystroke, and once more on leave. */
@@ -31,6 +44,8 @@ export default function NoteEditor() {
   const [readyId, setReadyId] = useState('')
   const [showHistory, setShowHistory] = useState(false)
   const [revs, setRevs] = useState<NoteRevision[]>([])
+  const [files, setFiles] = useState<Attachment[]>([])
+  const picker = useRef<HTMLInputElement | null>(null)
   const latest = useRef({ title: '', tags: '', html: '' })
 
   const flush = () => {
@@ -81,6 +96,16 @@ export default function NoteEditor() {
   useEffect(() => {
     if (page && ready) setReadyId(page.id)
   }, [page, ready])
+
+  // the files of this note, reloaded when the note changes
+  useEffect(() => {
+    if (!id) return
+    let alive = true
+    void noteFiles(id).then(rows => alive && setFiles(rows))
+    return () => {
+      alive = false
+    }
+  }, [id])
 
   const all = useMemo(() => notesOnly(pages ?? []), [pages])
   const folderList = useMemo(() => folders(pages ?? []), [pages])
@@ -221,6 +246,40 @@ export default function NoteEditor() {
 
       <div className="fw-prose">
         <EditorContent editor={editor} />
+      </div>
+
+      <div className="fw-files">
+        {files.map(f => (
+          <SwipeRow
+            key={f.id}
+            label="اسحب أكتر للحذف"
+            onDelete={() => {
+              void dropNoteFile(f).then(() => setFiles(list => list.filter(x => x.id !== f.id)))
+            }}
+          >
+            <button type="button" className="fw-file" onClick={() => void openNoteFile(f)}>
+              <Icon.download size={16} />
+              <span className="fw-file__n">{f.name}</span>
+              <span className="fw-file__s">{fileSize(f.size)}</span>
+            </button>
+          </SwipeRow>
+        ))}
+        <button type="button" className="fw-file fw-file--add" onClick={() => picker.current?.click()}>
+          <Icon.plus size={16} />
+          <span className="fw-file__n">أضف ملف للملاحظة</span>
+        </button>
+        <input
+          ref={picker}
+          type="file"
+          className="fw-file__input"
+          aria-label="اختر ملف للملاحظة"
+          onChange={e => {
+            const file = e.target.files?.[0]
+            e.target.value = ''
+            if (!file || !page) return
+            void addNoteFile(page.id, file).then(async () => setFiles(await noteFiles(page.id)))
+          }}
+        />
       </div>
 
       <Sheet open={showHistory} onClose={() => setShowHistory(false)} title="تاريخ الملاحظة">
