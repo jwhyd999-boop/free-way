@@ -1,24 +1,10 @@
 import { useMemo, useState } from 'react'
 import { Btn, Chip, Sheet } from '../../design/primitives'
-import { shareText } from '../../native'
+import { SAVE_MESSAGE, saveTextFile } from '../../data/saveFile'
 import { useToast } from '../../app/toast'
 import type { MoneyAccount, Txn } from '../../money'
 import { egp } from './selectors'
 import { RANGE_LABEL, inRange, reportTotals, txnsToCsv, type ReportRange } from './report'
-
-/** Native share sheet inside the app, a file download in a browser. */
-const deliver = (csv: string, filename: string) => {
-  if (window.FreeWayNative) {
-    shareText(csv)
-    return
-  }
-  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  a.click()
-  URL.revokeObjectURL(url)
-}
 
 export default function ExportSheet({
   open,
@@ -59,10 +45,10 @@ export default function ExportSheet({
         kind="primary"
         className="fw-btn--block"
         disabled={rows.length === 0}
-        onClick={() => {
+        onClick={async () => {
           const day = new Date().toISOString().slice(0, 10)
-          deliver(txnsToCsv(rows, accounts), `freeway-money-${range}-${day}.csv`)
-          push(window.FreeWayNative ? 'فتحت المشاركة' : 'اتنزل ملف الحركات')
+          const result = await saveTextFile(`freeway-money-${range}-${day}.csv`, 'text/csv', txnsToCsv(rows, accounts))
+          push(SAVE_MESSAGE[result])
           onClose()
         }}
       >

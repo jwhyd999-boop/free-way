@@ -6,6 +6,8 @@ export interface NativeBridge {
   cancelAll: () => void
   copyText: (text: string) => void
   share: (text: string) => void
+  /** writes a file into Downloads; returns where it went, or '' when it failed. Older builds do not have it. */
+  saveFile?: (name: string, mime: string, base64: string) => string
   toast: (msg: string) => void
   vibrate: (ms: number) => void
 }

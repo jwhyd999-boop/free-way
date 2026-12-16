@@ -84,3 +84,17 @@ index is renamed or dropped, so the upgrade does not touch existing rows.
 project and points at paths on the original build machine (`/tmp/sdk`,
 `~/freeway-android`, `~/myflow-scaffold/dist`, `~/yawmi/keystore.jks`). Use the
 Gradle path above; treat `build.sh` as history, not instructions.
+
+## Device checks for the file picker and downloads
+
+`MainActivity` now has a `WebChromeClient.onShowFileChooser` (opens the system file picker for
+`<input type=file>`), a `DownloadListener` (blob links are read by the page and saved, other links
+open outside), and a `FreeWayNative.saveFile(name, mime, base64)` bridge method that writes into
+Downloads (MediaStore on Android 10+, the app's external Downloads folder before that).
+This code was written without an Android SDK on the authoring machine: it parses, but it has not
+been compiled or run. Before shipping, on a real device:
+
+1. Settings, "نزّل نسخة احتياطية": a toast says the file is saved; the .json is in Downloads.
+2. Settings, "رجّع من ملف": the system picker opens; picking that .json restores the rows.
+3. Money, export CSV: the .csv is in Downloads and opens in a spreadsheet with Arabic intact.
+4. Cancel the picker once, then open it again: it must open the second time.

@@ -31,7 +31,13 @@ import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.widget.FrameLayout;
+import android.content.ContentValues;
+import android.net.Uri;
+import android.provider.MediaStore;
+import android.webkit.DownloadListener;
 import android.webkit.JavascriptInterface;
+import android.webkit.URLUtil;
+import android.webkit.WebChromeClient;
 import android.webkit.ValueCallback;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -44,11 +50,14 @@ public class MainActivity extends ComponentActivity {
 
     public static final String CHANNEL = "freeway_reminders";
     private static final int REQ_SPEECH = 11;
+    private static final int REQ_FILE = 12;
     public static final String VERSION = "2.3";
 
     private WebView web;
     private MiniServer server;
     private String pendingRoute;
+    /** the page is waiting for the file the user picks; null when no picker is open */
+    private ValueCallback<Uri[]> fileCallback;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -82,6 +91,50 @@ public class MainActivity extends ComponentActivity {
                 @Override
                 public void onPageFinished(WebView v, String url) {
                     deliverRoute();
+                }
+            });
+            web.setWebChromeClient(new WebChromeClient() {
+                /** <input type=file>: without this the WebView silently ignores the tap. */
+                @Override
+                public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> callback,
+                                                 WebChromeClient.FileChooserParams params) {
+                    if (fileCallback != null) fileCallback.onReceiveValue(null);
+                    fileCallback = callback;
+                    try {
+                        Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
+                        pick.addCategory(Intent.CATEGORY_OPENABLE);
+                        pick.setType("*/*");
+                        startActivityForResult(Intent.createChooser(pick, "اختار الملف"), REQ_FILE);
+                        return true;
+                    } catch (Throwable e) {
+                        fileCallback = null;
+                        callback.onReceiveValue(null);
+                        return true;
+                    }
+                }
+            });
+            web.setDownloadListener(new DownloadListener() {
+                /** A download is never swallowed: blobs are read by the page and saved, links open outside. */
+                @Override
+                public void onDownloadStart(String url, String userAgent, String contentDisposition,
+                                            String mimeType, long contentLength) {
+                    try {
+                        final String name = URLUtil.guessFileName(url, contentDisposition, mimeType);
+                        if (url.startsWith("blob:") || url.startsWith("data:")) {
+                            String js = "(function(){fetch(" + JSONObject.quote(url) + ").then(function(r){return r.blob()})"
+                                + ".then(function(b){var f=new FileReader();f.onload=function(){var d=String(f.result);"
+                                + "FreeWayNative.saveFile(" + JSONObject.quote(name) + "," + JSONObject.quote(mimeType == null ? "application/octet-stream" : mimeType)
+                                + ",d.substring(d.indexOf(',')+1));};f.readAsDataURL(b);})"
+                                + ".catch(function(e){FreeWayNative.toast('التنزيل فشل');});})()";
+                            web.evaluateJavascript(js, null);
+                        } else {
+                            Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                            view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                            startActivity(view);
+                        }
+                    } catch (Throwable e) {
+                        Toast.makeText(MainActivity.this, "التنزيل فشل", Toast.LENGTH_LONG).show();
+                    }
                 }
             });
             web.loadUrl("http://127.0.0.1:" + port + "/index.html");
@@ -247,6 +300,22 @@ public class MainActivity extends ComponentActivity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == REQ_FILE) {
+            ValueCallback<Uri[]> cb = fileCallback;
+            fileCallback = null;
+            if (cb == null) return;
+            Uri[] picked = null;
+            if (res == RESULT_OK && data != null) {
+                try {
+                    picked = WebChromeClient.FileChooserParams.parseResult(res, data);
+                } catch (Throwable e) {
+                    picked = null;
+                }
+            }
+            // always answer, even on cancel: a picker left unanswered blocks the next one
+            cb.onReceiveValue(picked);
+            return;
+        }
         if (req != REQ_SPEECH) return;
         String text = null;
         if (res == RESULT_OK && data != null) {
@@ -255,6 +324,34 @@ public class MainActivity extends ComponentActivity {
         }
         if (text != null && text.trim().length() > 0) jsCall("__fwSpeech", text.trim());
         else jsCall("__fwSpeechError", "cancelled");
+    }
+
+    /**
+     * Saves bytes as a real file. Android 10+ writes straight into Downloads through MediaStore
+     * (no permission needed); older versions use the app's own external folder, which is
+     * reachable from a file manager and needs no permission either.
+     */
+    private String writeDownload(String name, String mime, byte[] bytes) throws java.io.IOException {
+        String safe = name == null || name.trim().isEmpty() ? "freeway-file" : name.replaceAll("[\\\\/:*?\"<>|]", "_");
+        String type = mime == null || mime.isEmpty() ? "application/octet-stream" : mime;
+        if (Build.VERSION.SDK_INT >= 29) {
+            ContentValues v = new ContentValues();
+            v.put(MediaStore.Downloads.DISPLAY_NAME, safe);
+            v.put(MediaStore.Downloads.MIME_TYPE, type);
+            v.put(MediaStore.Downloads.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS);
+            Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+            if (uri == null) throw new java.io.IOException("no uri");
+            java.io.OutputStream out = getContentResolver().openOutputStream(uri);
+            if (out == null) throw new java.io.IOException("no stream");
+            try { out.write(bytes); } finally { out.close(); }
+            return "Downloads/" + safe;
+        }
+        java.io.File dir = getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS);
+        if (dir == null) dir = getFilesDir();
+        java.io.File f = new java.io.File(dir, safe);
+        java.io.FileOutputStream out = new java.io.FileOutputStream(f);
+        try { out.write(bytes); } finally { out.close(); }
+        return f.getAbsolutePath();
     }
 
     /* ---------------- JS bridge ---------------- */
@@ -362,6 +459,25 @@ public class MainActivity extends ComponentActivity {
                 }
                 AlarmStore.clear(MainActivity.this);
             } catch (Exception ignored) {
+            }
+        }
+
+        /** Writes a file into the Downloads folder. Returns "Downloads/name" or "" when it could not. */
+        @JavascriptInterface
+        public String saveFile(final String name, final String mime, final String base64) {
+            try {
+                byte[] bytes = android.util.Base64.decode(base64, android.util.Base64.DEFAULT);
+                String where = writeDownload(name, mime, bytes);
+                final String shown = where;
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        Toast.makeText(MainActivity.this, "اتحفظ الملف: " + shown, Toast.LENGTH_LONG).show();
+                    }
+                });
+                return where;
+            } catch (Throwable e) {
+                android.util.Log.e("FREE WAY", "saveFile failed: " + e);
+                return "";
             }
         }
 

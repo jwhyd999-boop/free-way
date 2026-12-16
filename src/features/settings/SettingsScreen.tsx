@@ -10,6 +10,7 @@ import { hashPin, pinMatches, validPin } from '../../lock'
 import { describeBackup, parseBackup } from '../../data/backup'
 import { buildBackup, restoreBackup } from '../../data/backupRestore'
 import { useToast } from '../../app/toast'
+import { SAVE_MESSAGE, saveTextFile } from '../../data/saveFile'
 import { SyncCard } from '../sync/SyncCard'
 import { NotificationsCard } from './NotificationsCard'
 import { OfferScreen } from '../offer/OfferScreen'
@@ -26,6 +27,8 @@ export default function SettingsScreen() {
   const markUnlocked = useUi(s => s.markUnlocked)
 
   const file = useRef<HTMLInputElement>(null)
+  const [pasted, setPasted] = useState('')
+  const [pasteOpen, setPasteOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [report, setReport] = useState<{ ok: boolean; lines: string[] } | null>(null)
   const [pinOpen, setPinOpen] = useState(false)
@@ -41,24 +44,23 @@ export default function SettingsScreen() {
     setBusy(true)
     try {
       const data = await buildBackup()
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `freeway-backup-${new Date().toISOString().slice(0, 10)}.json`
-      a.click()
-      URL.revokeObjectURL(url)
-      push('اتنزل ملف النسخة الاحتياطية')
+      const result = await saveTextFile(
+        `freeway-backup-${new Date().toISOString().slice(0, 10)}.json`,
+        'application/json',
+        JSON.stringify(data, null, 2)
+      )
+      push(SAVE_MESSAGE[result])
     } finally {
       setBusy(false)
     }
   }
 
-  const importFile = async (f: File) => {
+  const importFile = async (f: File) => importText(await f.text().catch(() => ''))
+
+  const importText = async (text: string) => {
     setBusy(true)
     setReport(null)
     try {
-      const text = await f.text()
       const result = parseBackup(text)
       if (!result.ok) {
         setReport({ ok: false, lines: result.errors })
@@ -301,6 +303,30 @@ export default function SettingsScreen() {
             if (f) void importFile(f)
           }}
         />
+        <button type="button" className="fw-set__act" onClick={() => setPasteOpen(o => !o)} disabled={busy}>
+          رجّع من نص ملصوق
+        </button>
+        {pasteOpen && (
+          <>
+            <textarea
+              className="fw-input fw-input--area"
+              value={pasted}
+              onChange={e => setPasted(e.target.value)}
+              placeholder="الصق محتوى النسخة الاحتياطية هنا"
+              aria-label="نص النسخة الاحتياطية"
+              dir="ltr"
+              rows={5}
+            />
+            <Btn
+              kind="primary"
+              className="fw-btn--block"
+              disabled={busy || !pasted.trim()}
+              onClick={() => void importText(pasted).then(() => setPasted(''))}
+            >
+              رجّع من النص
+            </Btn>
+          </>
+        )}
         {report && (
           <div className={`fw-set__report${report.ok ? '' : ' is-bad'}`} role="status">
             {report.lines.map((l, i) => (

@@ -108,3 +108,60 @@ test('notifications can be switched on, and say plainly that the browser cannot 
   await page.getByRole('button', { name: 'المهام' }).click()
   await expect(page.getByRole('button', { name: 'المهام' })).toHaveAttribute('aria-pressed', 'false')
 })
+
+test('a backup can be pasted as text, and a broken paste is refused the same way', async ({ page }) => {
+  await page.goto('/index.html#/settings')
+  await page.getByRole('button', { name: 'رجّع من نص ملصوق' }).click()
+  const box = page.getByLabel('نص النسخة الاحتياطية')
+  await box.fill('{"tasks":[{"id":"t1","title":"x","status":"nope","priority":"low"}]}')
+  await page.getByRole('button', { name: 'رجّع من النص' }).click()
+  await expect(page.locator('.fw-set__report')).toContainText('المهام')
+
+  const good = {
+    version: 2,
+    habits: [{ id: '33333333-3333-4333-8333-333333333333', name: 'مشي', createdAt: '2026-12-01T00:00:00.000Z' }]
+  }
+  await box.fill(JSON.stringify(good))
+  await page.getByRole('button', { name: 'رجّع من النص' }).click()
+  await expect(page.getByText('اترجع 1 صف.')).toBeVisible()
+  await expect(box).toHaveValue('')
+})
+
+test('inside the app the backup goes through the native save, and falls back to the share sheet', async ({ page }) => {
+  await page.addInitScript(() => {
+    const calls: { name: string; mime: string; body: string }[] = []
+    const shared: string[] = []
+    ;(window as unknown as { __calls: typeof calls; __shared: string[]; __fail: boolean }).__calls = calls
+    ;(window as unknown as { __shared: string[] }).__shared = shared
+    ;(window as unknown as { __fail: boolean }).__fail = false
+    const bridge = new Proxy(
+      {
+        saveFile: (name: string, mime: string, body: string) => {
+          if ((window as unknown as { __fail: boolean }).__fail) return ''
+          calls.push({ name, mime, body })
+          return 'Downloads/' + name
+        },
+        share: (t: string) => shared.push(t)
+      } as Record<string, unknown>,
+      { get: (t, k: string) => (k in t ? t[k] : () => undefined) }
+    )
+    ;(window as unknown as { FreeWayNative: unknown }).FreeWayNative = bridge
+  })
+  await page.goto('/index.html#/settings')
+  // the page was loaded before the stub existed; load it again so the stub is there from the first line
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'نزّل نسخة احتياطية' })).toBeVisible()
+  await page.getByRole('button', { name: 'نزّل نسخة احتياطية' }).click()
+  await expect(page.getByText('اتحفظ الملف في التنزيلات')).toBeVisible()
+  const first = await page.evaluate(() => (window as unknown as { __calls: { name: string; mime: string; body: string }[] }).__calls[0])
+  expect(first.name).toMatch(/^freeway-backup-\d{4}-\d{2}-\d{2}\.json$/)
+  const json = JSON.parse(Buffer.from(first.body, 'base64').toString('utf8'))
+  expect(typeof json).toBe('object')
+
+  // the native save fails: the text goes to the share sheet instead of nowhere
+  await page.evaluate(() => ((window as unknown as { __fail: boolean }).__fail = true))
+  await page.getByRole('button', { name: 'نزّل نسخة احتياطية' }).click()
+  await expect(page.getByText('فتحت المشاركة بالملف كنص')).toBeVisible()
+  const shared = await page.evaluate(() => (window as unknown as { __shared: string[] }).__shared.length)
+  expect(shared).toBe(1)
+})
