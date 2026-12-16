@@ -95,8 +95,12 @@ export default function Shell() {
       <nav className="fw-shelf" aria-label="التنقل">
         {TABS.slice(0, 2).map(t => (
           <NavLink key={t.to} to={t.to} className={({ isActive }) => cn('fw-shelf__tab', isActive && 'on')}>
-            <t.icon />
-            <span>{t.label}</span>
+            {({ isActive }) => (
+              <>
+                <t.icon weight={isActive ? 'fill' : 'duotone'} />
+                <span>{t.label}</span>
+              </>
+            )}
           </NavLink>
         ))}
 
@@ -106,8 +110,12 @@ export default function Shell() {
 
         {TABS.slice(2).map(t => (
           <NavLink key={t.to} to={t.to} className={({ isActive }) => cn('fw-shelf__tab', isActive && 'on')}>
-            <t.icon />
-            <span>{t.label}</span>
+            {({ isActive }) => (
+              <>
+                <t.icon weight={isActive ? 'fill' : 'duotone'} />
+                <span>{t.label}</span>
+              </>
+            )}
           </NavLink>
         ))}
       </nav>

@@ -10,6 +10,8 @@ import {
   type Attachment, type Template,
 } from './core'
 import type { MoneyAccount, Txn, Budget, AccountKind, TxnKind } from './money'
+import { bury, dropJob, jobKey, listDue, putJob, queueSize as queueCount, retryLater, type Job } from './data/sync/queue'
+import { reconcile } from './data/sync/merge'
 
 type Row = Record<string, unknown>
 
@@ -156,8 +158,8 @@ export function eventRow(e: CalEvent): Row {
     ends_at: e.endAt,
     all_day: false,
     task_id: e.taskId ?? null,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
+    created_at: e.updatedAt ?? new Date().toISOString(),
+    updated_at: e.updatedAt ?? new Date().toISOString(),
   }
 }
 
@@ -169,6 +171,7 @@ export function eventFromRow(r: Row): CalEvent {
     endAt: String(r.ends_at ?? new Date().toISOString()),
     locked: false,
     taskId: (r.task_id as string) ?? undefined,
+    updatedAt: r.updated_at ? String(r.updated_at) : undefined,
   }
 }
 
@@ -181,7 +184,7 @@ export function habitRow(h: Habit): Row {
     target_per_week: h.targetPerWeek,
     archived: h.archived,
     created_at: h.createdAt,
-    updated_at: h.createdAt,
+    updated_at: h.updatedAt ?? h.createdAt,
   }
 }
 
@@ -237,6 +240,7 @@ export function attachmentFromRow(r: Row): Attachment {
     size: Number(r.byte_size ?? 0),
     path: String(r.storage_path ?? '') || undefined,
     createdAt: String(r.created_at ?? new Date().toISOString()),
+    updatedAt: r.updated_at ? String(r.updated_at) : undefined,
   }
 }
 
@@ -319,17 +323,13 @@ export function templateFromRow(r: Row): Template {
 
 /* ---------------- queue ---------------- */
 
-interface Job { table: string; row: Row; onConflict: string }
-const QKEY = 'fw.sync.queue'
+/* The outbox lives in Dexie (store `syncQueue`), not in localStorage: no size
+   cap, survives a kill, remembers its attempts, and a row the server refuses is
+   buried with its reason instead of being dropped in silence. */
 
-const readQueue = (): Job[] => {
-  try { return JSON.parse(localStorage.getItem(QKEY) || '[]') as Job[] } catch { return [] }
+export async function queueSize(): Promise<number> {
+  return queueCount()
 }
-const writeQueue = (q: Job[]) => {
-  try { localStorage.setItem(QKEY, JSON.stringify(q.slice(-400))) } catch { /* full or private */ }
-}
-
-export function queueSize() { return readQueue().length }
 
 let flushing = false
 
@@ -337,49 +337,42 @@ async function flush() {
   if (flushing || !navigator.onLine) return
   flushing = true
   try {
-    // a write that lands while this loop is running enqueues and calls flush(), which
-    // returns early because we are busy. So keep going until the queue is actually empty,
-    // otherwise the last movement of a session can sit on the device unsent.
+    // a write that lands while this loop runs enqueues and calls flush(), which
+    // returns early because we are busy: keep going until the queue is empty
     for (let pass = 0; pass < 5; pass++) {
-    let q = readQueue()
-    if (!q.length) break
-    const rotated = new Set<string>()
-    while (q.length) {
-      const job = q[0]
-      const { error } = await cloud.from(job.table).upsert(job.row, { onConflict: job.onConflict })
-      if (error) {
-        // a child row can arrive before its parent (a file attached to a task that is not
-        // saved yet): send it to the back and let the parent go first
-        const key = job.table + ':' + String(job.row.id ?? '')
-        if (/foreign key/i.test(error.message) && !rotated.has(key)) {
-          rotated.add(key)
-          q = [...q.slice(1), job]
-          writeQueue(q)
+      const due = await listDue()
+      if (!due.length) break
+      const rotated = new Set<string>()
+      for (const job of due) {
+        const { error } = await cloud.from(job.table).upsert(job.row, { onConflict: job.onConflict })
+        if (error) {
+          // a child row can arrive before its parent: leave it due and let the
+          // parent go first in the next pass
+          if (/foreign key/i.test(error.message) && !rotated.has(job.key)) {
+            rotated.add(job.key)
+            continue
+          }
+          // the server will never accept this row: keep it out of the way, with the reason
+          if (/violates|invalid|not-null|column|permission|policy|denied|jwt/i.test(error.message)) {
+            await bury(job, error.message)
+            continue
+          }
+          // a network hiccup: back off and keep it
+          await retryLater(job, error.message)
           continue
         }
-        // a row the server refuses will never succeed: drop it so the queue cannot jam
-        if (/violates|invalid|not-null|column/i.test(error.message)) { q = q.slice(1); writeQueue(q); continue }
-        break
+        await dropJob(job.key)
       }
-      q = q.slice(1)
-      writeQueue(q)
     }
-    }
-    // anything still queued is a network hiccup, not a bad row: try again shortly
-    if (readQueue().length) setTimeout(() => { void flush() }, 8000)
+    if (await queueCount()) setTimeout(() => { void flush() }, 8000)
   } finally {
     flushing = false
   }
 }
 
 export function enqueue(table: string, row: Row, onConflict = 'id') {
-  const q = readQueue()
-  // last write wins for the same row
-  const key = String(row.id ?? row.user_id ?? '')
-  const next = q.filter(j => !(j.table === table && String(j.row.id ?? j.row.user_id ?? '') === key))
-  next.push({ table, row, onConflict })
-  writeQueue(next)
-  void flush()
+  const job: Job = { key: jobKey(table, row), table, row, onConflict, attempts: 0, nextTry: 0 }
+  void putJob(job).then(() => flush())
 }
 
 export const pushTask = (t: Task) => enqueue(TASKS, taskRow(t))
@@ -494,16 +487,42 @@ export async function pullAll(): Promise<PullResult> {
     const first = [tasks, notes, events, habits, logs, files, tpls, mAcc, mTxn, mBud].find(r => r.error)
     if (first?.error) return { ok: false, error: first.error.message }
 
+    const now = new Date()
+
     await db.transaction('rw', [db.tasks, db.pages, db.events, db.habits, db.habitLogs, db.settings, db.attachments, db.templates], async () => {
-      if (tasks.data?.length) await db.tasks.bulkPut(tasks.data.map(taskFromRow))
-      if (notes.data?.length) await db.pages.bulkPut(notes.data.map(noteFromRow))
-      if (events.data?.length) await db.events.bulkPut(events.data.map(eventFromRow))
-      if (habits.data?.length) await db.habits.bulkPut(habits.data.map(habitFromRow))
+      if (tasks.data?.length) {
+        const m = reconcile(await db.tasks.toArray(), tasks.data, taskFromRow, r => r.id, r => r.updatedAt, now)
+        await db.tasks.bulkPut(m.writes)
+        if (m.deletes.length) await db.tasks.bulkDelete(m.deletes)
+      }
+      if (notes.data?.length) {
+        const m = reconcile(await db.pages.toArray(), notes.data, noteFromRow, r => r.id, r => r.updatedAt, now)
+        await db.pages.bulkPut(m.writes)
+        if (m.deletes.length) await db.pages.bulkDelete(m.deletes)
+      }
+      if (events.data?.length) {
+        const m = reconcile(await db.events.toArray(), events.data, eventFromRow, r => r.id, r => r.updatedAt, now)
+        await db.events.bulkPut(m.writes)
+        if (m.deletes.length) await db.events.bulkDelete(m.deletes)
+      }
+      if (habits.data?.length) {
+        const m = reconcile(await db.habits.toArray(), habits.data, habitFromRow, r => r.id, r => r.updatedAt, now)
+        await db.habits.bulkPut(m.writes)
+        if (m.deletes.length) await db.habits.bulkDelete(m.deletes)
+      }
       if (logs.data?.length) await db.habitLogs.bulkPut(logs.data.map(habitLogFromRow))
       if (settings.data?.extra) await db.settings.put({ ...(settings.data.extra as unknown as Settings), id: 'app' })
       // rows come down without bytes; the file itself is fetched with a signed link when opened
-      if (files.data?.length) await db.attachments.bulkPut(files.data.map(attachmentFromRow))
-      if (tpls.data?.length) await db.templates.bulkPut(tpls.data.map(templateFromRow))
+      if (files.data?.length) {
+        const m = reconcile(await db.attachments.toArray(), files.data, attachmentFromRow, r => r.id, r => r.updatedAt, now)
+        await db.attachments.bulkPut(m.writes)
+        if (m.deletes.length) await db.attachments.bulkDelete(m.deletes)
+      }
+      if (tpls.data?.length) {
+        const m = reconcile(await db.templates.toArray(), tpls.data, templateFromRow, r => r.id, r => r.updatedAt, now)
+        await db.templates.bulkPut(m.writes)
+        if (m.deletes.length) await db.templates.bulkDelete(m.deletes)
+      }
     })
 
     // money lives in its own local database, so it is written outside the core transaction

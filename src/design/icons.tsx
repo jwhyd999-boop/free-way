@@ -25,11 +25,12 @@ import {
   X
 } from '@phosphor-icons/react'
 
-export type IconSize = { size?: number; className?: string }
+export type IconWeight = 'duotone' | 'fill' | 'bold' | 'regular'
+export type IconSize = { size?: number; className?: string; weight?: IconWeight }
 
 const duo = (Base: ComponentType<IconProps>) => {
-  const Wrapped = ({ size = 20, className }: IconSize) => (
-    <Base size={size} weight="duotone" className={className ? `fw-ico ${className}` : 'fw-ico'} />
+  const Wrapped = ({ size = 20, className, weight = 'duotone' }: IconSize) => (
+    <Base size={size} weight={weight} className={className ? `fw-ico ${className}` : 'fw-ico'} />
   )
   Wrapped.displayName = `Duo(${Base.displayName ?? 'Icon'})`
   return Wrapped

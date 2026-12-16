@@ -51,7 +51,7 @@
 }
 
 /* ---------- list ---------- */
-.fw-tlist {
+.fw-card.fw-tlist {
   padding: 6px;
 }
 
@@ -117,15 +117,6 @@
 
 .fw-trow__tm .is-late {
   color: var(--fw-red);
-}
-
-.fw-trow__pri {
-  flex: 0 0 6px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--fw-gold);
-  box-shadow: 0 0 10px var(--fw-gold-a38);
 }
 
 /* ---------- editor ---------- */

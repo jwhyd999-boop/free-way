@@ -121,9 +121,6 @@ export default function TasksScreen() {
                         )}
                       </span>
                     </button>
-                    {(t.priority === 'critical' || t.priority === 'high') && (
-                      <span className="fw-trow__pri" aria-hidden="true" />
-                    )}
                   </div>
                 )
               })}

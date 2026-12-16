@@ -84,7 +84,7 @@
 }
 
 /* ---------- plan ---------- */
-.fw-plan {
+.fw-card.fw-plan {
   padding: 8px;
 }
 
@@ -177,7 +177,7 @@
 }
 
 /* ---------- money snapshot ---------- */
-.fw-cash {
+.fw-card.fw-cash {
   display: flex;
   align-items: center;
   gap: var(--fw-s3);

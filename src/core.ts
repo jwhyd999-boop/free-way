@@ -41,7 +41,21 @@ export interface Task {
   postponeCount: number
 }
 
+/** One pending server write. Lives in Dexie so it survives a kill, not in localStorage. */
+export interface SyncJobRow {
+  key: string
+  table: string
+  row: Record<string, unknown>
+  onConflict: string
+  attempts: number
+  nextTry: number
+  lastError?: string
+  buriedAt?: string
+}
+
 export interface Attachment {
+  /** server timestamp of the last change, used to decide who wins on a pull */
+  updatedAt?: string
   id: string
   ownerType: 'task' | 'page'
   ownerId: string
@@ -111,6 +125,7 @@ export interface Habit {
   targetPerWeek: number
   archived: boolean
   createdAt: string
+  updatedAt?: string
 }
 export interface HabitLog { id: string; habitId: string; date: string }
 
@@ -141,6 +156,8 @@ export interface CalEvent {
   locked: boolean
   color?: string
   taskId?: string
+  /** server timestamp of the last change, used to decide who wins on a pull */
+  updatedAt?: string
 }
 
 export interface Settings {
@@ -186,6 +203,8 @@ class FreeWayDB extends Dexie {
   settings!: Table<Settings, string>
   attachments!: Table<Attachment, string>
   templates!: Table<Template, string>
+  syncQueue!: Table<SyncJobRow, string>
+  syncDead!: Table<SyncJobRow, string>
   constructor() {
     super('freeway')
     this.version(1).stores({
@@ -204,6 +223,12 @@ class FreeWayDB extends Dexie {
     this.version(2).stores({
       attachments: 'id, ownerId, createdAt',
       templates: 'id, createdAt'
+    })
+    // the outbox for rows that have not reached the server yet, and the ones
+    // the server refused (kept, never dropped in silence)
+    this.version(3).stores({
+      syncQueue: 'key, nextTry',
+      syncDead: 'key'
     })
   }
 }
