@@ -6,7 +6,16 @@
    entity is mirrored into a store.
    ============================================================ */
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db, defaultSettings, type Task, type CalEvent, type Habit, type HabitLog, type Settings } from '../core'
+import {
+  db,
+  defaultSettings,
+  type Task,
+  type CalEvent,
+  type Habit,
+  type HabitLog,
+  type Settings,
+  type Project
+} from '../core'
 import { moneyDb, type MoneyAccount, type Txn } from '../money'
 
 export const useTasks = (): Task[] | undefined => useLiveQuery(() => db.tasks.toArray(), [], undefined)
@@ -27,3 +36,6 @@ export const useMoney = (): { accounts: MoneyAccount[]; txns: Txn[] } | undefine
     const [accounts, txns] = await Promise.all([moneyDb.accounts.toArray(), moneyDb.txns.toArray()])
     return { accounts, txns }
   }, [], undefined)
+
+export const useProjects = (): Project[] | undefined =>
+  useLiveQuery(() => db.projects.filter(p => !p.archived).toArray(), [], undefined)

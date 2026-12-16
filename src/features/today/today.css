@@ -224,3 +224,9 @@
 .fw-cash__v.is-out {
   color: var(--fw-red);
 }
+
+.fw-habits__legend {
+  padding: var(--fw-s2) 2px 0;
+  font-size: var(--fw-tiny);
+  color: var(--fw-txt-4);
+}

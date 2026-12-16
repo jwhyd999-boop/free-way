@@ -1,19 +1,20 @@
 import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router'
-import { Columns3, ListChecks, NotebookPen, Plus, Sun, Wallet } from 'lucide-react'
+import type { ReactElement } from 'react'
+import { Icon, type IconSize } from '../design/icons'
 import { Btn, Chip, Sheet, cn } from '../design/primitives'
 import { createTask } from '../data/repo'
 import { useUi } from './ui'
 import './shell.css'
 
-type Tab = { to: string; label: string; icon: typeof Sun }
+type Tab = { to: string; label: string; icon: (p: IconSize) => ReactElement }
 
 const TABS: Tab[] = [
-  { to: '/today', label: 'النهاردة', icon: Sun },
-  { to: '/tasks', label: 'المهام', icon: ListChecks },
-  { to: '/money', label: 'فلوس', icon: Wallet },
-  { to: '/boards', label: 'البورد', icon: Columns3 },
-  { to: '/notes', label: 'المعرفة', icon: NotebookPen }
+  { to: '/today', label: 'النهاردة', icon: Icon.today },
+  { to: '/tasks', label: 'المهام', icon: Icon.tasks },
+  { to: '/money', label: 'فلوس', icon: Icon.money },
+  { to: '/boards', label: 'البورد', icon: Icon.boards },
+  { to: '/notes', label: 'المعرفة', icon: Icon.notes }
 ]
 
 type When = 'today' | 'tomorrow' | 'none'
@@ -100,7 +101,7 @@ export default function Shell() {
         ))}
 
         <button type="button" className="fw-shelf__fab" onClick={openQuickAdd} aria-label="إضافة سريعة">
-          <Plus />
+          <Icon.plusSolid size={22} />
         </button>
 
         {TABS.slice(2).map(t => (

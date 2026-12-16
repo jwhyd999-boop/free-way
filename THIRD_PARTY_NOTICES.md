@@ -53,3 +53,20 @@ No code, assets or snippets from these projects are included.
 | `fake-indexeddb` | 6.2.9 | Apache-2.0 | |
 
 All are permissive (MIT / ISC / Apache-2.0). No GPL, AGPL or BSL dependency is added.
+
+## Icon set (16 Dec 2026)
+
+| Package | Version | Licence | Used for |
+|---|---|---|---|
+| `@phosphor-icons/react` | 2.1.10 | MIT | every icon in the rebuilt tree, duotone weight |
+
+Verified from the npm registry and the project's own repository on 16 Dec 2026.
+Icons are imported one by one (`src/design/icons.tsx`), so only the icons the app
+actually uses end up in the bundle.
+
+Rejected alternatives, recorded so the decision is not revisited blindly:
+
+- **Solar Icon Set** (`solar-icon-set` 2.0.1 on npm): the published package is
+  **GPL-3.0**, which cannot ship inside a product that is sold. The Iconify data
+  package (`@iconify-json/solar` 1.2.18) is CC-BY-4.0, which would require a
+  visible attribution in the app. Both are out for FREE WAY.

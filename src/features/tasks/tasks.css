@@ -1,0 +1,240 @@
+/* Tasks module — layout only. */
+
+.fw-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fw-s2);
+  padding-bottom: var(--fw-s5);
+}
+
+.fw-tasks__sub {
+  padding: 0 2px var(--fw-s2);
+}
+
+.fw-search {
+  display: flex;
+  align-items: center;
+  gap: var(--fw-s2);
+  height: 42px;
+  padding: 0 var(--fw-s3);
+  border-radius: var(--fw-r-pill);
+  background: var(--fw-fill-1);
+  border: 1px solid var(--fw-stroke);
+  color: var(--fw-txt-4);
+}
+
+.fw-search input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: 0;
+  outline: none;
+  color: var(--fw-txt);
+  font-family: inherit;
+  font-size: var(--fw-meta);
+}
+
+.fw-search input::placeholder {
+  color: var(--fw-txt-4);
+}
+
+.fw-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px;
+}
+
+.fw-chips::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---------- list ---------- */
+.fw-tlist {
+  padding: 6px;
+}
+
+.fw-trow {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 7px 6px;
+  border-radius: 16px;
+}
+
+.fw-trow + .fw-trow {
+  border-top: 1px solid var(--fw-stroke-2);
+}
+
+.fw-trow.is-done .fw-trow__tt {
+  color: var(--fw-txt-4);
+  text-decoration: line-through;
+}
+
+.fw-check {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.6px solid var(--fw-stroke-3);
+  display: grid;
+  place-items: center;
+  color: var(--fw-gold-ink);
+  transition: background var(--fw-dur-2) var(--fw-ease), border-color var(--fw-dur-2) var(--fw-ease);
+}
+
+.fw-check.on {
+  background: linear-gradient(145deg, var(--fw-gold-4), var(--fw-gold-2));
+  border-color: transparent;
+}
+
+.fw-trow__tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: start;
+}
+
+.fw-trow__tt {
+  font-size: 14px;
+  font-weight: var(--fw-w-mid);
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fw-trow__tm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fw-tiny);
+  color: var(--fw-txt-4);
+}
+
+.fw-trow__tm .is-late {
+  color: var(--fw-red);
+}
+
+.fw-trow__pri {
+  flex: 0 0 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--fw-gold);
+  box-shadow: 0 0 10px var(--fw-gold-a38);
+}
+
+/* ---------- editor ---------- */
+.fw-editor__row {
+  display: flex;
+  align-items: center;
+  gap: var(--fw-s3);
+  padding: var(--fw-s2) 0;
+  border-bottom: 1px solid var(--fw-stroke-2);
+}
+
+.fw-editor__row--col {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--fw-s2);
+}
+
+.fw-editor__k {
+  flex: 0 0 64px;
+  font-size: var(--fw-micro);
+  color: var(--fw-txt-4);
+  font-weight: var(--fw-w-mid);
+}
+
+.fw-editor__line {
+  display: flex;
+  align-items: center;
+  gap: var(--fw-s2);
+  flex: 1;
+  min-width: 0;
+}
+
+.fw-editor__clear {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  color: var(--fw-txt-3);
+  background: var(--fw-fill-1);
+  border: 1px solid var(--fw-stroke-2);
+  flex: 0 0 32px;
+}
+
+.fw-input--sm {
+  height: 38px;
+  font-size: var(--fw-meta);
+  padding: 0 var(--fw-s3);
+}
+
+.fw-input--area {
+  height: auto;
+  padding: var(--fw-s3);
+  margin-top: var(--fw-s2);
+  font-size: var(--fw-meta);
+  resize: none;
+  line-height: 1.5;
+}
+
+.fw-sub {
+  display: flex;
+  align-items: center;
+  gap: var(--fw-s2);
+  font-size: var(--fw-meta);
+  color: var(--fw-txt-2);
+}
+
+.fw-sub input[type="checkbox"] {
+  accent-color: var(--fw-gold);
+  width: 16px;
+  height: 16px;
+}
+
+.fw-sub .is-done {
+  color: var(--fw-txt-4);
+  text-decoration: line-through;
+}
+
+.fw-sub span {
+  flex: 1;
+}
+
+.fw-editor__acts {
+  display: flex;
+  align-items: center;
+  gap: var(--fw-s2);
+  margin-top: var(--fw-s4);
+}
+
+.fw-editor__acts .fw-btn--primary {
+  flex: 1;
+}
+
+/* one shelf: the group label lives inside the same card as its rows */
+.fw-tgroup {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 6px 5px;
+  font-size: var(--fw-micro);
+  font-weight: var(--fw-w-mid);
+  color: var(--fw-txt-4);
+}
+
+.fw-tgroup:first-child {
+  padding-top: 6px;
+}
+
+.fw-tgroup__n {
+  color: var(--fw-gold);
+  font-variant-numeric: tabular-nums;
+}

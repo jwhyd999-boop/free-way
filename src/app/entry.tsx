@@ -7,9 +7,9 @@ import '../design/base.css'
 import '../design/primitives.css'
 
 const TodayScreen = lazy(() => import('../features/today/TodayScreen'))
+const TasksScreen = lazy(() => import('../features/tasks/TasksScreen'))
 
 const MODULE_LABEL: Record<string, string> = {
-  tasks: 'المهام',
   money: 'فلوس',
   boards: 'البورد',
   calendar: 'التقويم',
@@ -48,6 +48,14 @@ function Root() {
           element={
             <Suspense fallback={<Loading />}>
               <TodayScreen />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/tasks"
+          element={
+            <Suspense fallback={<Loading />}>
+              <TasksScreen />
             </Suspense>
           }
         />

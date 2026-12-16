@@ -79,8 +79,8 @@ body {
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
-  padding: calc(6px + env(safe-area-inset-top)) var(--fw-gutter)
-    calc(var(--fw-shelf-h) + var(--fw-s5) + env(safe-area-inset-bottom));
+  /* the shelf is a flex sibling, not an overlay: only breathing room here */
+  padding: calc(6px + env(safe-area-inset-top)) var(--fw-gutter) var(--fw-s5);
   scrollbar-width: none;
 }
 
@@ -157,4 +157,25 @@ button {
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
+}
+
+/* ---------- icons ---------- */
+.fw-ico {
+  display: block;
+  flex: 0 0 auto;
+}
+
+/* Phosphor's duotone fill sits at 20%; a touch stronger reads as two tones
+   instead of one thin line with a shadow. */
+.fw-ico path[opacity] {
+  opacity: 0.34;
+}
+
+/* the active shelf tab is the one icon allowed to glow */
+.fw-shelf__tab.on .fw-ico {
+  filter: drop-shadow(0 3px 10px var(--fw-gold-a38));
+}
+
+.fw-shelf__tab.on .fw-ico path[opacity] {
+  opacity: 0.45;
 }

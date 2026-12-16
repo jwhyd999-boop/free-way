@@ -147,6 +147,7 @@ test('real data drives the hero, the plan, the habits and the money card', async
   await expect(page.locator('.fw-cash')).toContainText('25,035')
 
   await page.screenshot({ path: '/downloads/fw-today.png', fullPage: false })
+  await page.screenshot({ path: '/downloads/fw-today-full.png', fullPage: true })
 })
 
 test('finishing the next task moves the counters', async ({ page }) => {

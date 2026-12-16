@@ -66,3 +66,17 @@ export async function toggleHabit(habitId: string, day: string): Promise<boolean
   pushHabitLog(log)
   return true
 }
+
+export async function updateTask(id: string, patch: Partial<Task>): Promise<void> {
+  const task = await db.tasks.get(id)
+  if (!task) return
+  const next: Task = { ...task, ...patch, id: task.id, updatedAt: nowISO() }
+  await db.tasks.put(next)
+  pushTask(next)
+}
+
+/** A delete is a tombstone: the row goes locally, the server keeps the mark. */
+export async function removeTask(id: string): Promise<void> {
+  await db.tasks.delete(id)
+  pushDelete('tasks', id)
+}

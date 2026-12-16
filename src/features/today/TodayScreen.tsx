@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useNavigate } from 'react-router'
-import { ArrowUpRight, Check, Play, Search, Wallet } from 'lucide-react'
+import { Icon } from '../../design/icons'
 import { useAuth, displayName } from '../../auth'
 import { ymd } from '../../core'
 import {
@@ -67,12 +67,12 @@ export default function TodayScreen() {
   return (
     <div className="fw-today">
       <ScreenHead
-        brand={<ArrowUpRight size={18} strokeWidth={2.4} />}
+        brand={<Icon.brand size={18} />}
         kicker="FREE WAY"
         title="وقتك في إيدك"
         trail={
           <IconBtn label="بحث" onClick={() => openQuickAdd()}>
-            <Search size={18} />
+            <Icon.search size={18} />
           </IconBtn>
         }
       />
@@ -114,11 +114,11 @@ export default function TodayScreen() {
           </div>
           <div className="fw-hero__acts">
             <Btn kind="primary" onClick={() => void setTaskStatus(next.id, 'doing')}>
-              <Play size={16} />
+              <Icon.play size={16} />
               ابدأ
             </Btn>
             <Btn kind="ghost" onClick={() => void setTaskStatus(next.id, 'done')}>
-              <Check size={16} />
+              <Icon.check size={16} />
               خلّصتها
             </Btn>
           </div>
@@ -126,7 +126,7 @@ export default function TodayScreen() {
       ) : (
         <Glass className="fw-hero fw-hero--empty">
           <Empty
-            icon={<Check size={20} />}
+            icon={<Icon.done size={22} />}
             title="مفيش مهمة مستنية"
             sub="أول ما تضيف مهمة هتلاقيها هنا، مرتبة بالأولوية والوقت."
             action={
@@ -175,10 +175,10 @@ export default function TodayScreen() {
       {habitRows.length > 0 && (
         <>
           <SectionHead
-            title="العادات النهاردة"
+            title="العادات"
             action={
               <span className="fw-sec__l">
-                {habitRows.filter(h => h.done).length} من {habitRows.length}
+                {habitRows.filter(h => h.done).length} خلصوا النهاردة
               </span>
             }
           />
@@ -198,6 +198,7 @@ export default function TodayScreen() {
                 </button>
               ))}
             </div>
+            <div className="fw-habits__legend">الحلقة = نسبة الالتزام في آخر ٧ أيام</div>
           </Card>
         </>
       )}
@@ -212,7 +213,7 @@ export default function TodayScreen() {
       />
       <Card onClick={() => navigate('/money')} className="fw-cash">
         <span className="fw-cash__ic">
-          <Wallet size={18} />
+          <Icon.money size={18} />
         </span>
         <span className="fw-cash__tx">
           <span className="fw-cash__k">الرصيد</span>
