@@ -8,6 +8,7 @@ import { createTask } from '../data/repo'
 import { useUi } from './ui'
 import { Toasts } from './toast.tsx'
 import Palette from '../features/search/Palette'
+import { OfferScreen } from '../features/offer/OfferScreen'
 import { LockScreen, useLock } from '../features/lock/LockGate'
 import { AuthGate } from '../features/auth/AuthGate'
 import { useEvents, useHabits, useSettings, useTasks } from '../data/live'
@@ -160,9 +161,27 @@ export default function Shell() {
 
       <QuickAdd />
       <Palette />
+      <OfferGate />
       <Toasts />
       <TabIconDefs />
       </div>
     </AuthGate>
   )
+}
+
+/**
+ * The launch offer opens once, on the first launch after sign-in, and is never
+ * in the way again. It reports the server's count of the ten places.
+ */
+function OfferGate() {
+  const settings = useSettings()
+  const [open, setOpen] = useState(false)
+
+  useEffect(() => {
+    if (!settings || settings.offerSeen || settings.offerClaimed) return
+    const id = window.setTimeout(() => setOpen(true), 700)
+    return () => window.clearTimeout(id)
+  }, [settings])
+
+  return <OfferScreen open={open} onClose={() => setOpen(false)} />
 }

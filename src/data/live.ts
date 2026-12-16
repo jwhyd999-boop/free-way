@@ -29,8 +29,14 @@ export const useHabits = (): Habit[] | undefined =>
 export const useHabitLogs = (): HabitLog[] | undefined =>
   useLiveQuery(() => db.habitLogs.toArray(), [], undefined)
 
+/* The stored row is merged over the defaults: an older build (or a partial write)
+   can leave a field out, and a missing field must not read as "off". */
 export const useSettings = (): Settings | undefined =>
-  useLiveQuery(async () => (await db.settings.get('app')) ?? defaultSettings, [], undefined)
+  useLiveQuery(
+    async () => ({ ...defaultSettings, ...((await db.settings.get('app')) ?? {}), id: 'app' as const }),
+    [],
+    undefined
+  )
 
 export const useMoney = (): { accounts: MoneyAccount[]; txns: Txn[]; budgets: Budget[] } | undefined =>
   useLiveQuery(async () => {

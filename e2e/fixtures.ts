@@ -39,6 +39,20 @@ export const test = base.extend({
         }
       })
 
+      // the launch offer is not what a module test is looking at
+      await new Promise<void>((resolve, reject) => {
+        const req = indexedDB.open('freeway')
+        req.onerror = () => reject(req.error)
+        req.onsuccess = () => {
+          const db = req.result
+          if (!db.objectStoreNames.contains('settings')) return resolve()
+          const tx = db.transaction('settings', 'readwrite')
+          tx.objectStore('settings').put({ id: 'app', offerSeen: true })
+          tx.oncomplete = () => resolve()
+          tx.onerror = () => reject(tx.error)
+        }
+      })
+
       localStorage.setItem('freeway.auth.session', user.id)
     })
     await page.reload()

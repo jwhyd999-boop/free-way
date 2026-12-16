@@ -1,0 +1,112 @@
+/* The launch offer: one screen, one number, nothing to hunt for. */
+
+.fw-offer {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--fw-s4);
+  background: radial-gradient(120% 70% at 50% 0%, #1a1410 0%, #08070a 62%);
+}
+
+.fw-offer__box {
+  width: 100%;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--fw-s3);
+  padding: var(--fw-s5) var(--fw-s4);
+  border-radius: 26px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015) 60%);
+  border: 1px solid var(--fw-gold-a22);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), var(--fw-inset-hi);
+  text-align: center;
+}
+
+.fw-offer__eyebrow {
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+  color: var(--fw-gold);
+}
+
+.fw-offer__t {
+  font-size: 26px;
+  font-weight: var(--fw-w-heavy);
+  letter-spacing: -0.02em;
+  color: var(--fw-txt);
+}
+
+.fw-offer__sub {
+  font-size: var(--fw-meta);
+  color: var(--fw-txt-4);
+  line-height: 1.7;
+}
+
+.fw-offer__count {
+  font-size: var(--fw-meta);
+  color: var(--fw-txt-2);
+}
+
+.fw-offer__count b {
+  font-size: 26px;
+  font-weight: var(--fw-w-heavy);
+  color: var(--fw-gold);
+  margin: 0 2px;
+}
+
+.fw-offer__meter {
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+}
+
+.fw-offer__seg {
+  width: 100%;
+  max-width: 26px;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--fw-fill-2);
+  animation: fw-offer-pop 0.3s var(--fw-ease) both;
+}
+
+.fw-offer__seg.on {
+  background: linear-gradient(90deg, #f7d9a0, #d9a24a);
+  box-shadow: 0 0 12px var(--fw-gold-a38);
+}
+
+@keyframes fw-offer-pop {
+  from { transform: scaleY(0.4); opacity: 0.4; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+
+.fw-offer__perks {
+  display: flex;
+  justify-content: center;
+  gap: var(--fw-s3);
+  flex-wrap: wrap;
+  font-size: var(--fw-tiny);
+  color: var(--fw-txt-3);
+}
+
+.fw-offer__perks i {
+  color: var(--fw-gold);
+  font-style: normal;
+  margin-inline-end: 4px;
+}
+
+.fw-offer__wa {
+  display: block;
+  padding: 13px;
+  border-radius: 14px;
+  background: linear-gradient(160deg, #f7d9a0, #d9a24a);
+  color: #1a1206;
+  font-size: var(--fw-meta);
+  font-weight: var(--fw-w-mid);
+}
+
+.fw-offer__hint {
+  font-size: var(--fw-tiny);
+  color: var(--fw-txt-4);
+}

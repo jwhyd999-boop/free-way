@@ -12,6 +12,7 @@ import { buildBackup, restoreBackup } from '../../data/backupRestore'
 import { useToast } from '../../app/toast'
 import { SyncCard } from '../sync/SyncCard'
 import { NotificationsCard } from './NotificationsCard'
+import { OfferScreen } from '../offer/OfferScreen'
 import { useUi } from '../../app/ui'
 import './settings.css'
 
@@ -32,6 +33,7 @@ export default function SettingsScreen() {
   const [pin2, setPin2] = useState('')
   const [pinMsg, setPinMsg] = useState('')
   const [pwOpen, setPwOpen] = useState(false)
+  const [offerOpen, setOfferOpen] = useState(false)
   const [pw, setPw] = useState('')
   const [pwMsg, setPwMsg] = useState('')
 
@@ -240,11 +242,24 @@ export default function SettingsScreen() {
         )}
       </Card>
 
+      <SectionHead title="العرض" />
+      <Card className="fw-card fw-set">
+        <div className="fw-set__row">
+          <span className="fw-set__k">عرض الإطلاق</span>
+          <span className="fw-set__v">{settings?.offerClaimed ? 'اتحصّل' : '١٠ أماكن'}</span>
+        </div>
+        <button type="button" className="fw-set__act" onClick={() => setOfferOpen(true)}>
+          شوف فاضل كام مكان
+        </button>
+      </Card>
+
       <SectionHead title="الإشعارات" />
       <NotificationsCard />
 
       <SectionHead title="المزامنة" />
       <SyncCard />
+
+      <OfferScreen open={offerOpen} onClose={() => setOfferOpen(false)} />
 
       <SectionHead title="النسخة الاحتياطية" />
       <Card className="fw-card fw-set">
