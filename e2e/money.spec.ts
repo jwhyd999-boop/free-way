@@ -77,7 +77,7 @@ test('real rows drive the balance, the accounts, the budget and the movements', 
 
   // 1200 + 4000 + 15000 + 5000 - 120 - 45 - 260 - 80
   await expect(page.locator('.fw-bal__v')).toHaveText('24,695 ج.م')
-  await expect(page.locator('.fw-acc')).toHaveCount(3)
+  await expect(page.locator('.fw-acc:not(.fw-acc--new)')).toHaveCount(3)
   await expect(page.locator('.fw-mv')).toHaveCount(5)
   await expect(page.locator('.fw-budget')).toContainText('3,000')
 
@@ -128,4 +128,39 @@ test('screenshot: the add-movement sheet', async ({ page }) => {
   await page.getByRole('button', { name: 'حركة جديدة' }).first().click()
   for (const k of ['4', '5', '0']) await page.getByRole('button', { name: k, exact: true }).click()
   await page.screenshot({ path: '/downloads/fw-money-sheet.png' })
+})
+
+test('an account is added from the money tab and shows up in the picker', async ({ page }) => {
+  await page.goto('/index.html#/money')
+  await page.getByRole('button', { name: /حساب جديد/ }).click()
+  await page.getByLabel('اسم الحساب').fill('فودافون كاش')
+  await page.getByRole('button', { name: 'محفظة' }).click()
+  await page.getByLabel('الرصيد الافتتاحي').fill('250')
+  await page.getByRole('button', { name: 'أضف الحساب' }).click()
+
+  await expect(page.locator('.fw-acc:not(.fw-acc--new)')).toHaveCount(1)
+  await expect(page.getByText('فودافون كاش')).toBeVisible()
+  await expect(page.locator('.fw-acc__v')).toHaveText('250 ج.م')
+
+  await page.locator('.fw-head').getByRole('button', { name: 'حركة جديدة' }).click()
+  await expect(page.getByLabel('الحساب')).toContainText('فودافون كاش')
+})
+
+test('an account is renamed, and a deleted one comes back with its movements', async ({ page }) => {
+  await page.goto('/index.html#/money')
+  await page.getByRole('button', { name: /حساب جديد/ }).click()
+  await page.getByLabel('اسم الحساب').fill('أورنج كاش')
+  await page.getByLabel('الرصيد الافتتاحي').fill('100')
+  await page.getByRole('button', { name: 'أضف الحساب' }).click()
+
+  await page.getByRole('button', { name: /أورنج كاش/ }).click()
+  await page.getByLabel('اسم الحساب').fill('أورنج كاش - أساسي')
+  await page.getByRole('button', { name: 'احفظ التعديل' }).click()
+  await expect(page.getByText('أورنج كاش - أساسي')).toBeVisible()
+
+  await page.getByRole('button', { name: /أورنج كاش - أساسي/ }).click()
+  await page.getByRole('button', { name: /امسح الحساب/ }).click()
+  await expect(page.locator('.fw-acc:not(.fw-acc--new)')).toHaveCount(0)
+  await page.getByRole('button', { name: 'تراجع' }).click()
+  await expect(page.getByText('أورنج كاش - أساسي')).toBeVisible()
 })

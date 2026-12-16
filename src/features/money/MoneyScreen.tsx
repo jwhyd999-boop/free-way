@@ -1,10 +1,13 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Icon } from '../../design/icons'
 import { Card, Chip, Empty, Glass, IconBtn, ScreenHead, SectionHead } from '../../design/primitives'
 import { useMoney } from '../../data/live'
 import { useUi } from '../../app/ui'
-import { addMove, addTxn } from '../../money'
+import { addAccount, addMove, addTxn, deleteAccount, restoreAccount, updateAccount, type MoneyAccount } from '../../money'
 import AddTxnSheet from './AddTxnSheet'
+import { AccountSheet } from './AccountSheet'
+import { SwipeRow } from '../../design/swipe'
+import { useToast } from '../../app/toast'
 import {
   accountRows,
   budgetState,
@@ -34,6 +37,9 @@ export default function MoneyScreen() {
   const openSheet = useUi(s => s.openMoneySheet)
   const closeSheet = useUi(s => s.closeMoneySheet)
 
+  const push = useToast(s => s.push)
+  const [sheet, setSheet] = useState<{ open: boolean; account?: MoneyAccount }>({ open: false })
+
   const now = useMemo(() => new Date(), [])
   const accounts = money?.accounts ?? []
   const txns = money?.txns ?? []
@@ -45,6 +51,13 @@ export default function MoneyScreen() {
   const rows = useMemo(() => accountRows(accounts, txns), [accounts, txns])
   const movements = useMemo(() => lastMovements(txns, accounts, 6), [txns, accounts])
   const budget = useMemo(() => budgetState(budgets, txns, now), [budgets, txns, now])
+
+  const drop = async (account: MoneyAccount) => {
+    // keep the movements that belong to it: undoing the delete has to bring them back
+    const mine = txns.filter(t => t.accountId === account.id || t.toAccountId === account.id)
+    await deleteAccount(account.id)
+    push('اتمسح الحساب', { label: 'تراجع', run: () => void restoreAccount(account, mine) })
+  }
 
   return (
     <div className="fw-money">
@@ -101,17 +114,25 @@ export default function MoneyScreen() {
         </div>
       </Glass>
 
-      {rows.length > 0 && (
-        <div className="fw-accs">
-          {rows.map(a => (
-            <div className="fw-acc" key={a.id}>
-              <span className="fw-acc__k">{a.kind}</span>
-              <span className="fw-acc__n">{a.name}</span>
-              <span className="fw-acc__v fw-num">{egp(a.balance)}</span>
-            </div>
-          ))}
-        </div>
-      )}
+      <div className="fw-accs">
+        {rows.map(a => {
+          const raw = accounts.find(x => x.id === a.id)
+          if (!raw) return null
+          return (
+            <SwipeRow key={a.id} onDelete={() => void drop(raw)} label="امسح الحساب">
+              <button type="button" className="fw-acc" onClick={() => setSheet({ open: true, account: raw })}>
+                <span className="fw-acc__k">{a.kind}</span>
+                <span className="fw-acc__n">{a.name}</span>
+                <span className="fw-acc__v fw-num">{egp(a.balance)}</span>
+              </button>
+            </SwipeRow>
+          )
+        })}
+        <button type="button" className="fw-acc fw-acc--new" onClick={() => setSheet({ open: true })}>
+          <Icon.plus size={15} />
+          <span className="fw-acc__n">حساب جديد</span>
+        </button>
+      </div>
 
       {budget.planned > 0 && (
         <Card className="fw-budget">
@@ -166,6 +187,26 @@ export default function MoneyScreen() {
           ))}
         </Card>
       )}
+
+      <AccountSheet
+        open={sheet.open}
+        account={sheet.account}
+        onClose={() => setSheet({ open: false })}
+        onSave={async patch => {
+          if (sheet.account) await updateAccount(sheet.account.id, patch)
+          else await addAccount(patch.name, patch.kind, patch.start)
+          setSheet({ open: false })
+        }}
+        onDelete={
+          sheet.account
+            ? () => {
+                const account = sheet.account!
+                setSheet({ open: false })
+                void drop(account)
+              }
+            : undefined
+        }
+      />
 
       <AddTxnSheet
         open={sheetOpen}

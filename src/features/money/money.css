@@ -89,49 +89,67 @@
 }
 
 /* ---------- accounts ---------- */
+/* accounts: one row each, full width, so a name never gets clipped */
 .fw-accs {
   display: flex;
-  gap: var(--fw-s2);
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding: 1px;
-}
-
-.fw-accs::-webkit-scrollbar {
-  display: none;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .fw-acc {
-  flex: 1 0 33%;
-  min-width: 104px;
+  width: 100%;
   display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 10px 12px;
-  border-radius: var(--fw-r-tile);
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 15px;
   background: linear-gradient(150deg, var(--fw-fill-2), var(--fw-fill-1));
   border: 1px solid var(--fw-stroke);
+  font-family: inherit;
+  text-align: start;
 }
 
 .fw-acc__k {
-  font-size: var(--fw-tiny);
+  flex: 0 0 auto;
+  font-size: 10px;
   color: var(--fw-txt-4);
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--fw-fill-2);
 }
 
 .fw-acc__n {
+  flex: 1;
+  min-width: 0;
   font-size: var(--fw-meta);
   font-weight: var(--fw-w-mid);
-  white-space: nowrap;
+  color: var(--fw-txt);
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .fw-acc__v {
+  flex: 0 0 auto;
   font-size: var(--fw-meta);
   font-weight: var(--fw-w-heavy);
   color: var(--fw-gold);
-  margin-top: 2px;
   white-space: nowrap;
+}
+
+.fw-acc--new {
+  justify-content: center;
+  gap: 6px;
+  background: none;
+  border-style: dashed;
+  border-color: var(--fw-stroke-2);
+  color: var(--fw-txt-3);
+}
+
+.fw-acc--new .fw-acc__n {
+  flex: 0 0 auto;
+  color: var(--fw-txt-3);
+  font-weight: var(--fw-w-mid);
 }
 
 /* ---------- budget ---------- */

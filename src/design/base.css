@@ -43,6 +43,8 @@ body {
   position: relative;
   display: flex;
   flex-direction: column;
+  /* an older Android WebView does not know dvh: keep vh as the floor */
+  height: 100vh;
   height: 100dvh;
   overflow: hidden;
   background:

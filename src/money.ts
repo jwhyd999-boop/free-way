@@ -216,6 +216,29 @@ export async function renameAccount(id: string, name: string): Promise<void> {
   if (a) pushMoneyAccount(a)
 }
 
+export async function updateAccount(
+  id: string,
+  patch: { name?: string; kind?: AccountKind; start?: number }
+): Promise<void> {
+  const next: Partial<MoneyAccount> = {}
+  if (patch.name !== undefined) next.name = patch.name.trim() || 'حساب'
+  if (patch.kind !== undefined) next.kind = patch.kind
+  if (patch.start !== undefined) next.start = cents(patch.start)
+  await moneyDb.accounts.update(id, next)
+  const a = await moneyDb.accounts.get(id)
+  if (a) pushMoneyAccount(a)
+}
+
+/** Puts a deleted account and its movements back, exactly as they were (the undo path). */
+export async function restoreAccount(account: MoneyAccount, txns: Txn[]): Promise<void> {
+  await moneyDb.accounts.put(account)
+  pushMoneyAccount(account)
+  if (txns.length) {
+    await moneyDb.txns.bulkPut(txns)
+    for (const t of txns) pushTxn(t)
+  }
+}
+
 /** Deletes an account and every movement that touches it. */
 export async function deleteAccount(id: string): Promise<void> {
   const all = await moneyDb.txns.toArray()

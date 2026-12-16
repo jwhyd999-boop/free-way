@@ -2,6 +2,7 @@ import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter, Navigate, Route, Routes, useParams } from 'react-router'
 import Shell from './Shell'
+import { ErrorBoundary, GlobalErrorLine } from './ErrorBoundary'
 import { setAuthHost } from '../auth'
 import { saveSettings } from '../data/repo'
 import { startSync } from '../sync'
@@ -16,8 +17,13 @@ setAuthHost({
   saveSettings: async patch => saveSettings(patch)
 })
 
-/* the outbox starts with the app: a write that never reaches the server is not saved */
-startSync()
+/* the outbox starts with the app: a write that never reaches the server is not saved.
+   Wrapped, because a sync problem is not a reason to show a blank screen. */
+try {
+  startSync()
+} catch (error) {
+  console.warn('sync did not start', error)
+}
 
 const TodayScreen = lazy(() => import('../features/today/TodayScreen'))
 const TasksScreen = lazy(() => import('../features/tasks/TasksScreen'))
@@ -149,8 +155,11 @@ function Root() {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <HashRouter>
-      <Root />
-    </HashRouter>
+    <ErrorBoundary>
+      <HashRouter>
+        <Root />
+      </HashRouter>
+      <GlobalErrorLine />
+    </ErrorBoundary>
   </StrictMode>
 )

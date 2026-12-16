@@ -1,0 +1,91 @@
+/* The crash screen: plain, readable, and never the only thing the user sees. */
+
+.fw-crash {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--fw-s2);
+  padding: 12vh var(--fw-s4) var(--fw-s5);
+  background: radial-gradient(120% 70% at 50% 0%, #1a1210 0%, #08070a 62%);
+}
+
+.fw-crash__k {
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  color: var(--fw-gold);
+}
+
+.fw-crash__t {
+  font-size: 22px;
+  font-weight: var(--fw-w-heavy);
+  color: var(--fw-txt);
+}
+
+.fw-crash__m {
+  font-size: var(--fw-meta);
+  color: var(--fw-red);
+  line-height: 1.7;
+  word-break: break-word;
+}
+
+.fw-crash__s {
+  max-height: 132px;
+  overflow: auto;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--fw-fill-1);
+  border: 1px solid var(--fw-stroke-2);
+  color: var(--fw-txt-4);
+  font-size: 10px;
+  line-height: 1.5;
+  direction: ltr;
+  text-align: left;
+  white-space: pre-wrap;
+}
+
+.fw-crash__acts {
+  display: flex;
+  gap: 8px;
+  margin-top: var(--fw-s3);
+}
+
+.fw-crash__b {
+  flex: 1;
+  padding: 12px;
+  border-radius: 14px;
+  background: linear-gradient(160deg, #f7d9a0, #d9a24a);
+  border: 0;
+  font-family: inherit;
+  font-size: var(--fw-meta);
+  font-weight: var(--fw-w-mid);
+  color: #1a1206;
+}
+
+.fw-crash__b--ghost {
+  background: var(--fw-fill-1);
+  border: 1px solid var(--fw-stroke);
+  color: var(--fw-txt-2);
+}
+
+.fw-crash__hint {
+  margin-top: var(--fw-s3);
+  font-size: var(--fw-tiny);
+  color: var(--fw-txt-4);
+  line-height: 1.7;
+}
+
+/* a one-line report for errors that did not kill the screen */
+.fw-crashline {
+  position: fixed;
+  inset-inline: 8px;
+  bottom: calc(var(--fw-shelf-h, 76px) + 8px);
+  z-index: 80;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(255, 120, 110, 0.12);
+  border: 1px solid rgba(255, 120, 110, 0.32);
+  color: var(--fw-red);
+  font-size: var(--fw-tiny);
+  line-height: 1.5;
+  word-break: break-word;
+}
