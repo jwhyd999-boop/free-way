@@ -164,3 +164,24 @@ test('an account is renamed, and a deleted one comes back with its movements', a
   await page.getByRole('button', { name: 'تراجع' }).click()
   await expect(page.getByText('أورنج كاش - أساسي')).toBeVisible()
 })
+
+test('the movements export as a CSV that matches the screen', async ({ page }) => {
+  await page.goto('/index.html#/money')
+  await seedMoney(page)
+  await page.reload()
+
+  await page.getByRole('button', { name: 'تصدير الحركات' }).click()
+  await page.getByRole('button', { name: 'الكل', exact: true }).click()
+  await expect(page.getByRole('status')).toContainText('5 حركة')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.screenshot({ path: '/downloads/fw-money-export.png' })
+
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'صدّر CSV' }).click()])
+  expect(download.suggestedFilename()).toMatch(/^freeway-money-all-\d{4}-\d{2}-\d{2}\.csv$/)
+  const path = await download.path()
+  const text = (await import('node:fs')).readFileSync(path!, 'utf8')
+  expect(text.charCodeAt(0)).toBe(0xfeff)
+  expect(text.trim().split('\r\n')).toHaveLength(6)
+  expect(text).toContain('كاش')
+  expect(text).toContain('5000')
+})

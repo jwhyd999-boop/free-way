@@ -390,3 +390,16 @@
   padding-top: var(--fw-s2);
   color: var(--fw-red);
 }
+
+.fw-export__sum {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fw-s1);
+  margin: var(--fw-s4) 0;
+  padding: var(--fw-s3) var(--fw-s4);
+  border-radius: var(--fw-r-tile);
+  background: var(--fw-fill-1);
+  border: 1px solid var(--fw-stroke);
+  color: var(--fw-txt-2);
+  font-size: var(--fw-meta);
+}

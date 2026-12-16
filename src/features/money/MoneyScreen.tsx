@@ -3,20 +3,21 @@ import { Icon } from '../../design/icons'
 import { Card, Chip, Empty, Glass, IconBtn, ScreenHead, SectionHead } from '../../design/primitives'
 import { useMoney } from '../../data/live'
 import { useUi } from '../../app/ui'
-import { addAccount, addMove, addTxn, deleteAccount, restoreAccount, updateAccount, type MoneyAccount } from '../../money'
+import {
+  addAccount,
+  addMove,
+  addTxn,
+  deleteAccount,
+  restoreAccount,
+  updateAccount,
+  type MoneyAccount
+} from '../../money'
 import AddTxnSheet from './AddTxnSheet'
 import { AccountSheet } from './AccountSheet'
+import ExportSheet from './ExportSheet'
 import { SwipeRow } from '../../design/swipe'
 import { useToast } from '../../app/toast'
-import {
-  accountRows,
-  budgetState,
-  egp,
-  lastMovements,
-  monthCells,
-  seriesPath,
-  spendSeries
-} from './selectors'
+import { accountRows, budgetState, egp, lastMovements, monthCells, seriesPath, spendSeries } from './selectors'
 import './money.css'
 
 const dayLabel = (iso: string): string => {
@@ -39,6 +40,7 @@ export default function MoneyScreen() {
 
   const push = useToast(s => s.push)
   const [sheet, setSheet] = useState<{ open: boolean; account?: MoneyAccount }>({ open: false })
+  const [exporting, setExporting] = useState(false)
 
   const now = useMemo(() => new Date(), [])
   const accounts = money?.accounts ?? []
@@ -65,9 +67,14 @@ export default function MoneyScreen() {
         kicker="FREE WAY"
         title="فلوس"
         trail={
-          <IconBtn label="حركة جديدة" onClick={openSheet}>
-            <Icon.plusSolid size={18} />
-          </IconBtn>
+          <div className="fw-inline">
+            <IconBtn label="تصدير الحركات" onClick={() => setExporting(true)}>
+              <Icon.download size={18} />
+            </IconBtn>
+            <IconBtn label="حركة جديدة" onClick={openSheet}>
+              <Icon.plusSolid size={18} />
+            </IconBtn>
+          </div>
         }
       />
 
@@ -226,6 +233,7 @@ export default function MoneyScreen() {
           }
         }}
       />
+      <ExportSheet open={exporting} onClose={() => setExporting(false)} txns={txns} accounts={accounts} />
     </div>
   )
 }

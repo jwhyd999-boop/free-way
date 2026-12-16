@@ -16,6 +16,7 @@ import {
   Check,
   CheckCircle,
   Drop,
+  DownloadSimple,
   Faders,
   GearSix,
   Flame,
@@ -66,6 +67,7 @@ export const Icon = {
   boards: duo(Kanban),
   notes: duo(Notebook),
   /* actions */
+  download: duo(DownloadSimple),
   search: duo(MagnifyingGlass),
   gear: duo(GearSix),
   play: duo(Play),
