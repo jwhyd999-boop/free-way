@@ -8,6 +8,7 @@ import { createTask } from '../data/repo'
 import { useUi } from './ui'
 import { Toasts } from './toast.tsx'
 import Palette from '../features/search/Palette'
+import { LockScreen, useLock } from '../features/lock/LockGate'
 import './shell.css'
 
 type Tab = { to: string; label: string; icon: (p: TabIconProps) => ReactElement }
@@ -87,10 +88,14 @@ function QuickAdd() {
 }
 
 export default function Shell() {
+  const { locked, settings, unlock } = useLock()
   const openQuickAdd = useUi(s => s.openQuickAdd)
   const openMoneySheet = useUi(s => s.openMoneySheet)
   const { pathname } = useLocation()
   const onMoney = pathname.startsWith('/money')
+
+  // a PIN on the device gates the whole shell, not one screen
+  if (locked && settings?.pin) return <LockScreen pin={settings.pin} onUnlock={unlock} />
 
   return (
     <div className="fw-app">
