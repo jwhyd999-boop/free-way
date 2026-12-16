@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Icon } from '../../design/icons'
-import { Btn, Card, IconBtn, ScreenHead, SectionHead } from '../../design/primitives'
+import { Btn, Card, Chip, IconBtn, ScreenHead, SectionHead } from '../../design/primitives'
 import { useSettings } from '../../data/live'
 import { db } from '../../core'
 import { saveSettings } from '../../data/repo'
@@ -240,6 +240,22 @@ export default function SettingsScreen() {
             {settings?.pin ? 'غيّر أو شيل الرقم' : 'فعّل قفل بـPIN'}
           </button>
         )}
+      </Card>
+
+      <SectionHead title="المظهر" />
+      <Card className="fw-card fw-set">
+        <div className="fw-set__row">
+          <span className="fw-set__k">الثيم</span>
+          <span className="fw-set__v">{settings?.themeChosen && settings.theme === 'light' ? 'فاتح' : 'غامق'}</span>
+        </div>
+        <div className="fw-chips">
+          <Chip tone={!settings?.themeChosen || settings.theme !== 'light' ? 'gold' : 'plain'} onClick={() => void saveSettings({ theme: 'dark', themeChosen: true })}>
+            غامق
+          </Chip>
+          <Chip tone={settings?.themeChosen && settings.theme === 'light' ? 'gold' : 'plain'} onClick={() => void saveSettings({ theme: 'light', themeChosen: true })}>
+            فاتح
+          </Chip>
+        </div>
       </Card>
 
       <SectionHead title="العرض" />

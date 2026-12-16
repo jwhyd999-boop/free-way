@@ -166,6 +166,8 @@ export interface Settings {
   id: 'app'
   lang: Lang
   theme: Theme
+  /** true once the user picked a theme in the rebuilt shell; until then the app is dark */
+  themeChosen?: boolean
   offerSeen: boolean
   /** how many times the full-screen offer was skipped; after two it stops asking */
   offerSkips: number

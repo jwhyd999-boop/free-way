@@ -25,9 +25,10 @@ export function TabIconDefs() {
 }
 
 const BASE_ON = 'url(#fw-tab-grad)'
-const BASE_OFF = 'rgba(246,243,238,.42)'
+// the resting colour comes from a token so the light theme can darken it
+const BASE_OFF = 'var(--fw-tab-off)'
 const LIGHT_ON = 'rgba(255,252,244,.72)'
-const LIGHT_OFF = 'rgba(246,243,238,.20)'
+const LIGHT_OFF = 'var(--fw-tab-off-2)'
 
 /** النهاردة — a sun coming up over the horizon. */
 export function TodayIcon({ size = 26, active = false }: TabIconProps) {

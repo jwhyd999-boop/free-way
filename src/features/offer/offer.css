@@ -8,7 +8,7 @@
   align-items: center;
   justify-content: center;
   padding: var(--fw-s4);
-  background: radial-gradient(120% 70% at 50% 0%, #1a1410 0%, #08070a 62%);
+  background: radial-gradient(120% 70% at 50% 0%, var(--fw-deep-1) 0%, var(--fw-deep-0) 62%);
 }
 
 .fw-offer__box {
@@ -19,7 +19,7 @@
   gap: var(--fw-s3);
   padding: var(--fw-s5) var(--fw-s4);
   border-radius: 26px;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015) 60%);
+  background: var(--fw-glass-bg);
   border: 1px solid var(--fw-gold-a22);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), var(--fw-inset-hi);
   text-align: center;
@@ -101,7 +101,7 @@
   padding: 13px;
   border-radius: 14px;
   background: linear-gradient(160deg, #f7d9a0, #d9a24a);
-  color: #1a1206;
+  color: var(--fw-on-gold);
   font-size: var(--fw-meta);
   font-weight: var(--fw-w-mid);
 }

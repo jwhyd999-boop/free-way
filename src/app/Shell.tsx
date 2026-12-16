@@ -13,6 +13,7 @@ import { LockScreen, useLock } from '../features/lock/LockGate'
 import { AuthGate } from '../features/auth/AuthGate'
 import { useEvents, useHabits, useSettings, useTasks } from '../data/live'
 import { syncNativeReminders } from '../native'
+import { applyTheme } from './theme'
 import './shell.css'
 
 type Tab = { to: string; label: string; icon: (p: TabIconProps) => ReactElement }
@@ -97,6 +98,11 @@ export default function Shell() {
   const events = useEvents()
   const habits = useHabits()
   const liveSettings = useSettings()
+
+  useEffect(() => {
+    // the approved design is dark; the light theme is a choice, not a default
+    applyTheme(liveSettings?.themeChosen ? liveSettings.theme : 'dark')
+  }, [liveSettings?.themeChosen, liveSettings?.theme])
 
   // Android alarms mirror the data, so they have to be rebuilt when it changes
   useEffect(() => {

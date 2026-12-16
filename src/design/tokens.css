@@ -106,6 +106,16 @@
   --fw-dur-3: 260ms;
   --fw-dur-4: 380ms;
 
+  /* ---------- deep surfaces: full-screen overlays, and the ink on gold ---------- */
+  --fw-deep-1: #171310;
+  --fw-deep-0: #08070a;
+  --fw-scrim: rgba(4, 5, 7, 0.62);
+  --fw-on-gold: #1a1206;
+
+  /* ---------- tab icons at rest ---------- */
+  --fw-tab-off: rgba(246, 243, 238, 0.42);
+  --fw-tab-off-2: rgba(246, 243, 238, 0.2);
+
   /* ---------- chrome ---------- */
   --fw-shelf-h: 86px;
   --fw-z-shelf: 40;
@@ -159,4 +169,13 @@
     rgba(255, 255, 255, 0.72) 46%,
     rgba(250, 244, 236, 0.86)
   );
+
+  --fw-tab-off: rgba(27, 23, 20, 0.38);
+  --fw-tab-off-2: rgba(27, 23, 20, 0.16);
+
+  /* the deepest surfaces are paper in daylight, and the ink on gold stays warm */
+  --fw-deep-1: #fffaf3;
+  --fw-deep-0: #f4efe8;
+  --fw-scrim: rgba(60, 44, 26, 0.32);
+  --fw-on-gold: #2a1d07;
 }

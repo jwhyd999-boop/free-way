@@ -6,7 +6,7 @@
   flex-direction: column;
   gap: var(--fw-s2);
   padding: 12vh var(--fw-s4) var(--fw-s5);
-  background: radial-gradient(120% 70% at 50% 0%, #171310 0%, #08070a 62%);
+  background: radial-gradient(120% 70% at 50% 0%, var(--fw-deep-1) 0%, var(--fw-deep-0) 62%);
 }
 
 .fw-auth__kicker {

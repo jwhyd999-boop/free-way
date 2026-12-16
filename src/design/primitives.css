@@ -311,7 +311,7 @@
   position: fixed;
   inset: 0;
   z-index: var(--fw-z-sheet);
-  background: rgba(4, 5, 7, 0.62);
+  background: var(--fw-scrim);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   animation: fw-fade var(--fw-dur-2) var(--fw-ease);

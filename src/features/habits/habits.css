@@ -200,7 +200,7 @@
 .fw-hcard__check.is-done {
   background: linear-gradient(160deg, #f7d9a0, #d9a24a);
   border-color: transparent;
-  color: #1a1206;
+  color: var(--fw-on-gold);
   box-shadow: 0 6px 18px var(--fw-gold-a22);
 }
 
