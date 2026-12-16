@@ -5,8 +5,8 @@
 -- Adds the weekdays a habit is scheduled for (JS getDay: 0 Sunday .. 6 Saturday).
 -- Null or empty means flexible: the habit is due every day.
 --
--- NOT APPLIED. The app sends `days` only for a habit that has a schedule, so
--- everything else keeps syncing before this runs.
+-- APPLIED 2026-12-16 on project cmebnrzqdfkqvolnpyvu (free-way), from the SQL
+-- editor. Verified: information_schema shows habits.days as ARRAY.
 -- ============================================================
 alter table public.habits add column if not exists days smallint[];
 
