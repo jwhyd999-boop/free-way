@@ -23,7 +23,7 @@ export const DEFAULT_COLUMNS: BoardColumn[] = [
 export function columnsOf(project: Project | undefined): BoardColumn[] {
   const cols = project?.columns ?? []
   if (cols.length === 0) return DEFAULT_COLUMNS
-  return cols.map(c => ({ id: c.id, title: c.title, status: c.status }))
+  return cols.map(c => ({ id: c.id, title: c.title, status: c.status, limit: c.limit }))
 }
 
 export function cardsOf(projectId: string, tasks: Task[], status: Status): Task[] {

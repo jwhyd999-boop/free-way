@@ -20,7 +20,7 @@ import {
   type Project,
   type Page
 } from '../core'
-import { pushTask, pushHabit, pushHabitLog, pushDelete, pushEvent, pushNote } from '../sync'
+import { pushTask, pushHabit, pushHabitLog, pushDelete, pushEvent, pushNote, pushProject } from '../sync'
 
 /** The Supabase table name a tombstone has to be queued against. */
 const HABIT_LOGS = 'habit_logs'
@@ -119,13 +119,10 @@ export async function removeEvent(id: string): Promise<void> {
   pushDelete('calendar_events', id)
 }
 
-/**
- * A board is a project. Projects have no server table yet, so a board lives on
- * this device until one exists: the board screen says so rather than pretending.
- */
+/** A board is a project: the name and the columns live on the project row. */
 export async function createBoard(
   name: string,
-  columns: { id: string; title: string; status: Status }[]
+  columns: { id: string; title: string; status: Status; limit?: number }[]
 ): Promise<Project> {
   const board: Project = {
     id: uid(),
@@ -138,7 +135,16 @@ export async function createBoard(
     createdAt: nowISO()
   }
   await db.projects.put(board)
+  pushProject(board)
   return board
+}
+
+/** Rename a board or change its columns. The same row, so the server sees one update. */
+export async function saveBoard(project: Project, patch: Partial<Pick<Project, 'name' | 'columns'>>): Promise<Project> {
+  const next: Project = { ...project, ...patch }
+  await db.projects.put(next)
+  pushProject(next)
+  return next
 }
 
 export async function createNote(patch: Partial<Page> = {}): Promise<Page> {

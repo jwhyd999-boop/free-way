@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   DndContext,
   DragOverlay,
@@ -11,11 +11,12 @@ import {
   type DragStartEvent
 } from '@dnd-kit/core'
 import { Icon } from '../../design/icons'
+import { uid } from '../../core'
 import { Btn, Card, Chip, Empty, Glass, IconBtn, ScreenHead, Sheet, cn } from '../../design/primitives'
 import { useProjects, useTasks } from '../../data/live'
-import { createBoard, setTaskStatus } from '../../data/repo'
+import { createBoard, saveBoard, setTaskStatus } from '../../data/repo'
 import type { Project, Task } from '../../core'
-import { DEFAULT_COLUMNS, boardProgress, cardsOf, columnsOf, overLimit, type BoardColumn } from './selectors'
+import { DEFAULT_COLUMNS, STATUS_TITLE, boardProgress, cardsOf, columnsOf, overLimit, type BoardColumn } from './selectors'
 import './boards.css'
 
 function CardBody({ task, now }: { task: Task; now: Date }) {
@@ -97,6 +98,7 @@ export default function BoardsScreen() {
   const [boardId, setBoardId] = useState<string | null>(null)
   const [dragging, setDragging] = useState<string | null>(null)
   const [newBoard, setNewBoard] = useState(false)
+  const [editCols, setEditCols] = useState(false)
   const [name, setName] = useState('')
 
   const boards = projects ?? []
@@ -145,9 +147,14 @@ export default function BoardsScreen() {
         kicker="FREE WAY"
         title={board?.name ?? 'البورد'}
         trail={
-          <IconBtn label="بورد جديد" onClick={() => setNewBoard(true)}>
-            <Icon.plus size={18} />
-          </IconBtn>
+          <div className="fw-inline">
+            <IconBtn label="أعمدة البورد" onClick={() => setEditCols(true)}>
+              <Icon.filter size={18} />
+            </IconBtn>
+            <IconBtn label="بورد جديد" onClick={() => setNewBoard(true)}>
+              <Icon.plusSolid size={18} />
+            </IconBtn>
+          </div>
         }
       />
 
@@ -195,7 +202,126 @@ export default function BoardsScreen() {
       </DndContext>
 
       <NewBoardSheet open={newBoard} onClose={() => setNewBoard(false)} name={name} setName={setName} />
+      {board && <ColumnsSheet open={editCols} onClose={() => setEditCols(false)} board={board} columns={columns} />}
     </div>
+  )
+}
+
+/** The board's columns: name them, pick which status each one holds, and order them. */
+function ColumnsSheet({
+  open,
+  onClose,
+  board,
+  columns
+}: {
+  open: boolean
+  onClose: () => void
+  board: Project
+  columns: BoardColumn[]
+}) {
+  const [cols, setCols] = useState<BoardColumn[]>(columns)
+  const [saving, setSaving] = useState(false)
+
+  // every open starts from what is actually on the board, not from the last draft
+  useEffect(() => {
+    if (open) setCols(columns)
+  }, [open, columns])
+
+  const patch = (id: string, next: Partial<BoardColumn>) =>
+    setCols(list => list.map(c => (c.id === id ? { ...c, ...next } : c)))
+
+  const move = (i: number, by: number) =>
+    setCols(list => {
+      const to = i + by
+      if (to < 0 || to >= list.length) return list
+      const copy = list.slice()
+      const [item] = copy.splice(i, 1)
+      copy.splice(to, 0, item)
+      return copy
+    })
+
+  const add = () =>
+    setCols(list => [...list, { id: uid(), title: 'عمود جديد', status: 'todo' as const }])
+
+  const remove = (id: string) => setCols(list => (list.length <= 1 ? list : list.filter(c => c.id !== id)))
+
+  const dirty = JSON.stringify(cols) !== JSON.stringify(columns)
+  const valid = cols.length > 0 && cols.every(c => c.title.trim().length > 0)
+
+  return (
+    <Sheet open={open} onClose={onClose} title="أعمدة البورد">
+      <p className="fw-meta" style={{ margin: '0 0 var(--fw-s3)' }}>
+        كل عمود بيحمل حالة: الكارت اللي تسحبه على العمود بياخد حالته.
+      </p>
+      <div className="fw-coled">
+        {cols.map((c, i) => (
+          <div className="fw-coled__row" key={c.id}>
+            <input
+              className="fw-input fw-coled__name"
+              value={c.title}
+              onChange={e => patch(c.id, { title: e.target.value })}
+              aria-label={`اسم العمود ${i + 1}`}
+            />
+            <div className="fw-chips fw-coled__status">
+              {(['todo', 'doing', 'done'] as const).map(st => (
+                <Chip key={st} tone={c.status === st ? 'gold' : 'plain'} onClick={() => patch(c.id, { status: st })}>
+                  {STATUS_TITLE[st]}
+                </Chip>
+              ))}
+            </div>
+            <div className="fw-inline fw-coled__acts">
+              <button type="button" className="fw-coled__btn" aria-label="لأعلى" onClick={() => move(i, -1)} disabled={i === 0}>
+                ↑
+              </button>
+              <button
+                type="button"
+                className="fw-coled__btn"
+                aria-label="لتحت"
+                onClick={() => move(i, 1)}
+                disabled={i === cols.length - 1}
+              >
+                ↓
+              </button>
+              <button
+                type="button"
+                className="fw-coled__btn"
+                aria-label={`امسح عمود ${c.title}`}
+                onClick={() => remove(c.id)}
+                disabled={cols.length <= 1}
+              >
+                ×
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="fw-inline" style={{ marginTop: 'var(--fw-s3)' }}>
+        <Btn kind="plain" onClick={add}>
+          عمود جديد
+        </Btn>
+      </div>
+      <div className="fw-inline" style={{ marginTop: 'var(--fw-s4)' }}>
+        <Btn
+          kind="primary"
+          disabled={!dirty || !valid || saving}
+          onClick={async () => {
+            if (!dirty || !valid || saving) return
+            setSaving(true)
+            try {
+              await saveBoard(board, { columns: cols.map(c => ({ ...c, title: c.title.trim() })) })
+              onClose()
+            } finally {
+              setSaving(false)
+            }
+          }}
+        >
+          احفظ الأعمدة
+        </Btn>
+        <Btn kind="plain" onClick={onClose}>
+          إلغاء
+        </Btn>
+      </div>
+    </Sheet>
   )
 }
 

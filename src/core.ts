@@ -88,7 +88,7 @@ export interface Project {
   emoji: string
   color: string
   description: string
-  columns: { id: string; title: string; status: Status }[]
+  columns: { id: string; title: string; status: Status; limit?: number }[]
   archived: boolean
   createdAt: string
 }

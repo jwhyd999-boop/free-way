@@ -196,3 +196,44 @@
   margin-inline-start: auto;
   box-shadow: 0 0 8px var(--fw-gold-a38);
 }
+
+/* ---------- columns editor ---------- */
+.fw-coled {
+  display: grid;
+  gap: var(--fw-s2);
+}
+.fw-coled__row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: 'name acts' 'status acts';
+  gap: var(--fw-s1) var(--fw-s2);
+  padding: var(--fw-s2);
+  border-radius: var(--fw-r-md);
+  background: var(--fw-fill-1);
+  border: 1px solid var(--fw-line);
+}
+.fw-coled__name {
+  grid-area: name;
+}
+.fw-coled__status {
+  grid-area: status;
+}
+.fw-coled__acts {
+  grid-area: acts;
+  align-items: center;
+}
+.fw-coled__btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid var(--fw-line);
+  background: var(--fw-fill-2);
+  color: var(--fw-ink-2);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.fw-coled__btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}

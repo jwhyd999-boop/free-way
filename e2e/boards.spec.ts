@@ -111,3 +111,31 @@ test('a card dragged to another column changes its status and stays there', asyn
   await page.reload()
   await expect(page.locator('.fw-bcol').nth(1).locator('.fw-bcard')).toHaveCount(2)
 })
+
+test('a board keeps the columns the user names, and they come back after a reload', async ({ page }) => {
+  await page.goto('/index.html#/boards')
+  await seed(page)
+  await page.reload()
+
+  await page.getByRole('button', { name: 'أعمدة البورد' }).click()
+  await expect(page.getByRole('dialog', { name: 'أعمدة البورد' })).toBeVisible()
+
+  await page.getByLabel('اسم العمود 1').fill('بكرة')
+  await page.getByRole('button', { name: 'عمود جديد' }).click()
+  const rows = page.locator('.fw-coled__row')
+  await expect(rows).toHaveCount(4)
+  await rows.nth(3).getByRole('button', { name: 'شغال' }).click()
+  await rows.nth(3).locator('input').fill('مستني رد')
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.screenshot({ path: '/downloads/fw-board-columns.png' })
+
+  await page.getByRole('button', { name: 'احفظ الأعمدة' }).click()
+  await expect(page.locator('.fw-bcol')).toHaveCount(4)
+  await expect(page.locator('.fw-bcol__t').first()).toHaveText('بكرة')
+
+  await page.reload()
+  await expect(page.locator('.fw-bcol')).toHaveCount(4)
+  await expect(page.locator('.fw-bcol__t').first()).toHaveText('بكرة')
+  await expect(page.locator('.fw-bcol__t').last()).toHaveText('مستني رد')
+})

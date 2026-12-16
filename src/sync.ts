@@ -7,7 +7,7 @@
 import { cloud } from './cloud'
 import {
   db, type Task, type Page, type Habit, type HabitLog, type CalEvent, type Settings, type Status,
-  type Attachment, type Template,
+  type Attachment, type Template, type Project,
 } from './core'
 import type { MoneyAccount, Txn, Budget, AccountKind, TxnKind } from './money'
 import { bury, dropJob, jobKey, listDue, putJob, queueSize as queueCount, retryLater, type Job } from './data/sync/queue'
@@ -23,6 +23,7 @@ const LOGS = 'habit_logs'
 const SETTINGS = 'settings'
 const ATTACHMENTS = 'attachments'
 const TEMPLATES = 'templates'
+const PROJECTS = 'projects'
 const MONEY_ACC = 'money_accounts'
 const MONEY_TXN = 'money_txns'
 const MONEY_BUDGET = 'money_budgets'
@@ -247,6 +248,34 @@ export function attachmentFromRow(r: Row): Attachment {
   }
 }
 
+/* ---- projects: a board with its columns. The columns are jsonb because they
+   are a small ordered list that only ever moves with its board. */
+export function projectRow(p: Project): Row {
+  return {
+    id: p.id,
+    name: p.name,
+    emoji: p.emoji ?? '',
+    color: p.color ?? '',
+    description: p.description ?? '',
+    columns: p.columns ?? [],
+    archived: !!p.archived,
+    created_at: p.createdAt,
+  }
+}
+export function projectFromRow(r: Row): Project {
+  const cols = Array.isArray(r.columns) ? (r.columns as Project['columns']) : []
+  return {
+    id: String(r.id),
+    name: String(r.name ?? ''),
+    emoji: String(r.emoji ?? ''),
+    color: String(r.color ?? ''),
+    description: String(r.description ?? ''),
+    columns: cols,
+    archived: !!r.archived,
+    createdAt: String(r.created_at ?? new Date().toISOString()),
+  }
+}
+
 /* ---- money: accounts, movements, budgets. Same rule as the rest: a field the
    server has no column for never gets dropped silently, and ids are the join key. */
 export function moneyAccountRow(a: MoneyAccount): Row {
@@ -386,6 +415,7 @@ export const pushHabit = (h: Habit) => enqueue(HABITS, habitRow(h))
 export const pushHabitLog = (l: HabitLog) => enqueue(LOGS, habitLogRow(l), 'habit_id,done_on')
 export const pushSettings = (s: Settings) => enqueue(SETTINGS, settingsRow(s), 'user_id')
 export const pushTemplate = (tp: Template) => enqueue(TEMPLATES, templateRow(tp))
+export const pushProject = (p: Project) => enqueue(PROJECTS, projectRow(p))
 export const pushMoneyAccount = (a: MoneyAccount) => enqueue(MONEY_ACC, moneyAccountRow(a))
 export const pushTxn = (t: Txn) => enqueue(MONEY_TXN, txnRow(t))
 export const pushBudget = (b: Budget) => enqueue(MONEY_BUDGET, budgetRow(b), 'user_id,id')
@@ -503,7 +533,7 @@ export async function pullAll(): Promise<PullResult> {
       return since ? q.gte('updated_at', since) : q
     }
 
-    const [tasks, notes, events, habits, logs, settings, files, tpls, mAcc, mTxn, mBud] = await Promise.all([
+    const [tasks, notes, events, habits, logs, settings, files, tpls, projs, mAcc, mTxn, mBud] = await Promise.all([
       changed(TASKS),
       changed(NOTES),
       changed(EVENTS),
@@ -512,16 +542,17 @@ export async function pullAll(): Promise<PullResult> {
       cloud.from(SETTINGS).select('*').maybeSingle(),
       changed(ATTACHMENTS),
       changed(TEMPLATES),
+      changed(PROJECTS),
       changed(MONEY_ACC),
       changed(MONEY_TXN),
       changed(MONEY_BUDGET),
     ])
-    const first = [tasks, notes, events, habits, logs, files, tpls, mAcc, mTxn, mBud].find(r => r.error)
+    const first = [tasks, notes, events, habits, logs, files, tpls, projs, mAcc, mTxn, mBud].find(r => r.error)
     if (first?.error) return { ok: false, error: first.error.message }
 
     const now = new Date()
 
-    await db.transaction('rw', [db.tasks, db.pages, db.events, db.habits, db.habitLogs, db.settings, db.attachments, db.templates], async () => {
+    await db.transaction('rw', [db.tasks, db.pages, db.events, db.habits, db.habitLogs, db.settings, db.attachments, db.templates, db.projects], async () => {
       if (tasks.data?.length) {
         const m = reconcile(await db.tasks.toArray(), tasks.data, taskFromRow, r => r.id, r => r.updatedAt, now)
         await db.tasks.bulkPut(m.writes)
@@ -559,6 +590,12 @@ export async function pullAll(): Promise<PullResult> {
         await db.templates.bulkPut(m.writes)
         if (m.deletes.length) await db.templates.bulkDelete(m.deletes)
       }
+      // a board that changed on another device comes down with its columns
+      if (projs.data?.length) {
+        const m = reconcile(await db.projects.toArray(), projs.data, projectFromRow, r => r.id, r => r.createdAt, now)
+        await db.projects.bulkPut(m.writes)
+        if (m.deletes.length) await db.projects.bulkDelete(m.deletes)
+      }
     })
 
     // money lives in its own local database, so it is written outside the core transaction
@@ -571,7 +608,7 @@ export async function pullAll(): Promise<PullResult> {
     if (mTxn.data?.length) await moneyDb.txns.bulkPut(mTxn.data.map(txnFromRow))
     if (mBud.data?.length) await moneyDb.budgets.bulkPut(mBud.data.map(budgetFromRow))
 
-    const newest = [tasks, notes, events, habits, logs, files, tpls, mAcc, mTxn, mBud]
+    const newest = [tasks, notes, events, habits, logs, files, tpls, projs, mAcc, mTxn, mBud]
       .flatMap(r => ((r.data ?? []) as Row[]).map(row => String(row.updated_at ?? '')))
       .filter(Boolean)
       .sort()
@@ -588,6 +625,7 @@ export async function pullAll(): Promise<PullResult> {
         logs: logs.data?.length ?? 0,
         attachments: files.data?.length ?? 0,
         templates: tpls.data?.length ?? 0,
+        projects: projs.data?.length ?? 0,
         accounts: mAcc.data?.length ?? 0,
         txns: mTxn.data?.length ?? 0,
         budgets: mBud.data?.length ?? 0,
