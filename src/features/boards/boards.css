@@ -1,0 +1,176 @@
+/* Boards module — the columns scroll sideways, the page does not. */
+
+.fw-boards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fw-s3);
+  padding-bottom: var(--fw-s5);
+}
+
+.fw-bprog {
+  padding: 12px 14px;
+  border-radius: var(--fw-r-tile);
+}
+
+.fw-bprog__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.fw-bprog__k {
+  font-size: var(--fw-micro);
+  color: var(--fw-txt-3);
+  font-weight: var(--fw-w-mid);
+}
+
+.fw-bprog__v {
+  font-size: var(--fw-tiny);
+  color: var(--fw-txt-4);
+}
+
+.fw-bprog__track {
+  height: 6px;
+  border-radius: 99px;
+  background: var(--fw-fill-2);
+  overflow: hidden;
+}
+
+.fw-bprog__fill {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--fw-gold-3), var(--fw-gold));
+  transition: width var(--fw-dur-4) var(--fw-ease);
+}
+
+.fw-brow {
+  display: flex;
+  gap: var(--fw-s2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: var(--fw-s2);
+  align-items: flex-start;
+  /* two columns fit, the third peeks: the shelf indicator the design asked for */
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline-start: 0;
+}
+
+.fw-brow::-webkit-scrollbar {
+  display: none;
+}
+
+.fw-bcol {
+  flex: 0 0 calc(50% - var(--fw-s2) / 2 - 6px);
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--fw-s2);
+  padding: 10px;
+  border-radius: var(--fw-r-card);
+  background: var(--fw-fill-1);
+  border: 1px solid var(--fw-stroke-2);
+  transition: background var(--fw-dur-2) var(--fw-ease), border-color var(--fw-dur-2) var(--fw-ease);
+}
+
+.fw-bcol.is-over {
+  background: var(--fw-gold-a06);
+  border-color: var(--fw-gold-a22);
+}
+
+.fw-bcol__h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px;
+}
+
+.fw-bcol__t {
+  font-size: var(--fw-micro);
+  font-weight: var(--fw-w-mid);
+  color: var(--fw-txt-2);
+}
+
+.fw-bcol__n {
+  font-size: var(--fw-tiny);
+  color: var(--fw-txt-4);
+  font-variant-numeric: tabular-nums;
+}
+
+.fw-bcol__n.is-over {
+  color: var(--fw-red);
+}
+
+.fw-bcol__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 80px;
+}
+
+.fw-bcol__empty {
+  display: grid;
+  place-items: center;
+  height: 64px;
+  border-radius: 14px;
+  border: 1px dashed var(--fw-stroke-2);
+  color: var(--fw-txt-4);
+  font-size: var(--fw-tiny);
+}
+
+.fw-bcard {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: linear-gradient(150deg, var(--fw-fill-2), var(--fw-fill-1));
+  border: 1px solid var(--fw-stroke);
+  box-shadow: var(--fw-inset-hi);
+  touch-action: none;
+  cursor: grab;
+}
+
+.fw-bcard.is-dragging {
+  opacity: 0.4;
+}
+
+.fw-bcard.is-overlay {
+  cursor: grabbing;
+  box-shadow: var(--fw-shadow-float);
+  border-color: var(--fw-gold-a38);
+}
+
+.fw-bcard__t {
+  font-size: 13.5px;
+  font-weight: var(--fw-w-mid);
+  line-height: 1.35;
+}
+
+.fw-bcard__m {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fw-tiny);
+  color: var(--fw-txt-4);
+}
+
+.fw-bcard__m .is-late {
+  color: var(--fw-red);
+}
+
+.fw-bcard__tag {
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--fw-fill-2);
+}
+
+.fw-bcard__pri {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--fw-gold);
+  margin-inline-start: auto;
+  box-shadow: 0 0 8px var(--fw-gold-a38);
+}

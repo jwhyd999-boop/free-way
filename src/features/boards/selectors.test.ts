@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest'
+import type { Project, Task } from '../../core'
+import { DEFAULT_COLUMNS, boardProgress, cardsOf, columnsOf, overLimit } from './selectors'
+
+const project = (p: Partial<Project> = {}): Project => ({
+  id: 'p1',
+  name: 'شغل',
+  emoji: '',
+  color: '',
+  description: '',
+  columns: [],
+  archived: false,
+  createdAt: '',
+  ...p
+})
+
+const task = (p: Partial<Task>): Task => ({
+  id: p.id ?? 't',
+  title: p.title ?? 'مهمة',
+  description: '',
+  status: 'todo',
+  priority: 'medium',
+  tags: [],
+  subtasks: [],
+  blockedBy: [],
+  createdAt: '',
+  updatedAt: '',
+  order: 0,
+  postponeCount: 0,
+  ...p
+})
+
+describe('columnsOf', () => {
+  it('falls back to the three default columns for a board with none', () => {
+    expect(columnsOf(project()).map(c => c.title)).toEqual(['لازم', 'شغال', 'خلص'])
+    expect(columnsOf(undefined)).toBe(DEFAULT_COLUMNS)
+  })
+
+  it('keeps the board own columns when it has them', () => {
+    const cols = columnsOf(project({ columns: [{ id: 'a', title: 'بكرة', status: 'todo' }] }))
+    expect(cols).toEqual([{ id: 'a', title: 'بكرة', status: 'todo' }])
+  })
+})
+
+describe('cardsOf', () => {
+  it('takes only this board cards in this column, in order', () => {
+    const tasks = [
+      task({ id: 'b', projectId: 'p1', status: 'doing', order: 2 }),
+      task({ id: 'a', projectId: 'p1', status: 'doing', order: 1 }),
+      task({ id: 'other', projectId: 'p2', status: 'doing' }),
+      task({ id: 'todo', projectId: 'p1', status: 'todo' })
+    ]
+    expect(cardsOf('p1', tasks, 'doing').map(t => t.id)).toEqual(['a', 'b'])
+  })
+})
+
+describe('boardProgress', () => {
+  it('counts finished cards against everything that is not archived', () => {
+    const tasks = [
+      task({ id: '1', projectId: 'p1', status: 'done' }),
+      task({ id: '2', projectId: 'p1', status: 'todo' }),
+      task({ id: '3', projectId: 'p1', status: 'doing' }),
+      task({ id: '4', projectId: 'p1', status: 'archived' }),
+      task({ id: '5', projectId: 'p2', status: 'done' })
+    ]
+    expect(boardProgress('p1', tasks)).toEqual({ done: 1, total: 3, pct: 33 })
+  })
+})
+
+describe('overLimit', () => {
+  it('flags a column that is past its WIP limit', () => {
+    const col = { id: 'doing', title: 'شغال', status: 'doing' as const, limit: 2 }
+    expect(overLimit(col, [task({}), task({})])).toBe(false)
+    expect(overLimit(col, [task({}), task({}), task({})])).toBe(true)
+    expect(overLimit({ ...col, limit: undefined }, [task({}), task({}), task({})])).toBe(false)
+  })
+})

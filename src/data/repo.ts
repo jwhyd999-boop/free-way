@@ -5,7 +5,7 @@
    and then hands the same row to the sync queue. Nothing else
    in src/app or src/features calls db.* directly for a write.
    ============================================================ */
-import { db, uid, nowISO, type Task, type HabitLog, type Status, type CalEvent } from '../core'
+import { db, uid, nowISO, type Task, type HabitLog, type Status, type CalEvent, type Project } from '../core'
 import { pushTask, pushHabitLog, pushDelete, pushEvent } from '../sync'
 
 /** The Supabase table name a tombstone has to be queued against. */
@@ -102,4 +102,26 @@ export async function saveEvent(patch: Partial<CalEvent> & { title: string; star
 export async function removeEvent(id: string): Promise<void> {
   await db.events.delete(id)
   pushDelete('calendar_events', id)
+}
+
+/**
+ * A board is a project. Projects have no server table yet, so a board lives on
+ * this device until one exists: the board screen says so rather than pretending.
+ */
+export async function createBoard(
+  name: string,
+  columns: { id: string; title: string; status: Status }[]
+): Promise<Project> {
+  const board: Project = {
+    id: uid(),
+    name,
+    emoji: '',
+    color: '',
+    description: '',
+    columns,
+    archived: false,
+    createdAt: nowISO()
+  }
+  await db.projects.put(board)
+  return board
 }

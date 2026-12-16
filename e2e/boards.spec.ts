@@ -1,0 +1,113 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const seed = async (page: Page) => {
+  await page.evaluate(async () => {
+    const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
+    const open = async (): Promise<IDBDatabase> => {
+      for (let i = 0; i < 40; i++) {
+        const db = await new Promise<IDBDatabase>((res, rej) => {
+          const r = indexedDB.open('freeway')
+          r.onsuccess = () => res(r.result)
+          r.onerror = () => rej(r.error)
+        })
+        if (db.objectStoreNames.contains('projects')) return db
+        db.close()
+        await sleep(100)
+      }
+      throw new Error('freeway never got its stores')
+    }
+    const now = new Date().toISOString()
+    const project = {
+      id: 'p1',
+      name: 'شغل',
+      emoji: '',
+      color: '',
+      description: '',
+      columns: [
+        { id: 'todo', title: 'لازم', status: 'todo' },
+        { id: 'doing', title: 'شغال', status: 'doing' },
+        { id: 'done', title: 'خلص', status: 'done' }
+      ],
+      archived: false,
+      createdAt: now
+    }
+    const base = {
+      description: '',
+      priority: 'medium',
+      tags: [] as string[],
+      subtasks: [] as unknown[],
+      blockedBy: [] as string[],
+      createdAt: now,
+      updatedAt: now,
+      postponeCount: 0,
+      projectId: 'p1'
+    }
+    const tasks = [
+      { ...base, id: 'c1', title: 'كتابة البريف', status: 'todo', order: 1 },
+      { ...base, id: 'c2', title: 'مراجعة الأرقام', status: 'todo', order: 2 },
+      { ...base, id: 'c3', title: 'تصميم الشاشة', status: 'doing', order: 3 },
+      { ...base, id: 'c4', title: 'تسليم النسخة', status: 'done', order: 4 }
+    ]
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const db = await open()
+      try {
+        await new Promise<void>((res, rej) => {
+          const tx = db.transaction(['projects', 'tasks'], 'readwrite')
+          tx.objectStore('projects').put(project)
+          for (const t of tasks) tx.objectStore('tasks').put(t)
+          tx.oncomplete = () => res()
+          tx.onerror = () => rej(tx.error)
+        })
+        db.close()
+        return
+      } catch {
+        db.close()
+        await sleep(100)
+      }
+    }
+  })
+}
+
+test('a board can be created from the empty state', async ({ page }) => {
+  await page.goto('/next.html#/boards')
+  await expect(page.getByText('مفيش بورد لسه')).toBeVisible()
+
+  await page.getByRole('button', { name: 'اعمل بورد' }).first().click()
+  await page.getByLabel('اسم البورد').fill('شغل')
+  await page.getByRole('button', { name: 'اعمل البورد' }).click()
+
+  await expect(page.locator('.fw-bcol')).toHaveCount(3)
+})
+
+test('cards sit in their columns and the progress line adds up', async ({ page }) => {
+  await page.goto('/next.html#/boards')
+  await seed(page)
+  await page.reload()
+
+  await expect(page.locator('.fw-bcard')).toHaveCount(4)
+  await expect(page.locator('.fw-bprog__v')).toHaveText('1 من 4')
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.screenshot({ path: '/downloads/fw-boards.png' })
+})
+
+test('a card dragged to another column changes its status and stays there', async ({ page }) => {
+  await page.goto('/next.html#/boards')
+  await seed(page)
+  await page.reload()
+
+  const card = page.locator('.fw-bcard').filter({ hasText: 'كتابة البريف' }).first()
+  const target = page.locator('.fw-bcol').nth(1)
+  const from = (await card.boundingBox())!
+  const to = (await target.boundingBox())!
+
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(from.x + from.width / 2 + 12, from.y + from.height / 2, { steps: 4 })
+  await page.mouse.move(to.x + to.width / 2, to.y + 60, { steps: 14 })
+  await page.mouse.up()
+
+  await expect(page.locator('.fw-bcol').nth(1).locator('.fw-bcard')).toHaveCount(2)
+  await page.reload()
+  await expect(page.locator('.fw-bcol').nth(1).locator('.fw-bcard')).toHaveCount(2)
+})

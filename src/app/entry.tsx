@@ -10,9 +10,9 @@ const TodayScreen = lazy(() => import('../features/today/TodayScreen'))
 const TasksScreen = lazy(() => import('../features/tasks/TasksScreen'))
 const MoneyScreen = lazy(() => import('../features/money/MoneyScreen'))
 const CalendarScreen = lazy(() => import('../features/calendar/CalendarScreen'))
+const BoardsScreen = lazy(() => import('../features/boards/BoardsScreen'))
 
 const MODULE_LABEL: Record<string, string> = {
-  boards: 'البورد',
   notes: 'المعرفة'
 }
 
@@ -72,6 +72,14 @@ function Root() {
           element={
             <Suspense fallback={<Loading />}>
               <CalendarScreen />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/boards"
+          element={
+            <Suspense fallback={<Loading />}>
+              <BoardsScreen />
             </Suspense>
           }
         />
