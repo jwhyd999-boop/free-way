@@ -14,6 +14,7 @@ import { AuthGate } from '../features/auth/AuthGate'
 import { useEvents, useHabits, useSettings, useTasks } from '../data/live'
 import { syncNativeReminders } from '../native'
 import { applyTheme } from './theme'
+import { runRecurring } from '../features/money/recurring'
 import './shell.css'
 
 type Tab = { to: string; label: string; icon: (p: TabIconProps) => ReactElement }
@@ -103,6 +104,15 @@ export default function Shell() {
     // the approved design is dark; the light theme is a choice, not a default
     applyTheme(liveSettings?.themeChosen ? liveSettings.theme : 'dark')
   }, [liveSettings?.themeChosen, liveSettings?.theme])
+
+  // recurring movements that have come due are written when the app opens and when it comes back
+  useEffect(() => {
+    const run = () => void runRecurring().catch(() => undefined)
+    run()
+    const onVisible = () => document.visibilityState === 'visible' && run()
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [])
 
   // Android alarms mirror the data, so they have to be rebuilt when it changes
   useEffect(() => {

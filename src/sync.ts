@@ -9,7 +9,7 @@ import {
   db, type Task, type Page, type Habit, type HabitLog, type CalEvent, type Settings, type Status,
   type Attachment, type Template, type Project,
 } from './core'
-import type { MoneyAccount, Txn, Budget, AccountKind, TxnKind } from './money'
+import type { MoneyAccount, Txn, Budget, AccountKind, TxnKind, Recurring, Goal, RecurFreq } from './money'
 import { bury, dropJob, jobKey, listDue, putJob, queueSize as queueCount, retryLater, type Job } from './data/sync/queue'
 import { reconcile } from './data/sync/merge'
 
@@ -27,6 +27,8 @@ const PROJECTS = 'projects'
 const MONEY_ACC = 'money_accounts'
 const MONEY_TXN = 'money_txns'
 const MONEY_BUDGET = 'money_budgets'
+const MONEY_RECUR = 'money_recurring'
+const MONEY_GOALS = 'money_goals'
 export const BUCKET = 'fw-attachments'
 
 /** tasks.priority is a smallint: 1 low, 2 medium, 3 high, 4 critical */
@@ -319,6 +321,60 @@ export function txnFromRow(r: Row): Txn {
     at: String(r.at ?? new Date().toISOString()),
   }
 }
+export function recurringRow(r: Recurring): Row {
+  return {
+    id: r.id,
+    account_id: r.accountId,
+    kind: r.kind,
+    amount: r.amount,
+    category: r.category,
+    note: r.note ?? null,
+    freq: r.freq,
+    start_on: r.startOn,
+    last_on: r.lastOn ?? null,
+    active: r.active,
+    created_at: r.createdAt,
+    updated_at: r.updatedAt,
+  }
+}
+export function recurringFromRow(r: Row): Recurring {
+  return {
+    id: String(r.id),
+    accountId: String(r.account_id),
+    kind: r.kind === 'in' ? 'in' : 'out',
+    amount: Number(r.amount ?? 0),
+    category: String(r.category ?? ''),
+    note: r.note ? String(r.note) : undefined,
+    freq: (['daily', 'weekly', 'monthly'].includes(String(r.freq)) ? r.freq : 'monthly') as RecurFreq,
+    startOn: String(r.start_on ?? '').slice(0, 10),
+    lastOn: r.last_on ? String(r.last_on).slice(0, 10) : undefined,
+    active: r.active !== false,
+    createdAt: String(r.created_at ?? new Date().toISOString()),
+    updatedAt: String(r.updated_at ?? r.created_at ?? new Date().toISOString()),
+  }
+}
+export function goalRow(g: Goal): Row {
+  return {
+    id: g.id,
+    name: g.name,
+    target: g.target,
+    account_id: g.accountId,
+    deadline: g.deadline ?? null,
+    created_at: g.createdAt,
+    updated_at: g.updatedAt,
+  }
+}
+export function goalFromRow(r: Row): Goal {
+  return {
+    id: String(r.id),
+    name: String(r.name ?? ''),
+    target: Number(r.target ?? 0),
+    accountId: String(r.account_id),
+    deadline: r.deadline ? String(r.deadline).slice(0, 10) : undefined,
+    createdAt: String(r.created_at ?? new Date().toISOString()),
+    updatedAt: String(r.updated_at ?? r.created_at ?? new Date().toISOString()),
+  }
+}
 export function budgetRow(b: Budget): Row {
   return { id: b.category, category: b.category, amount: b.amount }
 }
@@ -421,6 +477,8 @@ export const pushTemplate = (tp: Template) => enqueue(TEMPLATES, templateRow(tp)
 export const pushProject = (p: Project) => enqueue(PROJECTS, projectRow(p))
 export const pushMoneyAccount = (a: MoneyAccount) => enqueue(MONEY_ACC, moneyAccountRow(a))
 export const pushTxn = (t: Txn) => enqueue(MONEY_TXN, txnRow(t))
+export const pushRecurring = (r: Recurring) => enqueue(MONEY_RECUR, recurringRow(r))
+export const pushGoal = (g: Goal) => enqueue(MONEY_GOALS, goalRow(g))
 export const pushBudget = (b: Budget) => enqueue(MONEY_BUDGET, budgetRow(b), 'user_id,id')
 
 /** soft delete: the row stays for the other device to see the tombstone */
@@ -551,7 +609,7 @@ export async function pullAll(): Promise<PullResult> {
       return { data: [] as Row[], error: null }
     }
 
-    const [tasks, notes, events, habits, logs, settings, files, tpls, projs, mAcc, mTxn, mBud] = await Promise.all([
+    const [tasks, notes, events, habits, logs, settings, files, tpls, projs, mAcc, mTxn, mBud, mRec, mGoal] = await Promise.all([
       changed(TASKS),
       changed(NOTES),
       changed(EVENTS),
@@ -564,8 +622,10 @@ export async function pullAll(): Promise<PullResult> {
       changed(MONEY_ACC),
       changed(MONEY_TXN),
       changed(MONEY_BUDGET),
+      optional(MONEY_RECUR),
+      optional(MONEY_GOALS),
     ])
-    const first = [tasks, notes, events, habits, logs, files, tpls, projs, mAcc, mTxn, mBud].find(r => r.error)
+    const first = [tasks, notes, events, habits, logs, files, tpls, projs, mAcc, mTxn, mBud, mRec, mGoal].find(r => r.error)
     if (first?.error) return { ok: false, error: first.error.message }
 
     const now = new Date()
@@ -625,8 +685,18 @@ export async function pullAll(): Promise<PullResult> {
     }
     if (mTxn.data?.length) await moneyDb.txns.bulkPut(mTxn.data.map(txnFromRow))
     if (mBud.data?.length) await moneyDb.budgets.bulkPut(mBud.data.map(budgetFromRow))
+    if (mRec.data?.length) {
+      const m = reconcile(await moneyDb.recurring.toArray(), mRec.data, recurringFromRow, r => r.id, r => r.updatedAt, now)
+      await moneyDb.recurring.bulkPut(m.writes)
+      if (m.deletes.length) await moneyDb.recurring.bulkDelete(m.deletes)
+    }
+    if (mGoal.data?.length) {
+      const m = reconcile(await moneyDb.goals.toArray(), mGoal.data, goalFromRow, r => r.id, r => r.updatedAt, now)
+      await moneyDb.goals.bulkPut(m.writes)
+      if (m.deletes.length) await moneyDb.goals.bulkDelete(m.deletes)
+    }
 
-    const newest = [tasks, notes, events, habits, logs, files, tpls, projs, mAcc, mTxn, mBud]
+    const newest = [tasks, notes, events, habits, logs, files, tpls, projs, mAcc, mTxn, mBud, mRec, mGoal]
       .flatMap(r => ((r.data ?? []) as Row[]).map(row => String(row.updated_at ?? '')))
       .filter(Boolean)
       .sort()
@@ -647,6 +717,8 @@ export async function pullAll(): Promise<PullResult> {
         accounts: mAcc.data?.length ?? 0,
         txns: mTxn.data?.length ?? 0,
         budgets: mBud.data?.length ?? 0,
+        recurring: mRec.data?.length ?? 0,
+        goals: mGoal.data?.length ?? 0,
       },
     }
   } catch (e) {

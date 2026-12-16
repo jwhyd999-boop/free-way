@@ -17,7 +17,7 @@ import {
   type Project,
   type Page
 } from '../core'
-import { moneyDb, type Budget, type MoneyAccount, type Txn } from '../money'
+import { moneyDb, type Budget, type Goal, type MoneyAccount, type Recurring, type Txn } from '../money'
 
 export const useTasks = (): Task[] | undefined => useLiveQuery(() => db.tasks.toArray(), [], undefined)
 
@@ -38,14 +38,18 @@ export const useSettings = (): Settings | undefined =>
     undefined
   )
 
-export const useMoney = (): { accounts: MoneyAccount[]; txns: Txn[]; budgets: Budget[] } | undefined =>
+export const useMoney = ():
+  | { accounts: MoneyAccount[]; txns: Txn[]; budgets: Budget[]; recurring: Recurring[]; goals: Goal[] }
+  | undefined =>
   useLiveQuery(async () => {
-    const [accounts, txns, budgets] = await Promise.all([
+    const [accounts, txns, budgets, recurring, goals] = await Promise.all([
       moneyDb.accounts.toArray(),
       moneyDb.txns.toArray(),
-      moneyDb.budgets.toArray()
+      moneyDb.budgets.toArray(),
+      moneyDb.recurring.toArray(),
+      moneyDb.goals.toArray()
     ])
-    return { accounts, txns, budgets }
+    return { accounts, txns, budgets, recurring, goals }
   }, [], undefined)
 
 export const useProjects = (): Project[] | undefined =>

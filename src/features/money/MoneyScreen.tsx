@@ -15,6 +15,7 @@ import {
 import AddTxnSheet from './AddTxnSheet'
 import { AccountSheet } from './AccountSheet'
 import ExportSheet from './ExportSheet'
+import PlansSection from './PlansSection'
 import { SwipeRow } from '../../design/swipe'
 import { useToast } from '../../app/toast'
 import { accountRows, budgetState, egp, lastMovements, monthCells, seriesPath, spendSeries } from './selectors'
@@ -140,6 +141,8 @@ export default function MoneyScreen() {
           <span className="fw-acc__n">حساب جديد</span>
         </button>
       </div>
+
+      <PlansSection accounts={accounts} txns={txns} recurring={money?.recurring ?? []} goals={money?.goals ?? []} />
 
       {budget.planned > 0 && (
         <Card className="fw-budget">

@@ -403,3 +403,21 @@
   color: var(--fw-txt-2);
   font-size: var(--fw-meta);
 }
+
+.fw-plan__empty {
+  padding: var(--fw-s4);
+}
+.fw-plan__row {
+  width: 100%;
+  text-align: start;
+}
+.fw-plan__goal {
+  display: block;
+  width: 100%;
+  text-align: start;
+  margin-bottom: var(--fw-s2);
+}
+.fw-plan__goal .fw-meta {
+  display: block;
+  margin-top: var(--fw-s2);
+}

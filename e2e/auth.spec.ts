@@ -57,3 +57,32 @@ test('the reset page is one link away and loads on its own origin', async ({ pag
   await link.click()
   await expect(page).toHaveURL(/reset\.html/)
 })
+
+test('a used invite code is refused before the account is created', async ({ page }) => {
+  let signupCalls = 0
+  await page.route('**/rest/v1/rpc/check_invite_code', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ valid: false, status: 'used', slot: 3, message: 'الكود ده اتستخدم خلاص' })
+    })
+  )
+  await page.route('**/auth/v1/signup', route => {
+    signupCalls++
+    return route.fulfill({
+      status: 400,
+      contentType: 'application/json',
+      body: JSON.stringify({ code: 500, msg: 'invite_code_already_used' })
+    })
+  })
+
+  await page.goto('/index.html#/today')
+  await page.getByRole('button', { name: 'عندي كود دعوة' }).click()
+  await page.getByLabel('البريد').fill('mina@gmail.com')
+  await page.getByLabel('كلمة السر').fill('a-good-password')
+  await page.getByLabel('كود الدعوة').fill('FW-ABCD-EFGH')
+  await page.getByRole('button', { name: 'اعمل الحساب' }).click()
+
+  await expect(page.getByText('الكود ده اتستخدم قبل كده.')).toBeVisible()
+  expect(signupCalls).toBe(0)
+})

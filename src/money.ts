@@ -1,6 +1,6 @@
 import Dexie, { type Table } from 'dexie'
 import { uid } from './core'
-import { pushMoneyAccount, pushTxn, pushBudget, pushDelete } from './sync'
+import { pushMoneyAccount, pushTxn, pushBudget, pushDelete, pushRecurring, pushGoal } from './sync'
 
 /* ============================== TYPES ============================== */
 export type TxnKind = 'in' | 'out' | 'move'
@@ -34,14 +34,53 @@ export interface Txn {
 /* ============================== DB ============================== */
 export interface Budget { category: string; amount: number }
 
+export type RecurFreq = 'daily' | 'weekly' | 'monthly'
+
+/**
+ * A movement that repeats. It stores only the rule and the last date it was
+ * written for; the movements themselves are ordinary rows, so every balance,
+ * chart and export already counts them.
+ */
+export interface Recurring {
+  id: string
+  accountId: string
+  kind: 'in' | 'out'
+  amount: number
+  category: string
+  note?: string
+  freq: RecurFreq
+  /** YYYY-MM-DD of the first occurrence */
+  startOn: string
+  /** YYYY-MM-DD of the last occurrence already written, if any */
+  lastOn?: string
+  active: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+/** Money set aside for something. Progress is the real balance of the account that holds it. */
+export interface Goal {
+  id: string
+  name: string
+  target: number
+  accountId: string
+  /** YYYY-MM-DD, optional */
+  deadline?: string
+  createdAt: string
+  updatedAt: string
+}
+
 class MoneyDB extends Dexie {
   accounts!: Table<MoneyAccount, string>
   txns!: Table<Txn, string>
   budgets!: Table<Budget, string>
+  recurring!: Table<Recurring, string>
+  goals!: Table<Goal, string>
   constructor() {
     super('freeway-money')
     this.version(1).stores({ accounts: 'id, createdAt', txns: 'id, accountId, at' })
     this.version(2).stores({ budgets: 'category' })
+    this.version(3).stores({ recurring: 'id, accountId', goals: 'id, accountId' })
   }
 }
 export const moneyDb = new MoneyDB()
@@ -278,3 +317,67 @@ export async function setBudget(category: string, amount: number): Promise<void>
 
 export const EXPENSE_CATS = ['أكل', 'مواصلات', 'فواتير', 'بيت', 'صحة', 'تعليم', 'ترفيه', 'تاني']
 export const INCOME_CATS = ['راتب', 'شغل حر', 'هدية', 'تحويل', 'تاني']
+
+/* ============================== RECURRING + GOALS ============================== */
+export async function saveRecurring(
+  input: Omit<Recurring, 'id' | 'createdAt' | 'updatedAt' | 'lastOn' | 'active'> & { id?: string; active?: boolean }
+): Promise<Recurring> {
+  const now = new Date().toISOString()
+  const existing = input.id ? await moneyDb.recurring.get(input.id) : undefined
+  const row: Recurring = {
+    ...input,
+    id: existing?.id ?? input.id ?? uid(),
+    amount: cents(input.amount),
+    active: input.active ?? existing?.active ?? true,
+    // changing the start date starts the series over; anything else keeps its place
+    lastOn: existing && existing.startOn === input.startOn ? existing.lastOn : undefined,
+    createdAt: existing?.createdAt ?? now,
+    updatedAt: now
+  }
+  await moneyDb.recurring.put(row)
+  pushRecurring(row)
+  return row
+}
+
+export async function removeRecurring(id: string): Promise<Recurring | undefined> {
+  const row = await moneyDb.recurring.get(id)
+  await moneyDb.recurring.delete(id)
+  pushDelete('money_recurring', id)
+  return row
+}
+
+export async function restoreRecurring(row: Recurring): Promise<void> {
+  const next = { ...row, updatedAt: new Date().toISOString() }
+  await moneyDb.recurring.put(next)
+  pushRecurring(next)
+}
+
+export async function saveGoal(
+  input: Omit<Goal, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }
+): Promise<Goal> {
+  const now = new Date().toISOString()
+  const existing = input.id ? await moneyDb.goals.get(input.id) : undefined
+  const row: Goal = {
+    ...input,
+    id: existing?.id ?? input.id ?? uid(),
+    target: cents(input.target),
+    createdAt: existing?.createdAt ?? now,
+    updatedAt: now
+  }
+  await moneyDb.goals.put(row)
+  pushGoal(row)
+  return row
+}
+
+export async function removeGoal(id: string): Promise<Goal | undefined> {
+  const row = await moneyDb.goals.get(id)
+  await moneyDb.goals.delete(id)
+  pushDelete('money_goals', id)
+  return row
+}
+
+export async function restoreGoal(row: Goal): Promise<void> {
+  const next = { ...row, updatedAt: new Date().toISOString() }
+  await moneyDb.goals.put(next)
+  pushGoal(next)
+}
