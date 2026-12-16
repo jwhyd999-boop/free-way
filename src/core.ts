@@ -111,6 +111,15 @@ export interface Page {
   updatedAt: string
 }
 
+/** One past version of a note, kept on the device so a bad edit can be undone. */
+export interface NoteRevision {
+  id: string
+  pageId: string
+  title: string
+  html: string
+  at: string
+}
+
 export interface SavedView {
   id: string
   name: string
@@ -212,6 +221,7 @@ class FreeWayDB extends Dexie {
   syncQueue!: Table<SyncJobRow, string>
   syncDead!: Table<SyncJobRow, string>
   syncMeta!: Table<{ key: string; value: string }, string>
+  revisions!: Table<NoteRevision, string>
   constructor() {
     super('freeway')
     this.version(1).stores({
@@ -240,6 +250,10 @@ class FreeWayDB extends Dexie {
     // small bookkeeping for sync, such as how far the last pull reached
     this.version(4).stores({
       syncMeta: 'key'
+    })
+    // note history stays on the device: it is there to undo a bad edit, not to sync
+    this.version(5).stores({
+      revisions: 'id, pageId, at'
     })
   }
 }

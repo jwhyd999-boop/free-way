@@ -296,3 +296,37 @@
   align-items: center;
   gap: var(--fw-s2);
 }
+
+/* past versions of a note */
+.fw-revs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fw-s2);
+}
+
+.fw-rev {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  text-align: start;
+  padding: var(--fw-s3);
+  border: 1px solid var(--fw-stroke);
+  border-radius: var(--fw-r-tile);
+  background: var(--fw-surface-2);
+}
+
+.fw-rev__when {
+  font-size: var(--fw-f-xs);
+  color: var(--fw-gold);
+}
+
+.fw-rev__t {
+  font-size: var(--fw-f-sm);
+  color: var(--fw-txt);
+}
+
+.fw-rev__p {
+  font-size: var(--fw-f-xs);
+  color: var(--fw-txt-2);
+}

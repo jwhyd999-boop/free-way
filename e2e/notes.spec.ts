@@ -133,3 +133,33 @@ test('a folder holds notes, and a note can be moved in and out', async ({ page }
   await expect(page.locator('.fw-crumbs')).toHaveCount(0)
   await expect(page.locator('.fw-note').filter({ hasText: 'اجتماع الأسبوع' })).toBeVisible()
 })
+
+test('an edit keeps the version before it, and the old one can be brought back', async ({ page }) => {
+  await page.goto('/index.html#/notes')
+  await page.getByRole('button', { name: 'اكتب ملاحظة' }).click()
+  await page.getByLabel('عنوان الملاحظة').fill('قايمة الشهر')
+  await page.locator('.tiptap').click()
+  await page.keyboard.type('الحليب والبيض')
+  await page.waitForTimeout(1500)
+
+  // the first version is on disk before the second edit starts
+  await page.getByRole('button', { name: 'تاريخ الملاحظة' }).click()
+  await expect(page.getByRole('dialog', { name: 'تاريخ الملاحظة' })).toBeVisible()
+  const firstCount = await page.locator('.fw-rev').count()
+  await page.keyboard.press('Escape')
+
+  await page.locator('.tiptap').click()
+  await page.keyboard.press('End')
+  await page.keyboard.type('، وبعدين كله اتمسح')
+  await page.waitForTimeout(1500)
+
+  await page.getByRole('button', { name: 'تاريخ الملاحظة' }).click()
+  await expect.poll(async () => page.locator('.fw-rev').count()).toBeGreaterThan(firstCount)
+  await page.screenshot({ path: '/downloads/fw-note-history.png' })
+  await page.locator('.fw-rev').first().click()
+
+  await expect(page.locator('.tiptap')).not.toContainText('اتمسح')
+  await page.waitForTimeout(400)
+  await page.reload()
+  await expect(page.locator('.tiptap')).toContainText('الحليب والبيض')
+})

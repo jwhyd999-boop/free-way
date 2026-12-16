@@ -4,11 +4,12 @@ import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Placeholder from '@tiptap/extension-placeholder'
 import { Icon } from '../../design/icons'
-import { Chip, IconBtn } from '../../design/primitives'
+import { Chip, IconBtn, Sheet } from '../../design/primitives'
 import { useNotes } from '../../data/live'
-import { moveNote, removeNote, restoreNote, updateNote } from '../../data/repo'
+import type { NoteRevision } from '../../core'
+import { moveNote, noteRevisions, removeNote, restoreNote, restoreRevision, updateNote } from '../../data/repo'
 import { useToast } from '../../app/toast'
-import { folders, isFolder, noteTitle, notesOnly, parseTags } from './selectors'
+import { folders, isFolder, notePreview, noteTitle, notesOnly, parseTags } from './selectors'
 import { backlinks, outgoing } from './links'
 import './notes.css'
 
@@ -28,6 +29,8 @@ export default function NoteEditor() {
   const [ready, setReady] = useState(false)
   const timer = useRef<number | null>(null)
   const [readyId, setReadyId] = useState('')
+  const [showHistory, setShowHistory] = useState(false)
+  const [revs, setRevs] = useState<NoteRevision[]>([])
   const latest = useRef({ title: '', tags: '', html: '' })
 
   const flush = () => {
@@ -99,6 +102,17 @@ export default function NoteEditor() {
     )
   }
 
+  /** Puts a past version back in the database and in the editor that is open in front of you. */
+  const applyRevision = async (r: NoteRevision) => {
+    if (!page) return
+    await restoreRevision(page.id, r)
+    setTitle(r.title)
+    latest.current = { title: r.title, tags: latest.current.tags, html: r.html }
+    editor?.commands.setContent(r.html, { emitUpdate: false })
+    setShowHistory(false)
+    push('رجعت النسخة دي، والنسخة الحالية اتحفظت في التاريخ', { label: 'تمام', run: () => undefined })
+  }
+
   const open = (target: string) => {
     if (timer.current) window.clearTimeout(timer.current)
     flush()
@@ -142,6 +156,17 @@ export default function NoteEditor() {
           >
             ★
           </button>
+          <IconBtn
+            label="تاريخ الملاحظة"
+            onClick={() => {
+              void noteRevisions(page.id).then(list => {
+                setRevs(list)
+                setShowHistory(true)
+              })
+            }}
+          >
+            <Icon.timer size={17} />
+          </IconBtn>
           <IconBtn label="احذف الملاحظة" onClick={() => void drop()}>
             <Icon.trash size={17} />
           </IconBtn>
@@ -197,6 +222,27 @@ export default function NoteEditor() {
       <div className="fw-prose">
         <EditorContent editor={editor} />
       </div>
+
+      <Sheet open={showHistory} onClose={() => setShowHistory(false)} title="تاريخ الملاحظة">
+        {revs.length === 0 ? (
+          <p className="fw-meta">مفيش نسخ قديمة لسه. كل تعديل بيحفظ اللي قبله.</p>
+        ) : (
+          <div className="fw-revs">
+            {revs.map(r => (
+              <button
+                type="button"
+                className="fw-rev"
+                key={r.id}
+                onClick={() => void applyRevision(r)}
+              >
+                <span className="fw-rev__when">{new Date(r.at).toLocaleString('ar-EG', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</span>
+                <span className="fw-rev__t">{r.title || 'بدون عنوان'}</span>
+                <span className="fw-rev__p">{notePreview(r.html, 60) || 'فاضية'}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </Sheet>
 
       {(out.length > 0 || back.length > 0) && (
         <div className="fw-links">

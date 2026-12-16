@@ -18,7 +18,8 @@ import {
   type Status,
   type CalEvent,
   type Project,
-  type Page
+  type Page,
+  type NoteRevision
 } from '../core'
 import { nextDue } from '../features/tasks/selectors'
 import { pushTask, pushHabit, pushHabitLog, pushDelete, pushEvent, pushNote, pushProject } from '../sync'
@@ -269,9 +270,46 @@ export async function createNote(patch: Partial<Page> = {}): Promise<Page> {
 export async function updateNote(id: string, patch: Partial<Page>): Promise<void> {
   const page = await db.pages.get(id)
   if (!page) return
+  if ((patch.html !== undefined && patch.html !== page.html) || (patch.title !== undefined && patch.title !== page.title)) {
+    await keepRevision(page)
+  }
   const next: Page = { ...page, ...patch, id: page.id, updatedAt: nowISO() }
   await db.pages.put(next)
   pushNote(next)
+}
+
+/** How many past versions of one note are kept. */
+export const REVISION_KEEP = 30
+
+/**
+ * Saves the version that is about to be replaced. An identical copy is not kept
+ * twice, and the oldest ones fall off, so a long writing session cannot fill the
+ * device with copies.
+ */
+async function keepRevision(page: Page): Promise<void> {
+  const mine = await db.revisions.where('pageId').equals(page.id).toArray()
+  const newest = mine.sort((a, b) => b.at.localeCompare(a.at))[0]
+  if (newest && newest.html === (page.html ?? '') && newest.title === page.title) return
+  await db.revisions.add({
+    id: uid(),
+    pageId: page.id,
+    title: page.title,
+    html: page.html ?? '',
+    at: new Date().toISOString()
+  })
+  const all = (await db.revisions.where('pageId').equals(page.id).toArray()).sort((a, b) => b.at.localeCompare(a.at))
+  for (const old of all.slice(REVISION_KEEP)) await db.revisions.delete(old.id)
+}
+
+/** Past versions of a note, newest first. */
+export async function noteRevisions(pageId: string): Promise<NoteRevision[]> {
+  const rows = await db.revisions.where('pageId').equals(pageId).toArray()
+  return rows.sort((a, b) => b.at.localeCompare(a.at))
+}
+
+/** Puts a past version back, and keeps what was there so the restore is itself undoable. */
+export async function restoreRevision(pageId: string, revision: NoteRevision): Promise<void> {
+  await updateNote(pageId, { title: revision.title, html: revision.html })
 }
 
 /** A folder is a note with the folder icon: no new column, and it syncs like any note. */
