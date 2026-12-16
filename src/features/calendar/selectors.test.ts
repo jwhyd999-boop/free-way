@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import type { CalEvent, Task } from '../../core'
-import { busyDays, clock, dayItems, eventTimes, monthMatrix } from './selectors'
+import { defaultSettings } from '../../core'
+import {
+  busyDays,
+  clock,
+  dayItems,
+  eventTimes,
+  monthMatrix,
+  occurrencesOf,
+  visibleEvents,
+  wallClock,
+  zonedToInstant
+} from './selectors'
 
 const TODAY = new Date('2026-12-16T09:00:00')
 
@@ -59,7 +70,7 @@ describe('dayItems', () => {
       [task({ id: 'due', dueAt: '2026-12-16T23:59:00' }), task({ id: 'archived', status: 'archived', dueAt: '2026-12-16T10:00:00' })],
       '2026-12-16'
     )
-    expect(items.events.map(e => e.id)).toEqual(['early', 'late'])
+    expect(items.events.map(o => o.event.id)).toEqual(['early', 'late'])
     expect(items.tasks.map(t => t.id)).toEqual(['due'])
   })
 })
@@ -68,7 +79,9 @@ describe('busyDays', () => {
   it('collects every day with something on it and skips finished work', () => {
     const days = busyDays(
       [event('e', '2026-12-20T10:00:00')],
-      [task({ dueAt: '2026-12-21T10:00:00' }), task({ id: 'd', status: 'done', dueAt: '2026-12-22T10:00:00' })]
+      [task({ dueAt: '2026-12-21T10:00:00' }), task({ id: 'd', status: 'done', dueAt: '2026-12-22T10:00:00' })],
+      '2026-12-19',
+      '2026-12-23'
     )
     expect([...days].sort()).toEqual(['2026-12-20', '2026-12-21'])
   })
@@ -121,5 +134,51 @@ describe('conflicts', () => {
   it('marks both sides of a clash', () => {
     const list = [ev('a', at(10), at(11)), ev('b', at(10, 30), at(12)), ev('c', at(15), at(16))]
     expect([...conflictIds(list)].sort()).toEqual(['a', 'b'])
+  })
+})
+
+describe('recurrence, calendars and zones', () => {
+  const ev = (over: Partial<CalEvent>): CalEvent => ({
+    id: 'e',
+    title: 'موعد',
+    startAt: new Date(2026, 11, 16, 10).toISOString(),
+    endAt: new Date(2026, 11, 16, 11).toISOString(),
+    locked: false,
+    ...over
+  })
+
+  it('repeats a weekly event on every matching day inside the range', () => {
+    const week = ev({ recurrence: { freq: 'weekly', interval: 1 } })
+    const out = occurrencesOf(week, '2026-12-14', '2027-01-10')
+    expect(out.map(o => o.startAt.slice(0, 10))).toEqual(['2026-12-16', '2026-12-23', '2026-12-30', '2027-01-06'])
+    expect(new Set(out.map(o => o.key)).size).toBe(4)
+  })
+
+  it('keeps the time of day and stops at the end date', () => {
+    const daily = ev({ recurrence: { freq: 'daily', interval: 2, until: '2026-12-20' } })
+    const out = occurrencesOf(daily, '2026-12-15', '2026-12-31')
+    expect(out.map(o => o.startAt.slice(0, 10))).toEqual(['2026-12-16', '2026-12-18', '2026-12-20'])
+    expect(clock(out[0].startAt)).toBe('10:00 ص')
+    expect(clock(out[0].endAt)).toBe('11:00 ص')
+  })
+
+  it('does not repeat a one-off event, and leaves out what is outside the range', () => {
+    expect(occurrencesOf(ev({}), '2026-12-16', '2026-12-16')).toHaveLength(1)
+    expect(occurrencesOf(ev({}), '2026-12-17', '2026-12-20')).toHaveLength(0)
+  })
+
+  it('hides the events of a switched-off calendar', () => {
+    const work = ev({ id: 'w', calendarId: 'work' })
+    const mine = ev({ id: 'm' })
+    expect(visibleEvents([work, mine], undefined).map(e => e.id)).toEqual(['w', 'm'])
+    expect(visibleEvents([work, mine], { ...defaultSettings, hiddenCalendars: ['work'] }).map(e => e.id)).toEqual(['m'])
+  })
+
+  it('reads and writes a wall clock in another zone', () => {
+    // 10:00 in Dubai is 08:00 in Cairo, and the same instant either way
+    const at = zonedToInstant('2026-12-16', '10:00', 'Asia/Dubai')
+    expect(wallClock(at, 'Asia/Dubai')).toBe('10:00 ص')
+    expect(wallClock(at, 'Africa/Cairo')).toBe('8:00 ص')
+    expect(zonedToInstant('2026-12-16', '10:00')).toBe(new Date(2026, 11, 16, 10).toISOString())
   })
 })

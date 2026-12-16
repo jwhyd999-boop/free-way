@@ -169,8 +169,22 @@ export interface CalEvent {
   locked: boolean
   color?: string
   taskId?: string
+  /** which of the user's calendars it belongs to; empty means the first one */
+  calendarId?: string
+  /** repeats from its own start; the series is the event itself, never copied rows */
+  recurrence?: Recurrence
+  /** IANA zone the times were written in; empty means the device's zone */
+  tz?: string
   /** server timestamp of the last change, used to decide who wins on a pull */
   updatedAt?: string
+}
+
+/** A calendar the user keeps, with the colour its events carry. */
+export interface CalColor {
+  id: string
+  name: string
+  /** a token name, not a hex: gold, green, blue, rose */
+  color: string
 }
 
 export interface Settings {
@@ -201,6 +215,10 @@ export interface Settings {
   focusMinutes: number
   breakMinutes: number
   dailyFocusTarget: number
+  /** the calendars the user keeps; an event with no calendarId belongs to the first */
+  calendars?: CalColor[]
+  /** calendar ids the user switched off in the calendar screen */
+  hiddenCalendars?: string[]
   pin?: string
 }
 
@@ -338,7 +356,12 @@ export const defaultSettings: Settings = {
   focusPreset: '25/5',
   focusMinutes: 25,
   breakMinutes: 5,
-  dailyFocusTarget: 120
+  dailyFocusTarget: 120,
+  calendars: [
+    { id: 'me', name: 'شخصي', color: 'gold' },
+    { id: 'work', name: 'شغل', color: 'green' }
+  ],
+  hiddenCalendars: []
 }
 
 /* ============================== PRIORITY ENGINE ============================== */
@@ -566,7 +589,7 @@ export const longDateTime = (iso: string): string => {
   const h = d.getHours()
   const hour = h % 12 === 0 ? 12 : h % 12
   const min = String(d.getMinutes()).padStart(2, '0')
-  return `${longDate(iso)}, ${hour}:${min} ${h < 12 ? 'ص' : 'م'}`
+  return `${longDate(iso)} الساعة ${hour}:${min} ${h < 12 ? 'ص' : 'م'}`
 }
 
 /** "2026-12-16" → "16 ديسمبر 2026". */

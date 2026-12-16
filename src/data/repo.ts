@@ -225,6 +225,9 @@ export async function saveEvent(
     locked: existing?.locked ?? false,
     color: patch.color ?? existing?.color,
     taskId: patch.taskId ?? existing?.taskId,
+    calendarId: patch.calendarId ?? existing?.calendarId,
+    recurrence: patch.recurrence ?? existing?.recurrence,
+    tz: patch.tz ?? existing?.tz,
     updatedAt: now
   }
   await db.events.put(event)

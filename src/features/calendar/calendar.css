@@ -203,3 +203,36 @@
 .fw-cal__agenda + .fw-cal__agenda {
   margin-top: var(--fw-s2);
 }
+
+/* one colour per calendar, all from the token set */
+.fw-cal__bar.is-green {
+  background: var(--fw-green);
+}
+
+.fw-cal__bar.is-blue {
+  background: var(--fw-blue);
+}
+
+.fw-cal__bar.is-rose {
+  background: var(--fw-red);
+}
+
+.fw-cal__swatch {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--fw-gold);
+}
+
+.fw-cal__swatch.is-green {
+  background: var(--fw-green);
+}
+
+.fw-cal__swatch.is-blue {
+  background: var(--fw-blue);
+}
+
+.fw-cal__swatch.is-rose {
+  background: var(--fw-red);
+}

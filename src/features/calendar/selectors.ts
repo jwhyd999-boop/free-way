@@ -4,7 +4,15 @@
    The week starts on Saturday (the app's setting), which is also
    the order the approved design uses: س ح ن ث ر خ ج.
    ============================================================ */
-import { weekDays, ymd, type CalEvent, type Task } from '../../core'
+import {
+  defaultSettings,
+  weekDays,
+  ymd,
+  type CalColor,
+  type CalEvent,
+  type Settings,
+  type Task
+} from '../../core'
 
 export const WEEK_LETTERS = ['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'] // Saturday first
 export const WEEK_FULL = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة']
@@ -48,29 +56,28 @@ export function monthMatrix(year: number, month: number, today: Date): DayCell[]
 }
 
 export interface DayItems {
-  events: CalEvent[]
+  events: Occurrence[]
   tasks: Task[]
 }
 
+/** One day's occurrences and due tasks, in clock order. */
 export function dayItems(events: CalEvent[], tasks: Task[], date: string): DayItems {
   return {
-    events: events
-      .filter(e => e.startAt.slice(0, 10) === date)
-      .sort((a, b) => a.startAt.localeCompare(b.startAt)),
+    events: occurrencesIn(events, date, date).sort((a, b) => a.startAt.localeCompare(b.startAt)),
     tasks: tasks
       .filter(t => t.status !== 'archived' && (t.dueAt?.slice(0, 10) === date || t.startAt?.slice(0, 10) === date))
       .sort((a, b) => (a.startAt ?? a.dueAt ?? '').localeCompare(b.startAt ?? b.dueAt ?? ''))
   }
 }
 
-/** Which days carry something, so the grid can show a dot without loading anything. */
-export function busyDays(events: CalEvent[], tasks: Task[]): Set<string> {
+/** Which days carry something between two day keys, so the grid can show a dot. */
+export function busyDays(events: CalEvent[], tasks: Task[], from: string, to: string): Set<string> {
   const days = new Set<string>()
-  for (const e of events) days.add(e.startAt.slice(0, 10))
+  for (const o of occurrencesIn(events, from, to)) days.add(o.startAt.slice(0, 10))
   for (const t of tasks) {
     if (t.status === 'done' || t.status === 'archived') continue
     const d = t.dueAt?.slice(0, 10) ?? t.startAt?.slice(0, 10)
-    if (d) days.add(d)
+    if (d && d >= from && d <= to) days.add(d)
   }
   return days
 }
@@ -115,13 +122,19 @@ export const weekLabel = (date: string): string => {
 
 export interface AgendaDay {
   date: string
-  events: CalEvent[]
+  events: Occurrence[]
   tasks: Task[]
 }
 
 /** Days from `from` on that hold something, in order. Empty days are left out. */
 export function agenda(events: CalEvent[], tasks: Task[], from: string, span = 30): AgendaDay[] {
   const out: AgendaDay[] = []
+  const to = shiftDate(from, span - 1)
+  const byDay = new Map<string, Occurrence[]>()
+  for (const o of occurrencesIn(events, from, to)) {
+    const key = o.startAt.slice(0, 10)
+    byDay.set(key, [...(byDay.get(key) ?? []), o])
+  }
   for (let i = 0; i < span; i++) {
     const date = shiftDate(from, i)
     const items = dayItems(events, tasks.filter(t => t.status !== 'done'), date)
@@ -155,3 +168,157 @@ export function conflictIds(events: CalEvent[]): Set<string> {
       }
   return ids
 }
+
+export const RECURRENCE_LABEL: Record<string, string> = {
+  daily: 'كل يوم',
+  weekly: 'كل أسبوع',
+  monthly: 'كل شهر'
+}
+
+/* ---------- calendars ---------- */
+export const CAL_COLORS = ['gold', 'green', 'blue', 'rose'] as const
+
+export const CAL_COLOR_LABEL: Record<string, string> = {
+  gold: 'دهبي',
+  green: 'أخضر',
+  blue: 'أزرق',
+  rose: 'وردي'
+}
+
+/** The calendars the user keeps; the defaults stand in until settings arrive. */
+export const calendarsOf = (settings?: Settings): CalColor[] => settings?.calendars ?? defaultSettings.calendars ?? []
+
+/** Which calendar an event belongs to; an event with no id belongs to the first one. */
+export function calendarOf(event: CalEvent, calendars: CalColor[]): CalColor | undefined {
+  if (!calendars.length) return undefined
+  return calendars.find(c => c.id === event.calendarId) ?? calendars[0]
+}
+
+/** Events on calendars the user switched off are left out of every view. */
+export function visibleEvents(events: CalEvent[], settings?: Settings): CalEvent[] {
+  const hidden = new Set(settings?.hiddenCalendars ?? [])
+  return events.filter(e => !hidden.has(calendarOf(e, calendarsOf(settings))?.id ?? ''))
+}
+
+/* ---------- recurrence ---------- */
+const dayKey = (d: Date): string => ymd(d)
+
+/** One dated instance of an event, with its own key so two occurrences never collide in a list. */
+export interface Occurrence {
+  event: CalEvent
+  startAt: string
+  endAt: string
+  key: string
+}
+
+const addMonthsClamped = (base: Date, months: number): Date => {
+  const y = base.getFullYear()
+  const m = base.getMonth() + months
+  const last = new Date(y, m + 1, 0).getDate()
+  return new Date(y, m, Math.min(base.getDate(), last), base.getHours(), base.getMinutes(), 0, 0)
+}
+
+/**
+ * The dates of one event between two day keys, inclusive. A one-off event is just
+ * one occurrence, so every view reads the same way. The cap stops a series that
+ * started years ago from filling the screen.
+ */
+export function occurrencesOf(event: CalEvent, from: string, to: string, cap = 180): Occurrence[] {
+  const start = new Date(event.startAt)
+  const end = new Date(event.endAt)
+  const span = Math.max(0, end.getTime() - start.getTime())
+  const rec = event.recurrence
+  if (!rec || rec.freq === 'custom') {
+    const key = dayKey(start)
+    return key >= from && key <= to ? [{ event, startAt: event.startAt, endAt: event.endAt, key }] : []
+  }
+  const step = Math.max(1, rec.interval || 1)
+  const until = rec.until ?? undefined
+  const out: Occurrence[] = []
+  for (let k = 0; k < cap * 4 && out.length < cap; k++) {
+    const at =
+      rec.freq === 'daily'
+        ? new Date(start.getFullYear(), start.getMonth(), start.getDate() + k * step, start.getHours(), start.getMinutes(), 0, 0)
+        : rec.freq === 'weekly'
+          ? new Date(
+              start.getFullYear(),
+              start.getMonth(),
+              start.getDate() + k * 7 * step,
+              start.getHours(),
+              start.getMinutes(),
+              0,
+              0
+            )
+          : addMonthsClamped(start, k * step)
+    const key = dayKey(at)
+    if (until && key > until) break
+    if (key > to) break
+    if (key < from) continue
+    out.push({
+      event,
+      startAt: at.toISOString(),
+      endAt: new Date(at.getTime() + span).toISOString(),
+      key: `${event.id}#${key}`
+    })
+  }
+  return out
+}
+
+/** Every occurrence of every event between two day keys, oldest first. */
+export function occurrencesIn(events: CalEvent[], from: string, to: string): Occurrence[] {
+  return events.flatMap(e => occurrencesOf(e, from, to)).sort((a, b) => a.startAt.localeCompare(b.startAt))
+}
+
+/* ---------- time zones ---------- */
+/** Minutes the zone is ahead of UTC at that instant. */
+function zoneOffsetMinutes(tz: string, at: Date): number {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: tz,
+    hour12: false,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit'
+  }).formatToParts(at)
+  const get = (type: string) => Number(parts.find(p => p.type === type)?.value ?? 0)
+  const asUTC = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour') % 24, get('minute'), get('second'))
+  return Math.round((asUTC - at.getTime()) / 60000)
+}
+
+/** The wall clock of an instant in a zone, as "9:30 ص". No zone means the device's. */
+export function wallClock(iso: string, tz?: string): string {
+  if (!tz) return clock(iso)
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: tz,
+    hour12: false,
+    hour: '2-digit',
+    minute: '2-digit'
+  }).formatToParts(new Date(iso))
+  const h = Number(parts.find(p => p.type === 'hour')?.value ?? 0) % 24
+  const m = String(parts.find(p => p.type === 'minute')?.value ?? '00').padStart(2, '0')
+  return `${h % 12 === 0 ? 12 : h % 12}:${m} ${h < 12 ? 'ص' : 'م'}`
+}
+
+/** The instant a wall clock in a zone means, as ISO. No zone means the device's. */
+export function zonedToInstant(date: string, hhmm: string, tz?: string): string {
+  const [y, m, d] = date.split('-').map(Number)
+  const [hh, mm] = hhmm.split(':').map(Number)
+  if (!tz) return new Date(y, m - 1, d, hh, mm, 0, 0).toISOString()
+  const guess = Date.UTC(y, m - 1, d, hh, mm)
+  // two passes settle the offset across a daylight-saving change
+  let offset = zoneOffsetMinutes(tz, new Date(guess))
+  offset = zoneOffsetMinutes(tz, new Date(guess - offset * 60000))
+  return new Date(guess - offset * 60000).toISOString()
+}
+
+/** A short list of zones to offer; the device's own is always first. */
+export const ZONE_CHOICES: { tz: string; label: string }[] = [
+  { tz: '', label: 'توقيت الجهاز' },
+  { tz: 'Africa/Cairo', label: 'القاهرة' },
+  { tz: 'Asia/Dubai', label: 'دبي' },
+  { tz: 'Europe/London', label: 'لندن' },
+  { tz: 'Europe/Berlin', label: 'برلين' },
+  { tz: 'America/New_York', label: 'نيويورك' }
+]

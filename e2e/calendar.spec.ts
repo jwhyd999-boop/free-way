@@ -200,3 +200,50 @@ test('the new event sheet names the day in Arabic, not as 2026-12-16', async ({ 
   await expect(dialog).not.toContainText(/\d{4}-\d{2}-\d{2}/)
   await expect(dialog).toContainText(/\d+ (يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر) \d{4}/)
 })
+
+test('a weekly event shows up every week without copying rows', async ({ page }) => {
+  await page.goto('/index.html#/calendar')
+  await page.getByRole('button', { name: 'موعد جديد' }).click()
+  await page.getByLabel('اسم الموعد').fill('ستانداب الأسبوع')
+  await page.locator('.fw-editor__row').filter({ hasText: 'تكرار' }).getByText('كل أسبوع').click()
+  await page.getByRole('button', { name: 'حفظ الموعد' }).click()
+
+  await expect(page.locator('.fw-cal__item').filter({ hasText: 'ستانداب الأسبوع' })).toBeVisible()
+  // next week carries it too, from the same row
+  await page.getByRole('button', { name: 'أسبوع' }).click()
+  await page.getByRole('button', { name: 'الأسبوع الجاي' }).click()
+  await expect(page.locator('.fw-cal__item').filter({ hasText: 'ستانداب الأسبوع' })).toBeVisible()
+  await page.screenshot({ path: '/downloads/fw-cal-recurring.png' })
+
+  const rows = await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>(r => {
+      const q = indexedDB.open('freeway')
+      q.onsuccess = () => r(q.result)
+    })
+    const all = await new Promise<unknown[]>(r => {
+      const q = db.transaction('events').objectStore('events').getAll()
+      q.onsuccess = () => r(q.result)
+    })
+    db.close()
+    return all.length
+  })
+  expect(rows).toBe(1)
+})
+
+test('an event can be written in another time zone, and a calendar can be switched off', async ({ page }) => {
+  await page.goto('/index.html#/calendar')
+  await page.getByRole('button', { name: 'موعد جديد' }).click()
+  await page.getByLabel('اسم الموعد').fill('كول مع دبي')
+  await page.locator('.fw-editor__row').filter({ hasText: 'التوقيت' }).getByText('دبي').click()
+  await page.locator('.fw-editor__row').filter({ hasText: 'التقويم' }).getByText('شغل').click()
+  await page.getByRole('button', { name: 'حفظ الموعد' }).click()
+
+  const item = page.locator('.fw-cal__item').filter({ hasText: 'كول مع دبي' })
+  await expect(item).toContainText('Dubai')
+
+  // switching the work calendar off hides its events
+  await page.locator('.fw-chips').filter({ hasText: 'شغل' }).getByText('شغل').click()
+  await expect(item).toHaveCount(0)
+  await page.locator('.fw-chips').filter({ hasText: 'شغل' }).getByText('شغل').click()
+  await expect(item).toBeVisible()
+})

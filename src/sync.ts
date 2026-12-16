@@ -156,7 +156,13 @@ export function eventRow(e: CalEvent): Row {
   return {
     id: e.id,
     title: e.title,
-    description: '',
+    // the extra shape travels in description as JSON, the same way a note carries its own
+    description: JSON.stringify({
+      calendarId: e.calendarId ?? null,
+      recurrence: e.recurrence ?? null,
+      tz: e.tz ?? null,
+      color: e.color ?? null
+    }),
     location: '',
     starts_at: e.startAt,
     ends_at: e.endAt,
@@ -168,12 +174,23 @@ export function eventRow(e: CalEvent): Row {
 }
 
 export function eventFromRow(r: Row): CalEvent {
+  let extra: { calendarId?: string; recurrence?: CalEvent['recurrence']; tz?: string; color?: string } = {}
+  try {
+    const parsed = JSON.parse(String(r.description ?? '{}'))
+    if (parsed && typeof parsed === 'object') extra = parsed
+  } catch {
+    extra = {}
+  }
   return {
     id: String(r.id),
     title: String(r.title ?? ''),
     startAt: String(r.starts_at ?? new Date().toISOString()),
     endAt: String(r.ends_at ?? new Date().toISOString()),
     locked: false,
+    calendarId: extra.calendarId ?? undefined,
+    recurrence: extra.recurrence ?? undefined,
+    tz: extra.tz ?? undefined,
+    color: extra.color ?? undefined,
     taskId: (r.task_id as string) ?? undefined,
     updatedAt: r.updated_at ? String(r.updated_at) : undefined,
   }

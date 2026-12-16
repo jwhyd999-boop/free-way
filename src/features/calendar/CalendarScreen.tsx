@@ -5,15 +5,19 @@ import { Btn, Card, Chip, Empty, Glass, IconBtn, ScreenHead, Sheet, cn } from '.
 import { SwipeRow } from '../../design/swipe'
 import { TimeField } from '../../design/TimeField'
 import { useToast } from '../../app/toast'
-import { useEvents, useTasks } from '../../data/live'
-import { removeEvent, saveEvent } from '../../data/repo'
-import type { CalEvent } from '../../core'
+import { useEvents, useSettings, useTasks } from '../../data/live'
+import { removeEvent, saveEvent, saveSettings } from '../../data/repo'
+import type { CalColor, CalEvent, Recurrence } from '../../core'
 import { longDate, ymd } from '../../core'
 import {
+  CAL_COLORS,
+  CAL_COLOR_LABEL,
   WEEK_FULL,
   WEEK_LETTERS,
   agenda as buildAgenda,
   busyDays,
+  calendarOf,
+  calendarsOf,
   clock,
   conflictIds,
   dayItems,
@@ -21,15 +25,21 @@ import {
   findConflicts,
   monthLabel,
   monthMatrix,
+  RECURRENCE_LABEL,
+  ZONE_CHOICES,
   shiftDate,
+  visibleEvents,
+  wallClock,
   weekLabel,
-  weekOf
+  weekOf,
+  zonedToInstant
 } from './selectors'
 import './calendar.css'
 
 export default function CalendarScreen() {
-  const events = useEvents()
+  const rawEvents = useEvents()
   const tasks = useTasks()
+  const settings = useSettings()
   const today = useMemo(() => new Date(), [])
 
   const [cursor, setCursor] = useState(() => ({
@@ -42,12 +52,23 @@ export default function CalendarScreen() {
   const push = useToast(s => s.push)
 
   const weeks = useMemo(() => monthMatrix(cursor.y, cursor.m, today), [cursor, today])
-  const busy = useMemo(() => busyDays(events ?? [], tasks ?? []), [events, tasks])
-  const day = useMemo(() => dayItems(events ?? [], tasks ?? [], selected), [events, tasks, selected])
-
-  const clashes = useMemo(() => conflictIds(events ?? []), [events])
+  const calendars = useMemo(() => calendarsOf(settings), [settings])
+  const events = useMemo(() => visibleEvents(rawEvents ?? [], settings), [rawEvents, settings])
   const weekDates = useMemo(() => weekOf(selected), [selected])
-  const upcoming = useMemo(() => buildAgenda(events ?? [], tasks ?? [], ymd(today)), [events, tasks, today])
+
+  // the dots and the lists only look at the range on screen
+  const range = useMemo(() => {
+    if (view === 'week') return { from: weekDates[0], to: weekDates[6] }
+    const flat = weeks.flat()
+    return { from: flat[0].date, to: flat[flat.length - 1].date }
+  }, [view, weeks, weekDates])
+
+  const busy = useMemo(() => busyDays(events, tasks ?? [], range.from, range.to), [events, tasks, range])
+  const day = useMemo(() => dayItems(events, tasks ?? [], selected), [events, tasks, selected])
+
+  const clashes = useMemo(() => conflictIds(events), [events])
+  const upcoming = useMemo(() => buildAgenda(events, tasks ?? [], ymd(today)), [events, tasks, today])
+  const colorOf = (e: CalEvent) => calendarOf(e, calendars)?.color ?? 'gold'
 
   const shift = (delta: number) => {
     setCursor(c => {
@@ -69,6 +90,27 @@ export default function CalendarScreen() {
           </IconBtn>
         }
       />
+
+      <div className="fw-chips" role="group" aria-label="التقويمات">
+        {calendars.map(c => {
+          const off = (settings?.hiddenCalendars ?? []).includes(c.id)
+          return (
+            <Chip
+              key={c.id}
+              tone={off ? 'plain' : 'gold'}
+              onClick={() => {
+                if (!settings) return
+                const hidden = new Set(settings.hiddenCalendars ?? [])
+                if (off) hidden.delete(c.id)
+                else hidden.add(c.id)
+                void saveSettings({ ...settings, hiddenCalendars: [...hidden] })
+              }}
+            >
+              <span className={`fw-cal__swatch is-${c.color}`} /> {c.name}
+            </Chip>
+          )
+        })}
+      </div>
 
       <div className="fw-chips" role="group" aria-label="طريقة العرض">
         {(
@@ -154,15 +196,15 @@ export default function CalendarScreen() {
                   </span>
                 </div>
                 <Card className="fw-card fw-cal__list">
-                  {d.events.map(e => (
-                    <div className="fw-cal__item" key={e.id}>
-                      <span className="fw-cal__h fw-num">{clock(e.startAt)}</span>
-                      <span className="fw-cal__bar is-gold" />
+                  {d.events.map(o => (
+                    <div className="fw-cal__item" key={o.key}>
+                      <span className="fw-cal__h fw-num">{wallClock(o.startAt, o.event.tz)}</span>
+                      <span className={`fw-cal__bar is-${colorOf(o.event)}`} />
                       <span className="fw-cal__tx">
-                        <span className="fw-cal__tt">{e.title}</span>
-                        <span className="fw-cal__mm">لحد {clock(e.endAt)}</span>
+                        <span className="fw-cal__tt">{o.event.title}</span>
+                        <span className="fw-cal__mm">لحد {wallClock(o.endAt, o.event.tz)}</span>
                       </span>
-                      {clashes.has(e.id) && <span className="fw-cal__clash">تعارض</span>}
+                      {clashes.has(o.event.id) && <span className="fw-cal__clash">تعارض</span>}
                     </div>
                   ))}
                   {d.tasks.map(t => (
@@ -251,13 +293,13 @@ export default function CalendarScreen() {
         </Card>
       ) : (
         <Card className="fw-card fw-cal__list">
-          {day.events.map(e => (
+          {day.events.map(o => (
             <SwipeRow
-              key={e.id}
+              key={o.key}
               label="اسحب أكتر للحذف"
               onDelete={() => {
-                const removed: CalEvent = { ...e }
-                void removeEvent(e.id).then(() =>
+                const removed: CalEvent = { ...o.event }
+                void removeEvent(o.event.id).then(() =>
                   push('اتحذف الموعد', {
                     label: 'تراجع',
                     run: () => {
@@ -268,13 +310,17 @@ export default function CalendarScreen() {
               }}
             >
               <div className="fw-cal__item">
-                <span className="fw-cal__h fw-num">{clock(e.startAt)}</span>
-                <span className="fw-cal__bar is-gold" />
+                <span className="fw-cal__h fw-num">{wallClock(o.startAt, o.event.tz)}</span>
+                <span className={`fw-cal__bar is-${colorOf(o.event)}`} />
                 <span className="fw-cal__tx">
-                  <span className="fw-cal__tt">{e.title}</span>
-                  <span className="fw-cal__mm">لحد {clock(e.endAt)}</span>
+                  <span className="fw-cal__tt">{o.event.title}</span>
+                  <span className="fw-cal__mm">
+                    لحد {wallClock(o.endAt, o.event.tz)}
+                    {o.event.recurrence ? ' · متكرر' : ''}
+                    {o.event.tz ? ` · ${o.event.tz.split('/')[1]?.replace('_', ' ')}` : ''}
+                  </span>
                 </span>
-                {clashes.has(e.id) && <span className="fw-cal__clash">تعارض</span>}
+                {clashes.has(o.event.id) && <span className="fw-cal__clash">تعارض</span>}
               </div>
             </SwipeRow>
           ))}
@@ -295,11 +341,20 @@ export default function CalendarScreen() {
       <EventSheet
         open={sheetOpen}
         date={selected}
-        events={events ?? []}
+        events={events}
+        calendars={calendars}
         onClose={() => setSheetOpen(false)}
-        onSave={async (title, from, to) => {
-          const times = eventTimes(selected, from, to)
-          await saveEvent({ title, ...times })
+        onSave={async draft => {
+          const startAt = zonedToInstant(selected, draft.from, draft.tz || undefined)
+          const endAt = zonedToInstant(selected, draft.to, draft.tz || undefined)
+          await saveEvent({
+            title: draft.title,
+            startAt,
+            endAt,
+            calendarId: draft.calendarId,
+            recurrence: draft.recurrence,
+            tz: draft.tz || undefined
+          })
           setSheetOpen(false)
         }}
       />
@@ -311,30 +366,52 @@ function EventSheet({
   open,
   date,
   events,
+  calendars,
   onClose,
   onSave
 }: {
   open: boolean
   date: string
   events: CalEvent[]
+  calendars: CalColor[]
   onClose: () => void
-  onSave: (title: string, from: string, to: string) => Promise<void>
+  onSave: (draft: {
+    title: string
+    from: string
+    to: string
+    calendarId: string
+    recurrence?: Recurrence
+    tz: string
+  }) => Promise<void>
 }) {
   const [title, setTitle] = useState('')
   const [from, setFrom] = useState('10:00')
   const [to, setTo] = useState('11:00')
+  const [calendarId, setCalendarId] = useState(calendars[0]?.id ?? '')
+  const [freq, setFreq] = useState<Recurrence['freq'] | 'none'>('none')
+  const [tz, setTz] = useState('')
   const [saving, setSaving] = useState(false)
 
   const clash = useMemo(() => {
     if (!from || !to || to <= from) return []
-    return findConflicts(events, eventTimes(date, from, to))
-  }, [events, date, from, to])
+    return findConflicts(events, {
+      startAt: zonedToInstant(date, from, tz || undefined),
+      endAt: zonedToInstant(date, to, tz || undefined)
+    })
+  }, [events, date, from, to, tz])
 
   const save = async () => {
     if (!title.trim() || saving) return
     setSaving(true)
     try {
-      await onSave(title.trim(), from, to)
+      await onSave({
+        title: title.trim(),
+        from,
+        to,
+        calendarId: calendarId || calendars[0]?.id || '',
+        recurrence: freq === 'none' ? undefined : { freq, interval: 1 },
+        tz
+      })
       setTitle('')
     } finally {
       setSaving(false)
@@ -364,6 +441,49 @@ function EventSheet({
           <TimeField value={to} onChange={setTo} label="إلى" />
         </div>
       </div>
+
+      {calendars.length > 1 && (
+        <div className="fw-editor__row">
+          <span className="fw-editor__k">التقويم</span>
+          <div className="fw-chips">
+            {calendars.map(c => (
+              <Chip key={c.id} tone={calendarId === c.id ? 'gold' : 'plain'} onClick={() => setCalendarId(c.id)}>
+                {c.name}
+              </Chip>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="fw-editor__row">
+        <span className="fw-editor__k">تكرار</span>
+        <div className="fw-chips">
+          <Chip tone={freq === 'none' ? 'gold' : 'plain'} onClick={() => setFreq('none')}>
+            مرة واحدة
+          </Chip>
+          {(['daily', 'weekly', 'monthly'] as const).map(f => (
+            <Chip key={f} tone={freq === f ? 'gold' : 'plain'} onClick={() => setFreq(f)}>
+              {RECURRENCE_LABEL[f]}
+            </Chip>
+          ))}
+        </div>
+      </div>
+
+      <div className="fw-editor__row">
+        <span className="fw-editor__k">التوقيت</span>
+        <div className="fw-chips">
+          {ZONE_CHOICES.map(z => (
+            <Chip key={z.tz || 'device'} tone={tz === z.tz ? 'gold' : 'plain'} onClick={() => setTz(z.tz)}>
+              {z.label}
+            </Chip>
+          ))}
+        </div>
+      </div>
+      {tz && (
+        <p className="fw-hint">
+          الموعد محفوظ بتوقيت {ZONE_CHOICES.find(z => z.tz === tz)?.label}، وبيظهر هنا بالساعة {wallClock(zonedToInstant(date, from, tz), tz)}.
+        </p>
+      )}
 
       {clash.length > 0 && (
         <p className="fw-cal__warn" role="status">
