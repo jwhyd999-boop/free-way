@@ -1,18 +1,112 @@
-/* App lock: the PIN never leaves the device, and only its hash is stored. */
+/* ============================================================
+   FREE WAY — app lock
+   The PIN never leaves the device, and only a derived hash is
+   stored.
+
+   Two formats are understood:
+     pbkdf2$<iterations>$<salt>$<hash>   current
+     <hex sha-256>                       the first version
+
+   The old format is a single SHA-256 of a 4-6 digit PIN, which is
+   brute-forced in seconds by anyone holding the device. A PIN that
+   still matches the old way is upgraded in place the next time it is
+   entered correctly, so nobody is locked out by the change.
+   ============================================================ */
 
 const enc = new TextEncoder()
+const ITERATIONS = 100_000
 
-export async function hashPin(pin: string): Promise<string> {
-  const buf = await crypto.subtle.digest('SHA-256', enc.encode('freeway:' + pin))
-  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('')
+const hex = (buf: ArrayBuffer): string =>
+  [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('')
+
+const randomSalt = (): string => {
+  const bytes = new Uint8Array(16)
+  crypto.getRandomValues(bytes)
+  return [...bytes].map(b => b.toString(16).padStart(2, '0')).join('')
 }
 
-export const validPin = (pin: string) => /^\d{4,6}$/.test(pin)
+const legacyHash = async (pin: string): Promise<string> =>
+  hex(await crypto.subtle.digest('SHA-256', enc.encode('freeway:' + pin)))
 
+export async function hashPin(pin: string, salt = randomSalt(), iterations = ITERATIONS): Promise<string> {
+  const key = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveBits'])
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: enc.encode(salt), iterations, hash: 'SHA-256' },
+    key,
+    256
+  )
+  return `pbkdf2$${iterations}$${salt}$${hex(bits)}`
+}
+
+export const validPin = (pin: string): boolean => /^\d{4,6}$/.test(pin)
+
+/** Constant-time-ish compare: same length, no early exit on the first mismatch. */
+const safeEqual = (a: string, b: string): boolean => {
+  if (a.length !== b.length) return false
+  let diff = 0
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  return diff === 0
+}
+
+export interface PinCheck {
+  ok: boolean
+  /** set when the stored hash was the old format and has just been upgraded */
+  upgraded?: string
+}
+
+export async function checkPin(pin: string, stored?: string): Promise<PinCheck> {
+  if (!stored) return { ok: false }
+
+  if (stored.startsWith('pbkdf2$')) {
+    const [, iter, salt, hash] = stored.split('$')
+    const candidate = await hashPin(pin, salt, Number(iter))
+    return { ok: safeEqual(candidate, stored), upgraded: undefined }
+  }
+
+  // the first version: a bare SHA-256 of "freeway:" + pin
+  const legacy = await legacyHash(pin)
+  if (!safeEqual(legacy, stored)) return { ok: false }
+  return { ok: true, upgraded: await hashPin(pin) }
+}
+
+/** Kept for callers that only want a yes/no. */
 export async function pinMatches(pin: string, hash?: string): Promise<boolean> {
-  if (!hash) return false
-  return (await hashPin(pin)) === hash
+  return (await checkPin(pin, hash)).ok
 }
 
 /** how long the app can sit in the background before it asks again */
 export const RELOCK_MS = 60_000
+
+/* ---------- attempt throttling ---------- */
+
+const T_KEY = 'fw.lock.fails'
+const T_AT = 'fw.lock.last'
+
+export function failedAttempts(): number {
+  return Number(localStorage.getItem(T_KEY) ?? 0) || 0
+}
+
+/** Every wrong PIN waits longer: 0, 2, 4, 8, 15, 30, 60 seconds, then a minute each. */
+export function lockoutMs(fails: number): number {
+  const steps = [0, 2_000, 4_000, 8_000, 15_000, 30_000, 60_000]
+  return steps[Math.min(Math.max(fails, 0), steps.length - 1)]
+}
+
+export function msUntilNextTry(now = Date.now()): number {
+  const fails = failedAttempts()
+  if (fails === 0) return 0
+  const last = Number(localStorage.getItem(T_AT) ?? 0) || 0
+  return Math.max(0, last + lockoutMs(fails) - now)
+}
+
+export function noteFailure(): number {
+  const fails = failedAttempts() + 1
+  localStorage.setItem(T_KEY, String(fails))
+  localStorage.setItem(T_AT, String(Date.now()))
+  return fails
+}
+
+export function noteSuccess(): void {
+  localStorage.removeItem(T_KEY)
+  localStorage.removeItem(T_AT)
+}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useApp } from '../store'
 import { useT } from '../ui'
-import { pinMatches } from '../lock'
+import { checkPin, msUntilNextTry, noteFailure, noteSuccess } from '../lock'
 import { FwIcon } from '../icons'
 
 export function Lock({ onUnlock, onForgot }: { onUnlock: () => void; onForgot: () => void }) {
@@ -22,17 +22,30 @@ export function Lock({ onUnlock, onForgot }: { onUnlock: () => void; onForgot: (
   useEffect(() => {
     if (pin.length < 4 || !hash) return
     let alive = true
+    const wait = msUntilNextTry()
+    if (wait > 0) {
+      setPin('')
+      setMsg(lang === 'ar' ? `استنى ${Math.ceil(wait / 1000)} ثانية` : `Wait ${Math.ceil(wait / 1000)}s`)
+      return
+    }
     setBusy(true)
-    pinMatches(pin, hash).then(ok => {
+    checkPin(pin, hash).then(r => {
       if (!alive) return
       setBusy(false)
-      if (ok) { onUnlock(); return }
+      if (r.ok) {
+        noteSuccess()
+        // an old single-hash PIN is upgraded the first time it is entered correctly
+        if (r.upgraded) void useApp.getState().saveSettings({ pin: r.upgraded })
+        onUnlock()
+        return
+      }
+      noteFailure()
       setBad(b => b + 1)
       setPin('')
       setMsg(lang === 'ar' ? 'الرقم مش مظبوط، جرب تاني' : 'Wrong PIN, try again')
     })
     return () => { alive = false }
-  }, [pin, hash, onUnlock])
+  }, [pin, hash, onUnlock, lang])
 
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9']
   return (
