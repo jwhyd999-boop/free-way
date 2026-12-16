@@ -532,6 +532,21 @@ export async function pullAll(): Promise<PullResult> {
       const q = cloud.from(table).select('*')
       return since ? q.gte('updated_at', since) : q
     }
+    /**
+     * A table that has not been deployed yet must not stop the whole pull: an
+     * older server would then block every other table too. It is skipped, and
+     * the app keeps working on what is already on the device.
+     */
+    const optional = async (table: string) => {
+      const res = await changed(table)
+      if (!res.error) return res
+      const code = String((res.error as { code?: string }).code ?? '')
+      const missing =
+        code === 'PGRST205' || code === '42P01' || /does not exist|schema cache/i.test(res.error.message)
+      if (!missing) return res
+      console.warn(`[sync] ${table} is not on the server yet; skipped this pull`)
+      return { data: [] as Row[], error: null }
+    }
 
     const [tasks, notes, events, habits, logs, settings, files, tpls, projs, mAcc, mTxn, mBud] = await Promise.all([
       changed(TASKS),
@@ -542,7 +557,7 @@ export async function pullAll(): Promise<PullResult> {
       cloud.from(SETTINGS).select('*').maybeSingle(),
       changed(ATTACHMENTS),
       changed(TEMPLATES),
-      changed(PROJECTS),
+      optional(PROJECTS),
       changed(MONEY_ACC),
       changed(MONEY_TXN),
       changed(MONEY_BUDGET),
