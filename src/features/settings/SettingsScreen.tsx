@@ -9,6 +9,7 @@ import { hashPin, pinMatches, validPin } from '../../lock'
 import { describeBackup, parseBackup } from '../../data/backup'
 import { buildBackup, restoreBackup } from '../../data/backupRestore'
 import { useToast } from '../../app/toast'
+import { SyncCard } from '../sync/SyncCard'
 import { useUi } from '../../app/ui'
 import './settings.css'
 
@@ -233,6 +234,9 @@ export default function SettingsScreen() {
           </button>
         )}
       </Card>
+
+      <SectionHead title="المزامنة" />
+      <SyncCard />
 
       <SectionHead title="النسخة الاحتياطية" />
       <Card className="fw-card fw-set">

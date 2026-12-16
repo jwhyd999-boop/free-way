@@ -230,3 +230,17 @@
   font-size: var(--fw-tiny);
   color: var(--fw-txt-4);
 }
+
+/* a single line that only appears when the server refused something */
+.fw-syncbar {
+  width: 100%;
+  text-align: start;
+  padding: 9px 12px;
+  margin-bottom: var(--fw-s2);
+  border-radius: 13px;
+  background: rgba(255, 120, 110, 0.08);
+  border: 1px solid rgba(255, 120, 110, 0.28);
+  font-family: inherit;
+  font-size: var(--fw-tiny);
+  color: var(--fw-red);
+}

@@ -334,7 +334,8 @@ export async function queueSize(): Promise<number> {
 
 let flushing = false
 
-async function flush() {
+/** Push whatever is due now. Safe to call from a button: it is a no-op while a flush runs. */
+export async function flush() {
   if (flushing || !navigator.onLine) return
   flushing = true
   try {

@@ -91,3 +91,46 @@
 .fw-set__report.is-bad p {
   color: var(--fw-red);
 }
+
+/* ---------- sync status ---------- */
+.fw-card.fw-sync {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fw-sync__row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.fw-sync__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fw-green);
+  box-shadow: 0 0 10px rgba(120, 220, 160, 0.35);
+}
+
+.fw-sync__dot[data-state='wait'] {
+  background: var(--fw-gold);
+  box-shadow: 0 0 10px var(--fw-gold-a38);
+}
+
+.fw-sync__dot[data-state='bad'] {
+  background: var(--fw-red);
+  box-shadow: 0 0 10px rgba(255, 120, 110, 0.35);
+}
+
+.fw-sync__t {
+  font-size: var(--fw-meta);
+  color: var(--fw-txt-2);
+}
+
+.fw-sync__why {
+  font-size: var(--fw-tiny);
+  color: var(--fw-txt-4);
+  line-height: 1.6;
+  word-break: break-word;
+}

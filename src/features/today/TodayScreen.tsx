@@ -19,6 +19,7 @@ import {
 import { useEvents, useHabits, useHabitLogs, useMoney, useTasks } from '../../data/live'
 import { setTaskStatus, toggleHabit } from '../../data/repo'
 import { useUi } from '../../app/ui'
+import { useSyncState } from '../sync/SyncCard'
 import {
   dayLabel,
   dayStats,
@@ -43,6 +44,7 @@ const egp = (n: number) =>
 
 export default function TodayScreen() {
   const navigate = useNavigate()
+  const sync = useSyncState()
   const openQuickAdd = useUi(s => s.openQuickAdd)
   const openPalette = useUi(s => s.openPalette)
   const user = useAuth(s => s.user)
@@ -67,6 +69,12 @@ export default function TodayScreen() {
 
   return (
     <div className="fw-today">
+      {(sync?.dead ?? 0) > 0 && (
+        <button type="button" className="fw-syncbar" onClick={() => navigate('/settings')}>
+          {sync!.dead} كتابة السيرفر رفضها — بص على المزامنة
+        </button>
+      )}
+
       <ScreenHead
         brand={<Icon.brand size={18} />}
         kicker="FREE WAY"
