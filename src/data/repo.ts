@@ -62,6 +62,28 @@ export async function setTaskStatus(id: string, status: Status): Promise<void> {
   pushTask(next)
 }
 
+/**
+ * Put a card where it was dropped: the status of the column it landed in, and
+ * the order of the list it landed in. Only the rows that actually moved are
+ * written and pushed, so dropping one card does not resend the whole column.
+ */
+export async function moveCard(id: string, status: Status, orderedIds: string[]): Promise<void> {
+  const now = nowISO()
+  const rows = await db.tasks.bulkGet(orderedIds)
+  const writes: Task[] = []
+  rows.forEach((task, i) => {
+    if (!task) return
+    const nextStatus = task.id === id ? status : task.status
+    if (task.order === i && task.status === nextStatus) return
+    const next: Task = { ...task, order: i, status: nextStatus, updatedAt: now }
+    if (task.id === id) next.completedAt = status === 'done' ? now : undefined
+    writes.push(next)
+  })
+  if (writes.length === 0) return
+  await db.tasks.bulkPut(writes)
+  writes.forEach(pushTask)
+}
+
 /** Returns true when the habit is now ticked for that day. */
 export async function toggleHabit(habitId: string, day: string): Promise<boolean> {
   const existing = await db.habitLogs

@@ -44,6 +44,18 @@ export function boardProgress(projectId: string, tasks: Task[]): BoardProgress {
   return { done, total: mine.length, pct: mine.length === 0 ? 0 : Math.round((done / mine.length) * 100) }
 }
 
+/**
+ * The list a card lands in: the dragged card taken out of where it was, then
+ * put back right above the card it was dropped on. No target means the end.
+ */
+export function insertBefore(ids: string[], draggedId: string, beforeId: string | null): string[] {
+  const rest = ids.filter(id => id !== draggedId)
+  if (!beforeId) return [...rest, draggedId]
+  const at = rest.indexOf(beforeId)
+  if (at < 0) return [...rest, draggedId]
+  return [...rest.slice(0, at), draggedId, ...rest.slice(at)]
+}
+
 /** A column over its limit is a signal, not a block: the board says so and moves on. */
 export const overLimit = (column: BoardColumn, cards: Task[]): boolean =>
   column.limit !== undefined && cards.length > column.limit

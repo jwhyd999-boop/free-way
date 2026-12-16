@@ -3,10 +3,14 @@ import {
   DndContext,
   DragOverlay,
   PointerSensor,
+  closestCenter,
+  pointerWithin,
+  rectIntersection,
   useDraggable,
   useDroppable,
   useSensor,
   useSensors,
+  type CollisionDetection,
   type DragEndEvent,
   type DragStartEvent
 } from '@dnd-kit/core'
@@ -14,9 +18,9 @@ import { Icon } from '../../design/icons'
 import { uid } from '../../core'
 import { Btn, Card, Chip, Empty, Glass, IconBtn, ScreenHead, Sheet, cn } from '../../design/primitives'
 import { useProjects, useTasks } from '../../data/live'
-import { createBoard, saveBoard, setTaskStatus } from '../../data/repo'
+import { createBoard, moveCard, saveBoard } from '../../data/repo'
 import type { Project, Task } from '../../core'
-import { DEFAULT_COLUMNS, STATUS_TITLE, boardProgress, cardsOf, columnsOf, overLimit, type BoardColumn } from './selectors'
+import { DEFAULT_COLUMNS, STATUS_TITLE, boardProgress, cardsOf, columnsOf, insertBefore, overLimit, type BoardColumn } from './selectors'
 import './boards.css'
 
 function CardBody({ task, now }: { task: Task; now: Date }) {
@@ -44,10 +48,14 @@ function CardBody({ task, now }: { task: Task; now: Date }) {
 
 function DraggableCard({ task, now }: { task: Task; now: Date }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: task.id })
+  const { setNodeRef: setDropRef, isOver } = useDroppable({ id: `card:${task.id}` })
   return (
     <div
-      ref={setNodeRef}
-      className={cn('fw-bcard', isDragging && 'is-dragging')}
+      ref={node => {
+        setNodeRef(node)
+        setDropRef(node)
+      }}
+      className={cn('fw-bcard', isDragging && 'is-dragging', isOver && !isDragging && 'is-over')}
       style={transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined}
       {...listeners}
       {...attributes}
@@ -90,6 +98,19 @@ function Column({
   )
 }
 
+/**
+ * A card under the pointer wins over the column that holds it. Without this the
+ * column swallows every drop, so a card could only ever go to the end.
+ */
+const preferCard: CollisionDetection = args => {
+  const under = pointerWithin(args)
+  const self = `card:${String(args.active.id)}`
+  const card = under.find(c => String(c.id).startsWith('card:') && String(c.id) !== self)
+  if (card) return [card]
+  const boxes = rectIntersection(args)
+  return boxes.length ? boxes : closestCenter(args)
+}
+
 export default function BoardsScreen() {
   const projects = useProjects()
   const tasks = useTasks()
@@ -111,11 +132,26 @@ export default function BoardsScreen() {
   const onDragStart = (e: DragStartEvent) => setDragging(String(e.active.id))
   const onDragEnd = (e: DragEndEvent) => {
     setDragging(null)
-    const over = e.over?.id
-    if (!over) return
-    const column = columns.find(c => c.id === String(over))
+    const overId = e.over?.id ? String(e.over.id) : ''
+    const draggedId = String(e.active.id)
+    if (!overId || !board) return
+
+    // dropped on another card: land right above it, in that card's column
+    if (overId.startsWith('card:')) {
+      const targetId = overId.slice('card:'.length)
+      if (targetId === draggedId) return
+      const target = (tasks ?? []).find(t => t.id === targetId)
+      if (!target) return
+      const ids = cardsOf(board.id, tasks ?? [], target.status).map(t => t.id)
+      void moveCard(draggedId, target.status, insertBefore(ids, draggedId, targetId))
+      return
+    }
+
+    // dropped on the column itself: the end of that column
+    const column = columns.find(c => c.id === overId)
     if (!column) return
-    void setTaskStatus(String(e.active.id), column.status)
+    const ids = cardsOf(board.id, tasks ?? [], column.status).map(t => t.id)
+    void moveCard(draggedId, column.status, insertBefore(ids, draggedId, null))
   }
 
   const active = dragging ? (tasks ?? []).find(t => t.id === dragging) : undefined
@@ -180,7 +216,7 @@ export default function BoardsScreen() {
         </div>
       </Glass>
 
-      <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd}>
+      <DndContext sensors={sensors} collisionDetection={preferCard} onDragStart={onDragStart} onDragEnd={onDragEnd}>
         <div className="fw-brow">
           {columns.map(col => (
             <Column

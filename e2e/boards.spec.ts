@@ -139,3 +139,29 @@ test('a board keeps the columns the user names, and they come back after a reloa
   await expect(page.locator('.fw-bcol__t').first()).toHaveText('بكرة')
   await expect(page.locator('.fw-bcol__t').last()).toHaveText('مستني رد')
 })
+
+test('a card dropped on another card sits above it, and that order stays after a reload', async ({ page }) => {
+  await page.goto('/index.html#/boards')
+  await seed(page)
+  await page.reload()
+
+  const column = page.locator('.fw-bcol').nth(0)
+  await expect(column.locator('.fw-bcard')).toHaveCount(2)
+  const first = column.locator('.fw-bcard').nth(0)
+  const second = column.locator('.fw-bcard').nth(1)
+  await expect(first).toContainText('كتابة البريف')
+
+  const from = (await second.boundingBox())!
+  const to = (await first.boundingBox())!
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2 - 10, { steps: 4 })
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 14 })
+  await page.mouse.up()
+
+  await expect(column.locator('.fw-bcard').nth(0)).toContainText('مراجعة الأرقام')
+
+  await page.reload()
+  await expect(column.locator('.fw-bcard').nth(0)).toContainText('مراجعة الأرقام')
+  await expect(column.locator('.fw-bcard')).toHaveCount(2)
+})

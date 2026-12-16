@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Project, Task } from '../../core'
-import { DEFAULT_COLUMNS, boardProgress, cardsOf, columnsOf, overLimit } from './selectors'
+import { DEFAULT_COLUMNS, boardProgress, cardsOf, columnsOf, insertBefore, overLimit } from './selectors'
 
 const project = (p: Partial<Project> = {}): Project => ({
   id: 'p1',
@@ -73,5 +73,22 @@ describe('overLimit', () => {
     expect(overLimit(col, [task({}), task({})])).toBe(false)
     expect(overLimit(col, [task({}), task({}), task({})])).toBe(true)
     expect(overLimit({ ...col, limit: undefined }, [task({}), task({}), task({})])).toBe(false)
+  })
+})
+
+describe('insertBefore', () => {
+  it('takes the card out of where it was and puts it right above the one it was dropped on', () => {
+    expect(insertBefore(['a', 'b', 'c'], 'c', 'a')).toEqual(['c', 'a', 'b'])
+    expect(insertBefore(['a', 'b', 'c'], 'a', 'c')).toEqual(['b', 'a', 'c'])
+    expect(insertBefore(['a', 'b', 'c'], 'b', 'c')).toEqual(['a', 'b', 'c'])
+  })
+
+  it('lands at the end when there is no card to sit above', () => {
+    expect(insertBefore(['a', 'b', 'c'], 'a', null)).toEqual(['b', 'c', 'a'])
+    expect(insertBefore(['a', 'b'], 'z', null)).toEqual(['a', 'b', 'z'])
+  })
+
+  it('lands at the end when the target is not in the list', () => {
+    expect(insertBefore(['a', 'b'], 'a', 'gone')).toEqual(['b', 'a'])
   })
 })

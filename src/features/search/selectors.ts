@@ -5,10 +5,10 @@
    and forget the hamza, so the index and the query both lose the
    diacritics before they are compared.
    ============================================================ */
-import { ymd, type CalEvent, type Habit, type Page, type Task } from '../../core'
-import type { Txn } from '../../money'
+import { ymd, type CalEvent, type Habit, type Page, type Project, type Task } from '../../core'
+import type { MoneyAccount, Txn } from '../../money'
 
-export type DocKind = 'task' | 'note' | 'event' | 'txn' | 'habit' | 'command'
+export type DocKind = 'task' | 'note' | 'event' | 'txn' | 'habit' | 'project' | 'account' | 'command'
 
 export interface Doc {
   id: string
@@ -58,8 +58,12 @@ export const KIND_LABEL: Record<DocKind, string> = {
   event: 'موعد',
   txn: 'حركة',
   habit: 'عادة',
+  project: 'بورد',
+  account: 'حساب',
   command: 'أمر'
 }
+
+const ACCOUNT_KIND: Record<string, string> = { cash: 'كاش', bank: 'بنك', wallet: 'محفظة' }
 
 const money = (n: number) => `${n.toLocaleString('en-US')} ج.م`
 
@@ -80,6 +84,8 @@ export function buildDocs(input: {
   events?: CalEvent[]
   txns?: Txn[]
   habits?: Habit[]
+  projects?: Project[]
+  accounts?: MoneyAccount[]
 }): Doc[] {
   const docs: Doc[] = []
   for (const t of input.tasks ?? []) {
@@ -124,6 +130,25 @@ export function buildDocs(input: {
   for (const h of input.habits ?? []) {
     if (h.archived) continue
     docs.push({ id: `habit:${h.id}`, kind: 'habit', title: h.name, sub: 'عادة', to: '/habits' })
+  }
+  for (const p of input.projects ?? []) {
+    if (p.archived) continue
+    docs.push({
+      id: `project:${p.id}`,
+      kind: 'project',
+      title: p.name,
+      sub: `بورد · ${(p.columns ?? []).length} عمود`,
+      to: '/boards'
+    })
+  }
+  for (const a of input.accounts ?? []) {
+    docs.push({
+      id: `account:${a.id}`,
+      kind: 'account',
+      title: a.name,
+      sub: `حساب · ${ACCOUNT_KIND[a.kind] ?? a.kind}`,
+      to: '/money'
+    })
   }
   return docs
 }

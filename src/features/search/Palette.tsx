@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { createPortal } from 'react-dom'
 import { Icon } from '../../design/icons'
-import { useEvents, useHabits, useMoney, useNotes, useTasks } from '../../data/live'
+import { useEvents, useHabits, useMoney, useNotes, useProjects, useTasks } from '../../data/live'
 import { createNote } from '../../data/repo'
 import { useUi } from '../../app/ui'
 import {
@@ -31,6 +31,7 @@ export default function Palette() {
   const events = useEvents()
   const habits = useHabits()
   const money = useMoney()
+  const projects = useProjects()
 
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
@@ -45,10 +46,12 @@ export default function Palette() {
         notes,
         events,
         habits,
-        txns: money?.txns
+        txns: money?.txns,
+        projects,
+        accounts: money?.accounts
       })
     ],
-    [tasks, notes, events, habits, money]
+    [tasks, notes, events, habits, money, projects]
   )
 
   const results = useMemo(() => searchDocs(query, docs), [query, docs])

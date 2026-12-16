@@ -70,3 +70,27 @@ test('the last search is remembered after a reload', async ({ page }) => {
   await shortcut(page)
   await expect(page.getByRole('button', { name: 'روح للبورد' })).toBeVisible()
 })
+
+test('a board and a money account are both found by name', async ({ page }) => {
+  await page.goto('/index.html#/boards')
+  await page.getByRole('button', { name: 'اعمل بورد' }).first().click()
+  await page.getByLabel('اسم البورد').fill('تجهيز الشقة')
+  await page.getByRole('button', { name: 'اعمل البورد' }).click()
+  await expect(page.locator('.fw-bcol')).toHaveCount(3)
+
+  await page.goto('/index.html#/money')
+  await page.getByRole('button', { name: 'حساب جديد' }).click()
+  await page.getByLabel('اسم الحساب').fill('محفظة السفر')
+  await page.getByRole('button', { name: 'أضف الحساب' }).click()
+
+  await shortcut(page)
+  await page.getByLabel('بحث عام').fill('تجهيز')
+  await expect(page.getByRole('option').first()).toContainText('تجهيز الشقة')
+  await expect(page.getByRole('option').first()).toContainText('بورد')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.screenshot({ path: '/downloads/fw-search-board.png' })
+
+  await page.getByLabel('بحث عام').fill('السفر')
+  await expect(page.getByRole('option').first()).toContainText('محفظة السفر')
+  await expect(page.getByRole('option').first()).toContainText('حساب')
+})
