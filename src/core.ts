@@ -344,14 +344,11 @@ export const defaultSettings: Settings = {
   autoPlan: true,
   weights: { urgency: 30, importance: 25, time: 20, goal: 15, context: 10 },
   widgets: [
+    { id: 'hero', hidden: false },
     { id: 'progress', hidden: false },
     { id: 'plan', hidden: false },
-    { id: 'overdue', hidden: false },
-    { id: 'agenda', hidden: false },
-    { id: 'projects', hidden: false },
     { id: 'habits', hidden: false },
-    { id: 'focus', hidden: false },
-    { id: 'week', hidden: false }
+    { id: 'money', hidden: false }
   ],
   focusPreset: '25/5',
   focusMinutes: 25,

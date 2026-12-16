@@ -6,9 +6,12 @@ import {
   greeting,
   habitsToday,
   moneyToday,
+  moveWidget,
   nextTask,
+  orderWidgets,
   timeLabel,
-  timeline
+  timeline,
+  widgetsPatch
 } from './selectors'
 
 const NOW = new Date('2026-12-15T14:30:00')
@@ -140,5 +143,39 @@ describe('moneyToday', () => {
     expect(m.earned).toBe(500)
     // 1000 opening - 120 + 500 - 999 (the Dec 14 expense still counts in a balance)
     expect(m.balance).toBe(381)
+  })
+})
+
+describe('widgets', () => {
+  it('keeps the stored order, drops ids this build does not know, and adds the new ones', () => {
+    const rows = orderWidgets([
+      { id: 'money', hidden: true },
+      { id: 'ancient', hidden: false },
+      { id: 'hero', hidden: false }
+    ])
+    expect(rows.map(r => r.id)).toEqual(['money', 'hero', 'progress', 'plan', 'habits'])
+    expect(rows.find(r => r.id === 'money')?.hidden).toBe(true)
+    expect(rows.find(r => r.id === 'plan')?.hidden).toBe(false)
+  })
+
+  it('gives the full list in order when nothing is stored', () => {
+    expect(orderWidgets().map(r => r.id)).toEqual(['hero', 'progress', 'plan', 'habits', 'money'])
+  })
+
+  it('moves a widget one place, and refuses to move past the ends', () => {
+    const rows = orderWidgets()
+    expect(moveWidget(rows, 'plan', -1).map(r => r.id).slice(0, 3)).toEqual(['hero', 'plan', 'progress'])
+    expect(moveWidget(rows, 'hero', -1).map(r => r.id)).toEqual(rows.map(r => r.id))
+    expect(moveWidget(rows, 'money', 1).map(r => r.id)).toEqual(rows.map(r => r.id))
+  })
+
+  it('writes back only what settings needs', () => {
+    expect(widgetsPatch(orderWidgets())).toEqual([
+      { id: 'hero', hidden: false },
+      { id: 'progress', hidden: false },
+      { id: 'plan', hidden: false },
+      { id: 'habits', hidden: false },
+      { id: 'money', hidden: false }
+    ])
   })
 })

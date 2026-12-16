@@ -249,6 +249,8 @@
   position: relative;
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* room for the first hour label, which sits on the line rather than under it */
+  padding-top: 10px;
 }
 
 .fw-wk__hours {
@@ -262,6 +264,10 @@
   font-size: 10px;
   color: var(--fw-txt-2);
   transform: translateY(-6px);
+}
+
+.fw-wk__h:first-child {
+  transform: none;
 }
 
 .fw-wk__cols {

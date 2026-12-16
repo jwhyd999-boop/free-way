@@ -160,3 +160,29 @@ test('finishing the next task moves the counters', async ({ page }) => {
   await page.reload()
   await expect(page.locator('.fw-hero__title')).not.toHaveText('مراجعة عرض العميل النهائي')
 })
+
+test('the screen can be arranged: hide a block and move another up', async ({ page }) => {
+  await page.goto('/index.html#/today')
+  await seed(page)
+  await page.reload()
+
+  await expect(page.getByText('خطة النهاردة')).toBeVisible()
+
+  await page.getByRole('button', { name: 'ظبط النهاردة' }).click()
+  await expect(page.getByRole('dialog', { name: 'ظبط النهاردة' })).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.screenshot({ path: '/downloads/fw-today-widgets.png' })
+
+  await page.getByRole('button', { name: 'إخفاء خطة النهاردة' }).click()
+  await page.getByRole('button', { name: 'تمام' }).click()
+  await expect(page.getByText('خطة النهاردة')).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'ظبط النهاردة' }).click()
+  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'طلّع الفلوس' }).click()
+  await page.getByRole('button', { name: 'تمام' }).click()
+  await expect(page.locator('.fw-widget').first()).toContainText('الرصيد')
+
+  await page.reload()
+  await expect(page.getByText('خطة النهاردة')).toHaveCount(0)
+  await expect(page.locator('.fw-widget').first()).toContainText('الرصيد')
+})

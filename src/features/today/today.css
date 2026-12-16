@@ -244,3 +244,69 @@
   font-size: var(--fw-tiny);
   color: var(--fw-red);
 }
+
+/* arranging the screen: one row per widget, with order and visibility */
+.fw-widgets {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fw-s1);
+  margin: var(--fw-s3) 0 var(--fw-s4);
+}
+
+.fw-widgets__row {
+  display: flex;
+  align-items: center;
+  gap: var(--fw-s2);
+  padding: var(--fw-s2);
+  border: 1px solid var(--fw-stroke);
+  border-radius: var(--fw-r-btn);
+  background: var(--fw-surface-2);
+}
+
+.fw-widgets__eye {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border: 1px solid var(--fw-stroke);
+  border-radius: var(--fw-r-pill);
+  background: transparent;
+  color: var(--fw-txt-2);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.fw-widgets__eye.on {
+  color: var(--fw-gold);
+  border-color: var(--fw-gold);
+}
+
+.fw-widgets__tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.fw-widgets__t {
+  font-size: var(--fw-f-sm);
+  color: var(--fw-txt);
+}
+
+.fw-widgets__h {
+  font-size: var(--fw-f-xs);
+  color: var(--fw-txt-2);
+}
+
+.fw-widgets__mv {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border: 1px solid var(--fw-stroke);
+  border-radius: var(--fw-r-pill);
+  background: transparent;
+  color: var(--fw-txt);
+}
+
+.fw-widgets__mv:disabled {
+  opacity: 0.35;
+}

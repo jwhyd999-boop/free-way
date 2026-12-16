@@ -186,3 +186,59 @@ export function moneyToday(accounts: MoneyAccount[], txns: Txn[], now: Date): Mo
   }
   return { spent, earned, balance: totalBalance(accounts, txns) }
 }
+
+/* ---------- widgets ---------- */
+export interface WidgetInfo {
+  id: string
+  label: string
+  hint: string
+}
+
+/** Every block the Today screen can show, in the order a fresh install uses. */
+export const WIDGETS: WidgetInfo[] = [
+  { id: 'hero', label: 'المهمة الجاية', hint: 'أهم مهمة مستنية، بزرار ابدأ وخلّصتها' },
+  { id: 'progress', label: 'إنجاز اليوم', hint: 'خلصوا وفاضلين ومتأخر ونسبة اليوم' },
+  { id: 'plan', label: 'خطة النهاردة', hint: 'المهام والمواعيد اللي ليها وقت، بالترتيب' },
+  { id: 'habits', label: 'العادات', hint: 'حلقات الالتزام وآخر ٧ أيام' },
+  { id: 'money', label: 'الفلوس', hint: 'الرصيد ومصروف النهاردة' }
+]
+
+export interface WidgetRow extends WidgetInfo {
+  hidden: boolean
+}
+
+/**
+ * The widgets to draw, in the user's order. An id this build does not know is
+ * dropped, and a widget added since the settings were saved is appended, so an
+ * old settings row never hides a new block for good.
+ */
+export function orderWidgets(stored?: { id: string; hidden: boolean }[]): WidgetRow[] {
+  const known = new Map(WIDGETS.map(w => [w.id, w]))
+  const seen = new Set<string>()
+  const out: WidgetRow[] = []
+  for (const row of stored ?? []) {
+    const info = known.get(row.id)
+    if (!info || seen.has(row.id)) continue
+    seen.add(row.id)
+    out.push({ ...info, hidden: row.hidden === true })
+  }
+  for (const info of WIDGETS) {
+    if (!seen.has(info.id)) out.push({ ...info, hidden: false })
+  }
+  return out
+}
+
+/** Moves one widget one place up (-1) or down (1). */
+export function moveWidget<T extends { id: string }>(rows: T[], id: string, dir: -1 | 1): T[] {
+  const at = rows.findIndex(r => r.id === id)
+  const to = at + dir
+  if (at < 0 || to < 0 || to >= rows.length) return rows
+  const next = [...rows]
+  const [row] = next.splice(at, 1)
+  next.splice(to, 0, row)
+  return next
+}
+
+/** The same rows as settings stores them. */
+export const widgetsPatch = (rows: WidgetRow[]): { id: string; hidden: boolean }[] =>
+  rows.map(r => ({ id: r.id, hidden: r.hidden }))
