@@ -29,8 +29,11 @@
 ## الثغرات والترتيب
 
 ### متوسط
-1. **policy الفلوس على `public` بدل `authenticated`** (الدليل: 200 مقابل 401 لباقي الجداول).
-   مش تسريب حالي لأن `auth.uid()` بترجع null، بس مش صح. الإصلاح جاهز: `0002_money_rls_authenticated.sql`.
+1. ~~**policy الفلوس على `public` بدل `authenticated`**~~ — **اتقفلت (16 ديسمبر 2026).**
+   التلات جداول `money_accounts` و`money_txns` و`money_budgets` بقى لكل واحد policy واحدة
+   اسمها `fw_own_rows`، `roles = {authenticated}`، والشرط `user_id = auth.uid()` في
+   `using` و`with check`. اتنفذت من مالك المشروع على Supabase، والنتيجة اتشافتها بعينها.
+   الملف `0002_money_rls_authenticated.sql` محفوظ في الريبو كسجل للتغيير.
 2. **استيراد النسخة الاحتياطية بلا تحقق.** `importData` بيعمل `as Record<string, any>` ويكتب
    المصفوفات في Dexie مباشرة، وبعدها الطابور بيبعتها للسيرفر. ملف نسخة احتياطية مسموم بيقدر
    يحقن حقول وأنواع. الإصلاح: zod لكل كيان + سقف لعدد الصفوف وطول النصوص + رفض المفاتيح الغريبة.
@@ -48,7 +51,7 @@
 8. جلسة Supabase في `localStorage` (سلوك المكتبة). خطرها مربوط بأي XSS مستقبلي.
 
 ## اللي محتاج تنفيذ خارج الكود
-- تشغيل `0002_money_rls_authenticated.sql` على المشروع (بصلاحية owner).
+- ~~تشغيل `0002_money_rls_authenticated.sql` على المشروع~~ — **اتنفذ** (شوف البند ١ فوق).
 - أي إعدادات إضافية للـstorage bucket (السياسات) من لوحة Supabase.
 
 ## ما تم إصلاحه بعد المراجعة
@@ -68,6 +71,5 @@
 - هيدرز الاستضافة: `X-Content-Type-Options: nosniff` و`Referrer-Policy: no-referrer`
   و`Strict-Transport-Security`. الـmeta بتغطي جزء بس، والهيدرز الحقيقية على GitHub Pages
   أو الاستضافة اللي هتتشحن عليها النسخة.
-- تشغيل `0002_money_rls_authenticated.sql` على مشروع Supabase (بصلاحية owner).
 - سياسات bucket `fw-attachments` تتظبط من لوحة Supabase (القراءة والكتابة للمالك بس).
 - التحقق من ملف النسخة الاحتياطية بـzod: جاي مع شاشة الإعدادات في الشجرة الجديدة.
