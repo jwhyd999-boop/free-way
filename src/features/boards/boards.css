@@ -4,7 +4,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--fw-s3);
-  padding-bottom: var(--fw-s5);
+  /* the board owns the screen: the columns stretch to the shelf, not to their content */
+  min-height: 100%;
+  padding-bottom: var(--fw-s2);
 }
 
 .fw-bprog {
@@ -46,12 +48,13 @@
 }
 
 .fw-brow {
+  flex: 1 1 auto;
   display: flex;
   gap: var(--fw-s2);
   overflow-x: auto;
   scrollbar-width: none;
   padding-bottom: var(--fw-s2);
-  align-items: flex-start;
+  align-items: stretch;
   /* two columns fit, the third peeks: the shelf indicator the design asked for */
   scroll-snap-type: x mandatory;
   scroll-padding-inline-start: 0;
@@ -62,7 +65,8 @@
 }
 
 .fw-bcol {
-  flex: 0 0 calc(50% - var(--fw-s2) / 2 - 6px);
+  /* two full columns, plus a wide enough sliver of the third to read as one */
+  flex: 0 0 calc((100% - var(--fw-s2) - 38px) / 2);
   scroll-snap-align: start;
   display: flex;
   flex-direction: column;
@@ -103,20 +107,38 @@
 }
 
 .fw-bcol__body {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  min-height: 80px;
+  min-height: 120px;
 }
 
-.fw-bcol__empty {
+/* the rest of the column is a visible drop target, not dead space */
+.fw-bcol__drop {
+  flex: 1 1 auto;
   display: grid;
   place-items: center;
-  height: 64px;
+  min-height: 72px;
   border-radius: 14px;
   border: 1px dashed var(--fw-stroke-2);
   color: var(--fw-txt-4);
   font-size: var(--fw-tiny);
+  text-align: center;
+  padding: var(--fw-s3);
+  opacity: 0.55;
+  transition: opacity var(--fw-dur-2) var(--fw-ease), border-color var(--fw-dur-2) var(--fw-ease);
+}
+
+.fw-bcol__drop.is-idle {
+  opacity: 1;
+  border-color: var(--fw-stroke-3);
+}
+
+.fw-bcol.is-over .fw-bcol__drop {
+  opacity: 1;
+  border-color: var(--fw-gold-a38);
+  color: var(--fw-gold);
 }
 
 .fw-bcard {

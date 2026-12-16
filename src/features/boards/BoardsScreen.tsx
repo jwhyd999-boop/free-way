@@ -83,7 +83,7 @@ function Column({
         {cards.map(t => (
           <DraggableCard key={t.id} task={t} now={now} />
         ))}
-        {cards.length === 0 && <div className="fw-bcol__empty">فاضي</div>}
+        <div className={cn('fw-bcol__drop', cards.length === 0 && 'is-idle')}>اسحب كارت هنا</div>
       </div>
     </div>
   )
