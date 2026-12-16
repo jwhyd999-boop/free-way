@@ -4,11 +4,12 @@ import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Placeholder from '@tiptap/extension-placeholder'
 import { Icon } from '../../design/icons'
-import { IconBtn } from '../../design/primitives'
+import { Chip, IconBtn } from '../../design/primitives'
 import { useNotes } from '../../data/live'
 import { removeNote, restoreNote, updateNote } from '../../data/repo'
 import { useToast } from '../../app/toast'
-import { parseTags } from './selectors'
+import { noteTitle, notesOnly, parseTags } from './selectors'
+import { backlinks, outgoing } from './links'
 import './notes.css'
 
 /** Autosave: the editor writes 700ms after the last keystroke, and once more on leave. */
@@ -26,6 +27,7 @@ export default function NoteEditor() {
   const [pinned, setPinned] = useState(false)
   const [ready, setReady] = useState(false)
   const timer = useRef<number | null>(null)
+  const [readyId, setReadyId] = useState('')
   const latest = useRef({ title: '', tags: '', html: '' })
 
   const flush = () => {
@@ -37,7 +39,7 @@ export default function NoteEditor() {
   const editor = useEditor({
     extensions: [
       StarterKit,
-      Placeholder.configure({ placeholder: 'ابدأ الكتابة… العناوين بـ #، والقوائم بـ -' })
+      Placeholder.configure({ placeholder: 'ابدأ الكتابة… العناوين بـ #، والقوائم بـ -، واربط ملاحظة بـ [[عنوانها]]' })
     ],
     content: '',
     onUpdate: ({ editor: ed }) => {
@@ -68,6 +70,19 @@ export default function NoteEditor() {
     }
   }, [])
 
+  // moving to another note in the same screen has to load that note, not keep the last one
+  useEffect(() => {
+    if (id && readyId !== id) setReady(false)
+  }, [id, readyId])
+
+  useEffect(() => {
+    if (page && ready) setReadyId(page.id)
+  }, [page, ready])
+
+  const all = useMemo(() => notesOnly(pages ?? []), [pages])
+  const out = useMemo(() => (page ? outgoing(page, all) : []), [page, all])
+  const back = useMemo(() => (page ? backlinks(page, all) : []), [page, all])
+
   if (!page) {
     return (
       <div className="fw-note-editor">
@@ -83,7 +98,13 @@ export default function NoteEditor() {
     )
   }
 
-  const back = () => {
+  const open = (target: string) => {
+    if (timer.current) window.clearTimeout(timer.current)
+    flush()
+    navigate(`/notes/${target}`)
+  }
+
+  const goBack = () => {
     if (timer.current) window.clearTimeout(timer.current)
     flush()
     navigate('/notes')
@@ -102,7 +123,7 @@ export default function NoteEditor() {
   return (
     <div className="fw-note-editor">
       <div className="fw-note-editor__bar">
-        <IconBtn label="رجوع" onClick={back}>
+        <IconBtn label="رجوع" onClick={goBack}>
           <Icon.close size={18} />
         </IconBtn>
         <div className="fw-inline">
@@ -153,6 +174,39 @@ export default function NoteEditor() {
       <div className="fw-prose">
         <EditorContent editor={editor} />
       </div>
+
+      {(out.length > 0 || back.length > 0) && (
+        <div className="fw-links">
+          {out.length > 0 && (
+            <>
+              <span className="fw-links__k">بيوصل لـ</span>
+              <div className="fw-chips">
+                {out.map(l => (
+                  <Chip
+                    key={l.title}
+                    tone={l.resolved ? 'gold' : 'plain'}
+                    onClick={l.resolved ? () => open(l.id) : undefined}
+                  >
+                    {l.resolved ? l.title : `${l.title} · مش موجودة`}
+                  </Chip>
+                ))}
+              </div>
+            </>
+          )}
+          {back.length > 0 && (
+            <>
+              <span className="fw-links__k">متربط من</span>
+              <div className="fw-chips">
+                {back.map(p => (
+                  <Chip key={p.id} tone="gold" onClick={() => open(p.id)}>
+                    {noteTitle(p)}
+                  </Chip>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      )}
     </div>
   )
 }

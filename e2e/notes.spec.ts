@@ -70,3 +70,32 @@ test('a note can be pinned, and a deleted one can be brought back', async ({ pag
   await page.reload()
   await expect(page.getByText('ملاحظة مؤقتة')).toBeVisible()
 })
+
+test('a [[link]] connects two notes, and the other side sees the backlink', async ({ page }) => {
+  await page.goto('/index.html#/notes')
+  await page.getByRole('button', { name: 'اكتب ملاحظة' }).click()
+  await page.getByLabel('عنوان الملاحظة').fill('خطة الشهر')
+  await page.locator('.tiptap').click()
+  await page.keyboard.type('نبدأ من [[الاجتماعات]]')
+  await page.waitForTimeout(1400)
+
+  // an outgoing link that lands nowhere says so
+  await expect(page.locator('.fw-links')).toContainText('بيوصل لـ')
+  await expect(page.locator('.fw-links')).toContainText('مش موجودة')
+
+  await page.getByRole('button', { name: 'رجوع' }).click()
+  await page.getByRole('button', { name: 'ملاحظة جديدة' }).click()
+  await page.getByLabel('عنوان الملاحظة').fill('الاجتماعات')
+  await page.waitForTimeout(1400)
+
+  await expect(page.locator('.fw-links')).toContainText('متربط من')
+  await expect(page.locator('.fw-links')).toContainText('خطة الشهر')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.screenshot({ path: '/downloads/fw-note-backlinks.png' })
+
+  // tapping the backlink opens the note that points here
+  await page.locator('.fw-links').getByText('خطة الشهر').click()
+  await expect(page.getByLabel('عنوان الملاحظة')).toHaveValue('خطة الشهر')
+  await expect(page.locator('.fw-links')).toContainText('بيوصل لـ')
+  await expect(page.locator('.fw-links')).toContainText('الاجتماعات')
+})
