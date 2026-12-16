@@ -4,7 +4,7 @@
    The week starts on Saturday (the app's setting), which is also
    the order the approved design uses: س ح ن ث ر خ ج.
    ============================================================ */
-import { ymd, type CalEvent, type Task } from '../../core'
+import { weekDays, ymd, type CalEvent, type Task } from '../../core'
 
 export const WEEK_LETTERS = ['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'] // Saturday first
 export const WEEK_FULL = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة']
@@ -90,4 +90,68 @@ export function eventTimes(date: string, from: string, to: string): { startAt: s
     startAt: new Date(y, m - 1, d, fh, fm, 0, 0).toISOString(),
     endAt: new Date(y, m - 1, d, th, tm, 0, 0).toISOString()
   }
+}
+
+/** Saturday → Friday of the week that holds `date`. */
+export function weekOf(date: string): string[] {
+  return weekDays(new Date(`${date}T12:00:00`))
+}
+
+export const shiftDate = (date: string, days: number): string => {
+  const d = new Date(`${date}T12:00:00`)
+  d.setDate(d.getDate() + days)
+  return ymd(d)
+}
+
+export const weekLabel = (date: string): string => {
+  const days = weekOf(date)
+  const a = new Date(`${days[0]}T12:00:00`)
+  const b = new Date(`${days[6]}T12:00:00`)
+  const m = (d: Date) => MONTHS[d.getMonth()]
+  return a.getMonth() === b.getMonth()
+    ? `${a.getDate()} – ${b.getDate()} ${m(b)}`
+    : `${a.getDate()} ${m(a)} – ${b.getDate()} ${m(b)}`
+}
+
+export interface AgendaDay {
+  date: string
+  events: CalEvent[]
+  tasks: Task[]
+}
+
+/** Days from `from` on that hold something, in order. Empty days are left out. */
+export function agenda(events: CalEvent[], tasks: Task[], from: string, span = 30): AgendaDay[] {
+  const out: AgendaDay[] = []
+  for (let i = 0; i < span; i++) {
+    const date = shiftDate(from, i)
+    const items = dayItems(events, tasks.filter(t => t.status !== 'done'), date)
+    if (items.events.length || items.tasks.length) out.push({ date, ...items })
+  }
+  return out
+}
+
+/** Two events clash when one starts before the other ends. Touching is fine. */
+export const overlaps = (a: { startAt: string; endAt: string }, b: { startAt: string; endAt: string }): boolean =>
+  new Date(a.startAt).getTime() < new Date(b.endAt).getTime() &&
+  new Date(b.startAt).getTime() < new Date(a.endAt).getTime()
+
+/** The events a new or moved one would clash with. */
+export function findConflicts(
+  events: CalEvent[],
+  slot: { startAt: string; endAt: string },
+  ignoreId?: string
+): CalEvent[] {
+  return events.filter(e => e.id !== ignoreId && overlaps(e, slot))
+}
+
+/** Ids of every event that clashes with another one. */
+export function conflictIds(events: CalEvent[]): Set<string> {
+  const ids = new Set<string>()
+  for (let i = 0; i < events.length; i++)
+    for (let j = i + 1; j < events.length; j++)
+      if (overlaps(events[i], events[j])) {
+        ids.add(events[i].id)
+        ids.add(events[j].id)
+      }
+  return ids
 }

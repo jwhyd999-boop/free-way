@@ -188,7 +188,7 @@ export default function HabitsScreen() {
           })}
 
           <button type="button" className="fw-btn fw-btn--primary fw-btn--block" onClick={() => setSheet({ open: true })}>
-            <Icon.plus size={16} /> عادة جديدة
+            <Icon.plusSolid size={16} /> عادة جديدة
           </button>
         </>
       )}

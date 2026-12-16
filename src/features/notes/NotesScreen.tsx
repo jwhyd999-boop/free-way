@@ -29,7 +29,7 @@ export default function NotesScreen() {
         title="المعرفة"
         trail={
           <IconBtn label="ملاحظة جديدة" onClick={() => void create()}>
-            <Icon.plus size={18} />
+            <Icon.plusSolid size={18} />
           </IconBtn>
         }
       />

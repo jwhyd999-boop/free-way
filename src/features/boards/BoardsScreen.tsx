@@ -159,7 +159,7 @@ export default function BoardsScreen() {
   if (boards.length === 0) {
     return (
       <div className="fw-boards">
-        <ScreenHead kicker="FREE WAY" title="البورد" trail={<IconBtn label="بورد جديد" onClick={() => setNewBoard(true)}><Icon.plus size={18} /></IconBtn>} />
+        <ScreenHead kicker="FREE WAY" title="البورد" trail={<IconBtn label="بورد جديد" onClick={() => setNewBoard(true)}><Icon.plusSolid size={18} /></IconBtn>} />
         <Card>
           <Empty
             icon={<Icon.boards size={22} />}

@@ -133,3 +133,56 @@ test('an accidental swipe can be undone from the toast', async ({ page }) => {
   await page.reload()
   await expect(page.getByText('اجتماع الفريق')).toBeVisible()
 })
+
+test('the week view shows seven days and the same day list', async ({ page }) => {
+  await page.goto('/index.html#/calendar')
+  await seed(page)
+  await page.reload()
+
+  await page.getByRole('button', { name: 'أسبوع', exact: true }).click()
+  await expect(page.locator('.fw-cal__row .fw-cal__day')).toHaveCount(7)
+  await expect(page.getByText('اجتماع الفريق')).toBeVisible()
+  await page.getByRole('button', { name: 'الأسبوع الجاي' }).click()
+  await expect(page.getByText('اجتماع الفريق')).toHaveCount(0)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.screenshot({ path: '/downloads/fw-calendar-week.png' })
+})
+
+test('the agenda lists what is coming, grouped by day', async ({ page }) => {
+  await page.goto('/index.html#/calendar')
+  await seed(page)
+  await page.reload()
+
+  await page.getByRole('button', { name: 'أجندة', exact: true }).click()
+  await expect(page.locator('.fw-cal__agenda')).toHaveCount(1)
+  await expect(page.getByText('اجتماع الفريق')).toBeVisible()
+  await expect(page.getByText('مراجعة التصميم')).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.screenshot({ path: '/downloads/fw-calendar-agenda.png' })
+})
+
+test('an event that clashes with another warns first and is marked after saving', async ({ page }) => {
+  await page.goto('/index.html#/calendar')
+  await seed(page)
+  await page.reload()
+
+  await page.getByRole('button', { name: 'موعد جديد' }).first().click()
+  await page.getByLabel('اسم الموعد').fill('مكالمة سريعة')
+  await page.getByLabel('من', { exact: true }).fill('12:45')
+  await page.getByLabel('إلى', { exact: true }).fill('13:30')
+  await expect(page.getByRole('status')).toContainText('اجتماع الفريق')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.screenshot({ path: '/downloads/fw-calendar-clash.png' })
+  await page.getByRole('button', { name: 'حفظ الموعد' }).click()
+
+  await expect(page.locator('.fw-cal__clash')).toHaveCount(2)
+  await page.reload()
+  await expect(page.locator('.fw-cal__clash')).toHaveCount(2)
+})
+
+test('events that do not overlap carry no clash mark', async ({ page }) => {
+  await page.goto('/index.html#/calendar')
+  await seed(page)
+  await page.reload()
+  await expect(page.locator('.fw-cal__clash')).toHaveCount(0)
+})

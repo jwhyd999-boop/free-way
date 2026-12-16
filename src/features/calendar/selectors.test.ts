@@ -87,3 +87,39 @@ describe('clock and eventTimes', () => {
     expect(startAt.slice(0, 10)).toBe(endAt.slice(0, 10))
   })
 })
+
+import { agenda, conflictIds, findConflicts, overlaps, shiftDate, weekOf } from './selectors'
+
+const ev = (id: string, s: string, e: string) => ({ id, title: id, startAt: s, endAt: e, locked: false })
+
+describe('week and agenda', () => {
+  it('weekOf runs Saturday to Friday', () => {
+    expect(weekOf('2026-12-16')).toEqual(['2026-12-12', '2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18'])
+  })
+  it('shiftDate crosses months', () => {
+    expect(shiftDate('2026-12-30', 3)).toBe('2027-01-02')
+  })
+  it('agenda keeps only days that hold something, in order', () => {
+    const a = new Date(2026, 11, 18, 10).toISOString()
+    const b = new Date(2026, 11, 20, 10).toISOString()
+    const days = agenda([ev('b', b, b), ev('a', a, a)], [], '2026-12-16', 10)
+    expect(days.map(d => d.date)).toEqual(['2026-12-18', '2026-12-20'])
+  })
+})
+
+describe('conflicts', () => {
+  const at = (h: number, m = 0) => new Date(2026, 11, 16, h, m).toISOString()
+  it('an overlap is a conflict, touching is not', () => {
+    expect(overlaps({ startAt: at(10), endAt: at(11) }, { startAt: at(10, 30), endAt: at(12) })).toBe(true)
+    expect(overlaps({ startAt: at(10), endAt: at(11) }, { startAt: at(11), endAt: at(12) })).toBe(false)
+  })
+  it('finds what a slot clashes with, ignoring the event being edited', () => {
+    const list = [ev('a', at(10), at(11)), ev('b', at(13), at(14))]
+    expect(findConflicts(list, { startAt: at(10, 30), endAt: at(12) }).map(e => e.id)).toEqual(['a'])
+    expect(findConflicts(list, { startAt: at(10, 30), endAt: at(12) }, 'a')).toEqual([])
+  })
+  it('marks both sides of a clash', () => {
+    const list = [ev('a', at(10), at(11)), ev('b', at(10, 30), at(12)), ev('c', at(15), at(16))]
+    expect([...conflictIds(list)].sort()).toEqual(['a', 'b'])
+  })
+})

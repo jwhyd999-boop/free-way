@@ -203,7 +203,7 @@ export default function TaskEditor({
             aria-label="خطوة جديدة"
           />
           <button type="button" className="fw-editor__clear" onClick={addSub} aria-label="ضيف خطوة">
-            <Icon.plus size={16} />
+            <Icon.plusSolid size={16} />
           </button>
         </div>
       </div>

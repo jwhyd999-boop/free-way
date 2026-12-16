@@ -24,6 +24,7 @@
 }
 
 .fw-shelf__tab {
+  text-decoration: none;
   flex: 1 1 0;
   min-width: 0;
   display: flex;

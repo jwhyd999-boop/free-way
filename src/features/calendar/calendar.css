@@ -179,3 +179,26 @@
   flex-direction: column;
   gap: 4px;
 }
+
+.fw-cal__clash {
+  flex: 0 0 auto;
+  padding: 2px 9px;
+  border-radius: var(--fw-r-pill);
+  background: var(--fw-red-a10);
+  color: var(--fw-red);
+  font-size: var(--fw-tiny);
+}
+
+.fw-cal__warn {
+  margin: var(--fw-s3) 0 0;
+  padding: var(--fw-s3);
+  border-radius: var(--fw-r-tile);
+  background: var(--fw-red-a10);
+  color: var(--fw-red);
+  font-size: var(--fw-small, 13px);
+  line-height: 1.6;
+}
+
+.fw-cal__agenda + .fw-cal__agenda {
+  margin-top: var(--fw-s2);
+}
