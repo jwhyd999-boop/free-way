@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Icon } from '../../design/icons'
 import { Btn, Chip, Sheet } from '../../design/primitives'
-import { uid, type Project, type Task, type Subtask } from '../../core'
+import { DateField } from '../../design/DateField'
+import { uid, ymd, type Project, type Task, type Subtask } from '../../core'
 import { removeTask, updateTask } from '../../data/repo'
 import { PRIORITY_LABEL, RECURRENCE_LABEL } from './selectors'
 import './tasks.css'
@@ -92,13 +93,15 @@ export default function TaskEditor({
       <div className="fw-editor__row">
         <span className="fw-editor__k">الموعد</span>
         <div className="fw-editor__line">
-          <input
-            type="date"
-            className="fw-input fw-input--sm"
-            value={dayOf(draft.dueAt)}
-            onChange={e => patch({ dueAt: withDay(draft.dueAt, e.target.value) })}
-            aria-label="تاريخ الاستحقاق"
-          />
+          {draft.dueAt ? (
+            <DateField
+              value={dayOf(draft.dueAt)}
+              onChange={day => patch({ dueAt: withDay(draft.dueAt, day) })}
+              label="تاريخ الاستحقاق"
+            />
+          ) : (
+            <Chip onClick={() => patch({ dueAt: withDay(undefined, ymd(new Date())) })}>حدد تاريخ</Chip>
+          )}
           {draft.dueAt && (
             <button type="button" className="fw-editor__clear" onClick={() => patch({ dueAt: undefined })} aria-label="شيل الموعد">
               <Icon.close size={15} />

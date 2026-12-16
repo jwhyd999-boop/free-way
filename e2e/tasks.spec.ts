@@ -229,3 +229,32 @@ test('several tasks can be picked, finished together, moved to tomorrow, or dele
   await page.getByRole('button', { name: 'خلّص', exact: true }).click()
   await expect.poll(async () => (await allTasks(page)).find(t => t.title === 'تحديث صفحة الأسعار')?.status).toBe('done')
 })
+
+test('the due date is an Arabic day, month and year field, and it sticks', async ({ page }) => {
+  await page.goto('/index.html#/tasks')
+  await seedTasks(page)
+  await page.reload()
+
+  await page.locator('.fw-trow__tx').filter({ hasText: 'تنظيم مجلد التصاميم' }).click()
+  await expect(page.locator('input[type="date"]')).toHaveCount(0)
+  await page.getByRole('button', { name: 'حدد تاريخ' }).click()
+  const year = new Date().getFullYear() + 1
+  await page.getByLabel('تاريخ الاستحقاق الشهر').selectOption('3')
+  await page.getByLabel('تاريخ الاستحقاق اليوم').selectOption('31')
+  await page.getByLabel('تاريخ الاستحقاق السنة').selectOption(String(year))
+  await page.getByLabel('تاريخ الاستحقاق الشهر').selectOption('2')
+  // 31 March moved to February lands on the last day of February
+  const feb = new Date(year, 2, 0).getDate()
+  await expect(page.getByLabel('تاريخ الاستحقاق اليوم')).toHaveValue(String(feb))
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.screenshot({ path: '/downloads/fw-task-date.png' })
+  await page.getByRole('button', { name: 'حفظ', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect.poll(async () => (await allTasks(page)).find(t => t.title === 'تنظيم مجلد التصاميم')?.dueAt).toBeTruthy()
+  await page.reload()
+  const row = page.locator('.fw-trow__tx').filter({ hasText: 'تنظيم مجلد التصاميم' })
+  await expect(row).toBeVisible()
+  await row.click()
+  await expect(page.getByLabel('تاريخ الاستحقاق السنة')).toHaveValue(String(year))
+  await expect(page.getByLabel('تاريخ الاستحقاق الشهر')).toHaveValue('2')
+})

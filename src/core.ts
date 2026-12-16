@@ -540,3 +540,14 @@ export function parseQuick(text: string, lang: Lang): Partial<Task> {
   out.title = t.replace(/\s+/g, ' ').trim() || (lang === 'ar' ? 'مهمة جديدة' : 'New task')
   return out
 }
+
+export const MONTHS_AR = [
+  'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+  'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+]
+
+/** "2026-12-16" → "16 ديسمبر 2026". */
+export const longDate = (date: string): string => {
+  const [y, m, d] = date.slice(0, 10).split('-').map(Number)
+  return `${d} ${MONTHS_AR[m - 1]} ${y}`
+}

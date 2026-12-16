@@ -74,7 +74,8 @@ export const Icon = {
   filter: duo(Faders),
   plus: duo(Plus),
   trash: duo(Trash),
-  close: duo(X),
+  /* X and + have no body to fill: duotone puts a grey square behind them */
+  close: solid(X),
   back: duo(ArrowRight),
   timer: duo(Timer),
   pause: duo(Pause),

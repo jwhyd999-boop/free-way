@@ -8,7 +8,7 @@ import { useToast } from '../../app/toast'
 import { useEvents, useTasks } from '../../data/live'
 import { removeEvent, saveEvent } from '../../data/repo'
 import type { CalEvent } from '../../core'
-import { ymd } from '../../core'
+import { longDate, ymd } from '../../core'
 import {
   WEEK_FULL,
   WEEK_LETTERS,
@@ -344,7 +344,7 @@ function EventSheet({
   return (
     <Sheet open={open} onClose={onClose} title="موعد جديد">
       <p className="fw-meta" style={{ marginBottom: 'var(--fw-s3)' }}>
-        {date}
+        {longDate(date)}
       </p>
       <input
         className="fw-input"

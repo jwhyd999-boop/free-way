@@ -115,7 +115,7 @@
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 10px;
+  border-radius: var(--fw-r-pill);
   color: var(--fw-txt-3);
   background: var(--fw-fill-1);
   border: 1px solid var(--fw-stroke-2);

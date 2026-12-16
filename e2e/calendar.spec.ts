@@ -192,3 +192,11 @@ test('events that do not overlap carry no clash mark', async ({ page }) => {
   await page.reload()
   await expect(page.locator('.fw-cal__clash')).toHaveCount(0)
 })
+
+test('the new event sheet names the day in Arabic, not as 2026-12-16', async ({ page }) => {
+  await page.goto('/index.html#/calendar')
+  await page.getByRole('button', { name: 'موعد جديد' }).first().click()
+  const dialog = page.getByRole('dialog', { name: 'موعد جديد' })
+  await expect(dialog).not.toContainText(/\d{4}-\d{2}-\d{2}/)
+  await expect(dialog).toContainText(/\d+ (يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر) \d{4}/)
+})
