@@ -161,16 +161,10 @@
   color: var(--fw-txt-4);
 }
 
-.fw-cal__del {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 9px;
-  background: var(--fw-fill-1);
-  border: 1px solid var(--fw-stroke-2);
-  color: var(--fw-txt-4);
-  flex: 0 0 28px;
+.fw-cal__state {
+  font-size: var(--fw-tiny);
+  color: var(--fw-green);
+  flex: 0 0 auto;
 }
 
 .fw-cal__times {

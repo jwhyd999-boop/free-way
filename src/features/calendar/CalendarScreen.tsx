@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Icon } from '../../design/icons'
-import { Btn, Card, Chip, Empty, Glass, IconBtn, ScreenHead, Sheet, cn } from '../../design/primitives'
+import { Btn, Card, Empty, Glass, IconBtn, ScreenHead, Sheet, cn } from '../../design/primitives'
+import { SwipeRow } from '../../design/swipe'
+import { useToast } from '../../app/toast'
 import { useEvents, useTasks } from '../../data/live'
 import { removeEvent, saveEvent } from '../../data/repo'
+import type { CalEvent } from '../../core'
 import { ymd } from '../../core'
 import { WEEK_FULL, WEEK_LETTERS, busyDays, clock, dayItems, eventTimes, monthLabel, monthMatrix } from './selectors'
 import './calendar.css'
@@ -16,6 +19,7 @@ export default function CalendarScreen() {
   const [cursor, setCursor] = useState(() => ({ y: today.getFullYear(), m: today.getMonth() }))
   const [selected, setSelected] = useState(() => ymd(today))
   const [sheetOpen, setSheetOpen] = useState(false)
+  const push = useToast(s => s.push)
 
   const weeks = useMemo(() => monthMatrix(cursor.y, cursor.m, today), [cursor, today])
   const busy = useMemo(() => busyDays(events ?? [], tasks ?? []), [events, tasks])
@@ -108,22 +112,30 @@ export default function CalendarScreen() {
       ) : (
         <Card className="fw-card fw-cal__list">
           {day.events.map(e => (
-            <div className="fw-cal__item" key={e.id}>
-              <span className="fw-cal__h fw-num">{clock(e.startAt)}</span>
-              <span className="fw-cal__bar is-gold" />
-              <span className="fw-cal__tx">
-                <span className="fw-cal__tt">{e.title}</span>
-                <span className="fw-cal__mm">لحد {clock(e.endAt)}</span>
-              </span>
-              <button
-                type="button"
-                className="fw-cal__del"
-                onClick={() => void removeEvent(e.id)}
-                aria-label={`احذف ${e.title}`}
-              >
-                <Icon.close size={14} />
-              </button>
-            </div>
+            <SwipeRow
+              key={e.id}
+              label="اسحب أكتر للحذف"
+              onDelete={() => {
+                const removed: CalEvent = { ...e }
+                void removeEvent(e.id).then(() =>
+                  push('اتحذف الموعد', {
+                    label: 'تراجع',
+                    run: () => {
+                      void saveEvent(removed)
+                    }
+                  })
+                )
+              }}
+            >
+              <div className="fw-cal__item">
+                <span className="fw-cal__h fw-num">{clock(e.startAt)}</span>
+                <span className="fw-cal__bar is-gold" />
+                <span className="fw-cal__tx">
+                  <span className="fw-cal__tt">{e.title}</span>
+                  <span className="fw-cal__mm">لحد {clock(e.endAt)}</span>
+                </span>
+              </div>
+            </SwipeRow>
           ))}
           {day.tasks.map(t => (
             <div className="fw-cal__item" key={t.id}>
@@ -133,7 +145,7 @@ export default function CalendarScreen() {
                 <span className="fw-cal__tt">{t.title}</span>
                 <span className="fw-cal__mm">مهمة</span>
               </span>
-              <Chip tone={t.status === 'done' ? 'green' : 'plain'}>{t.status === 'done' ? 'خلصت' : 'فاضلة'}</Chip>
+              {t.status === 'done' && <span className="fw-cal__state">خلصت</span>}
             </div>
           ))}
         </Card>

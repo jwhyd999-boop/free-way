@@ -5,6 +5,7 @@ import { Icon, type IconSize } from '../design/icons'
 import { Btn, Chip, Sheet, cn } from '../design/primitives'
 import { createTask } from '../data/repo'
 import { useUi } from './ui'
+import { Toasts } from './toast.tsx'
 import './shell.css'
 
 type Tab = { to: string; label: string; icon: (p: IconSize) => ReactElement }
@@ -129,6 +130,7 @@ export default function Shell() {
       </nav>
 
       <QuickAdd />
+      <Toasts />
     </div>
   )
 }

@@ -97,13 +97,39 @@ test('an event added from the sheet lands on the day and survives a reload', asy
   await expect(page.getByText('مكالمة مع المورد')).toBeVisible()
 })
 
-test('an event can be deleted and stays deleted', async ({ page }) => {
+const swipeAway = async (page: Page, text: string) => {
+  const row = page.locator('.fw-swipe').filter({ hasText: text }).first()
+  const box = (await row.boundingBox())!
+  const y = box.y + box.height / 2
+  await page.mouse.move(box.x + box.width / 2, y)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2 - 140, y, { steps: 10 })
+  await page.mouse.up()
+}
+
+test('an event is deleted by swiping it away, and the delete survives a reload', async ({ page }) => {
   await page.goto('/next.html#/calendar')
   await seed(page)
   await page.reload()
 
-  await page.getByRole('button', { name: 'احذف مراجعة التصميم' }).click()
+  // no delete button sits in the open on a row
+  await expect(page.getByRole('button', { name: 'احذف مراجعة التصميم' })).toHaveCount(0)
+
+  await swipeAway(page, 'مراجعة التصميم')
   await expect(page.getByText('مراجعة التصميم')).toHaveCount(0)
   await page.reload()
   await expect(page.getByText('مراجعة التصميم')).toHaveCount(0)
+})
+
+test('an accidental swipe can be undone from the toast', async ({ page }) => {
+  await page.goto('/next.html#/calendar')
+  await seed(page)
+  await page.reload()
+
+  await swipeAway(page, 'اجتماع الفريق')
+  await expect(page.getByText('اجتماع الفريق')).toHaveCount(0)
+  await page.getByRole('button', { name: 'تراجع' }).click()
+  await expect(page.getByText('اجتماع الفريق')).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('اجتماع الفريق')).toBeVisible()
 })

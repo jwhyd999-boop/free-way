@@ -426,3 +426,35 @@
   border-color: var(--fw-gold-a38);
   background: var(--fw-fill-2);
 }
+
+/* ---------- 14. swipe to delete ---------- */
+.fw-swipe {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  touch-action: pan-y;
+}
+
+.fw-swipe__bg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--fw-s4);
+  background: var(--fw-red-a10);
+  color: var(--fw-red);
+  font-size: var(--fw-micro);
+  font-weight: var(--fw-w-mid);
+  opacity: 0;
+  transition: opacity var(--fw-dur-2) var(--fw-ease);
+}
+
+.fw-swipe__bg.is-armed {
+  opacity: 1;
+}
+
+.fw-swipe__row {
+  position: relative;
+  background: transparent;
+  will-change: transform;
+}
