@@ -10,6 +10,7 @@ import { describeBackup, parseBackup } from '../../data/backup'
 import { buildBackup, restoreBackup } from '../../data/backupRestore'
 import { useToast } from '../../app/toast'
 import { SyncCard } from '../sync/SyncCard'
+import { NotificationsCard } from './NotificationsCard'
 import { useUi } from '../../app/ui'
 import './settings.css'
 
@@ -234,6 +235,9 @@ export default function SettingsScreen() {
           </button>
         )}
       </Card>
+
+      <SectionHead title="الإشعارات" />
+      <NotificationsCard />
 
       <SectionHead title="المزامنة" />
       <SyncCard />

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import type { ReactElement } from 'react'
 import { Icon } from '../design/icons'
@@ -10,6 +10,8 @@ import { Toasts } from './toast.tsx'
 import Palette from '../features/search/Palette'
 import { LockScreen, useLock } from '../features/lock/LockGate'
 import { AuthGate } from '../features/auth/AuthGate'
+import { useEvents, useHabits, useSettings, useTasks } from '../data/live'
+import { syncNativeReminders } from '../native'
 import './shell.css'
 
 type Tab = { to: string; label: string; icon: (p: TabIconProps) => ReactElement }
@@ -90,6 +92,24 @@ function QuickAdd() {
 
 export default function Shell() {
   const { locked, settings, unlock } = useLock()
+  const tasks = useTasks()
+  const events = useEvents()
+  const habits = useHabits()
+  const liveSettings = useSettings()
+
+  // Android alarms mirror the data, so they have to be rebuilt when it changes
+  useEffect(() => {
+    if (!liveSettings) return
+    const id = window.setTimeout(() => {
+      syncNativeReminders({
+        tasks: tasks ?? [],
+        events: events ?? [],
+        habits: habits ?? [],
+        settings: liveSettings
+      })
+    }, 800)
+    return () => window.clearTimeout(id)
+  }, [tasks, events, habits, liveSettings])
   const openQuickAdd = useUi(s => s.openQuickAdd)
   const openMoneySheet = useUi(s => s.openMoneySheet)
   const { pathname } = useLocation()

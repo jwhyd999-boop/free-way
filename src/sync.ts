@@ -209,12 +209,14 @@ export function habitLogFromRow(r: Row): HabitLog {
 }
 
 export function settingsRow(s: Settings): Row {
+  // the PIN is a device secret: it locks this phone and never travels to the server
+  const { pin: _pin, ...extra } = s
   return {
     theme: s.theme,
     language: s.lang,
     notifications_enabled: s.notifications,
     reminder_time: s.workStart,
-    extra: s as unknown as Row,
+    extra: extra as unknown as Row
   }
 }
 
@@ -541,7 +543,11 @@ export async function pullAll(): Promise<PullResult> {
         if (m.deletes.length) await db.habits.bulkDelete(m.deletes)
       }
       if (logs.data?.length) await db.habitLogs.bulkPut(logs.data.map(habitLogFromRow))
-      if (settings.data?.extra) await db.settings.put({ ...(settings.data.extra as unknown as Settings), id: 'app' })
+      if (settings.data?.extra) {
+        // keep the PIN that belongs to this device: a pull must never unlock the phone
+        const local = await db.settings.get('app')
+        await db.settings.put({ ...(settings.data.extra as unknown as Settings), pin: local?.pin, id: 'app' })
+      }
       // rows come down without bytes; the file itself is fetched with a signed link when opened
       if (files.data?.length) {
         const m = reconcile(await db.attachments.toArray(), files.data, attachmentFromRow, r => r.id, r => r.updatedAt, now)

@@ -134,3 +134,43 @@
   line-height: 1.6;
   word-break: break-word;
 }
+
+/* ---------- switches ---------- */
+.fw-set__toggle {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 13px;
+  background: var(--fw-fill-1);
+  border: 1px solid var(--fw-stroke-2);
+  font-family: inherit;
+}
+
+.fw-switch {
+  width: 38px;
+  height: 22px;
+  border-radius: 99px;
+  background: var(--fw-fill-3);
+  border: 1px solid var(--fw-stroke);
+  display: flex;
+  align-items: center;
+  padding: 2px;
+  transition: background var(--fw-dur-3) var(--fw-ease);
+}
+
+.fw-switch i {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--fw-txt-4);
+  transition: transform var(--fw-dur-3) var(--fw-ease), background var(--fw-dur-3) var(--fw-ease);
+}
+
+.fw-switch.on {
+  background: var(--fw-gold-a22);
+  border-color: var(--fw-gold-a38);
+}
+
+.fw-switch.on i {
+  background: var(--fw-gold);
+  transform: translateX(-16px);
+}
