@@ -10,6 +10,10 @@ describe('decide', () => {
     expect(decide({ exists: false }, { updatedAt: ago(5) }, NOW)).toBe('apply')
   })
 
+  it('a tombstone for a row the device never had is a delete, not a write', () => {
+    expect(decide({ exists: false }, { updatedAt: ago(5), deleted: true }, NOW)).toBe('delete-local')
+  })
+
   it('applies a newer server row and keeps a newer local one', () => {
     expect(decide({ exists: true, updatedAt: ago(30) }, { updatedAt: ago(5) }, NOW)).toBe('apply')
     expect(decide({ exists: true, updatedAt: ago(5) }, { updatedAt: ago(30) }, NOW)).toBe('keep-local')

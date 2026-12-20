@@ -59,8 +59,19 @@ export async function checkPin(pin: string, stored?: string): Promise<PinCheck> 
 
   if (stored.startsWith('pbkdf2$')) {
     const [, iter, salt, hash] = stored.split('$')
-    const candidate = await hashPin(pin, salt, Number(iter))
-    return { ok: safeEqual(candidate, stored), upgraded: undefined }
+    const iterations = Number(iter)
+    // a malformed or hostile stored value must fail closed, never throw
+    // (a throw here would leave the lock screen busy forever) and never
+    // ask PBKDF2 for an absurd amount of work
+    if (!salt || !hash || !Number.isInteger(iterations) || iterations < 1 || iterations > 2_000_000) {
+      return { ok: false }
+    }
+    try {
+      const candidate = await hashPin(pin, salt, iterations)
+      return { ok: safeEqual(candidate, stored), upgraded: undefined }
+    } catch {
+      return { ok: false }
+    }
   }
 
   // the first version: a bare SHA-256 of "freeway:" + pin
@@ -82,8 +93,21 @@ export const RELOCK_MS = 60_000
 const T_KEY = 'fw.lock.fails'
 const T_AT = 'fw.lock.last'
 
+const readNum = (key: string): number => {
+  try {
+    return Number(localStorage.getItem(key) ?? 0) || 0
+  } catch {
+    return 0
+  }
+}
+const writeNum = (key: string, value: number) => {
+  try {
+    localStorage.setItem(key, String(value))
+  } catch { /* storage unavailable: throttling is best-effort, the PIN still checks */ }
+}
+
 export function failedAttempts(): number {
-  return Number(localStorage.getItem(T_KEY) ?? 0) || 0
+  return Math.max(0, Math.floor(readNum(T_KEY)))
 }
 
 /** Every wrong PIN waits longer: 0, 2, 4, 8, 15, 30, 60 seconds, then a minute each. */
@@ -95,18 +119,22 @@ export function lockoutMs(fails: number): number {
 export function msUntilNextTry(now = Date.now()): number {
   const fails = failedAttempts()
   if (fails === 0) return 0
-  const last = Number(localStorage.getItem(T_AT) ?? 0) || 0
-  return Math.max(0, last + lockoutMs(fails) - now)
+  const last = readNum(T_AT)
+  // cap the wait at the step itself: a clock that jumped backwards must not
+  // lock the owner out for longer than the step they earned
+  return Math.min(lockoutMs(fails), Math.max(0, last + lockoutMs(fails) - now))
 }
 
 export function noteFailure(): number {
   const fails = failedAttempts() + 1
-  localStorage.setItem(T_KEY, String(fails))
-  localStorage.setItem(T_AT, String(Date.now()))
+  writeNum(T_KEY, fails)
+  writeNum(T_AT, Date.now())
   return fails
 }
 
 export function noteSuccess(): void {
-  localStorage.removeItem(T_KEY)
-  localStorage.removeItem(T_AT)
+  try {
+    localStorage.removeItem(T_KEY)
+    localStorage.removeItem(T_AT)
+  } catch { /* ignore */ }
 }

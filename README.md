@@ -48,9 +48,6 @@ FREE WAY stands on open-source projects, and their licences are respected in ful
 Every one of them is open source and actively maintained. `NOTICE` lists each project
 with its version, link and licence, and `THIRD_PARTY_LICENSES/` ships the licence texts.
 
-`NOTICE` lists every project with its version, link and licence, and
-`THIRD_PARTY_LICENSES/` ships the licence texts verbatim.
-
 ## Stack
 
 - TypeScript + React + Vite

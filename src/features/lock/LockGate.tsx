@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Icon } from '../../design/icons'
+import { Btn } from '../../design/primitives'
 import { useSettings } from '../../data/live'
 import { useUi } from '../../app/ui'
 import { saveSettings } from '../../data/repo'
+import { useAuth } from '../../auth'
 import { RELOCK_MS, checkPin, msUntilNextTry, noteFailure, noteSuccess } from '../../lock'
 import './lock.css'
 
@@ -39,6 +41,11 @@ export function LockScreen({ pin, onUnlock }: { pin: string; onUnlock: () => voi
   const [busy, setBusy] = useState(false)
   const [bad, setBad] = useState(0)
   const [msg, setMsg] = useState('')
+  const [forgot, setForgot] = useState(false)
+  const [password, setPassword] = useState('')
+  const user = useAuth(s => s.user)
+  const signIn = useAuth(s => s.signIn)
+  const timer = useRef<number | undefined>(undefined)
 
   const press = (d: string) => {
     if (busy) return
@@ -55,12 +62,12 @@ export function LockScreen({ pin, onUnlock }: { pin: string; onUnlock: () => voi
         return
       }
       setBusy(true)
-      const result = await checkPin(value, pin)
+      const result = await checkPin(value, pin).catch(() => ({ ok: false }))
       setBusy(false)
       if (result.ok) {
         noteSuccess()
         // an old single-hash PIN is upgraded the first time it is entered correctly
-        if (result.upgraded) void saveSettings({ pin: result.upgraded })
+        if ('upgraded' in result && result.upgraded) void saveSettings({ pin: result.upgraded })
         onUnlock()
         return
       }
@@ -72,10 +79,34 @@ export function LockScreen({ pin, onUnlock }: { pin: string; onUnlock: () => voi
     [pin, onUnlock]
   )
 
+  // A PIN is 4-6 digits, so checking the moment the 4th digit lands would
+  // reject every 5- and 6-digit PIN and count it as a failed attempt.
+  // Check on a short pause in typing, or immediately at 6.
   useEffect(() => {
     if (entry.length < 4) return
-    void check(entry)
+    if (entry.length >= 6) {
+      void check(entry)
+      return
+    }
+    timer.current = window.setTimeout(() => void check(entry), 900)
+    return () => window.clearTimeout(timer.current)
   }, [entry, check])
+
+  /** Forgot the PIN: the account password proves ownership, then the lock comes off. */
+  const recover = async () => {
+    if (busy || !user?.email || !password) return
+    setBusy(true)
+    setMsg('')
+    const r = await signIn(user.email, password).catch(() => ({ ok: false as const }))
+    setBusy(false)
+    if (!r.ok) {
+      setMsg('كلمة السر مش مظبوطة')
+      return
+    }
+    noteSuccess()
+    await saveSettings({ pin: undefined })
+    onUnlock()
+  }
 
   return (
     <div className="fw-lock">
@@ -122,9 +153,32 @@ export function LockScreen({ pin, onUnlock }: { pin: string; onUnlock: () => voi
         </button>
       </div>
 
-      <a className="fw-lock__forgot" href="reset.html">
-        نسيت الرقم؟
-      </a>
+      {forgot ? (
+        <>
+          <p className="fw-lock__hint">اكتب كلمة سر حسابك وهنشيل القفل</p>
+          <input
+            className="fw-input"
+            type="password"
+            value={password}
+            onChange={e => setPassword(e.target.value)}
+            placeholder="كلمة السر"
+            aria-label="كلمة السر"
+            autoComplete="current-password"
+            dir="ltr"
+          />
+          <Btn kind="primary" onClick={() => void recover()} disabled={busy || !password || !user?.email}>
+            {busy ? 'بتحقق…' : 'شيل القفل'}
+          </Btn>
+          {!user?.email && <p className="fw-lock__hint">مفيش حساب مفتوح على الجهاز ده</p>}
+          <button type="button" className="fw-lock__forgot" onClick={() => setForgot(false)}>
+            رجوع للرقم
+          </button>
+        </>
+      ) : (
+        <button type="button" className="fw-lock__forgot" onClick={() => setForgot(true)}>
+          نسيت الرقم؟
+        </button>
+      )}
     </div>
   )
 }

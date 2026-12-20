@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Icon } from '../../design/icons'
 import { Btn, Chip, Sheet } from '../../design/primitives'
 import { DateField } from '../../design/DateField'
+import { TimeField } from '../../design/TimeField'
 import { SwipeRow } from '../../design/swipe'
 import { useToast } from '../../app/toast'
 import { useSettings } from '../../data/live'
@@ -23,6 +24,7 @@ import {
   openNoteFile,
   removeTask,
   removeTemplate,
+  restoreTasks,
   saveTemplate,
   taskFiles,
   updateTask
@@ -32,16 +34,23 @@ import {
   RECURRENCE_LABEL,
   REMINDER_LABEL,
   blockersOf,
+  localDay,
   makesLoop,
   reminderFor,
   reminderLead,
+  shiftReminder,
   type ReminderLead
 } from './selectors'
 import './tasks.css'
 
 const PRIORITIES: Task['priority'][] = ['critical', 'high', 'medium', 'low']
 
-const dayOf = (iso?: string) => (iso ? iso.slice(0, 10) : '')
+const dayOf = (iso?: string) => localDay(iso) ?? ''
+const timeOf = (iso?: string) => {
+  if (!iso) return '10:00'
+  const d = new Date(iso)
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
 
 /** Keeping the time of day when only the date is edited avoids a silent 23:59 rewrite. */
 const withDay = (current: string | undefined, day: string): string | undefined => {
@@ -72,6 +81,9 @@ export default function TaskEditor({
   const [tplName, setTplName] = useState('')
   const [showTpl, setShowTpl] = useState(false)
   const [showBlockers, setShowBlockers] = useState(false)
+  const [blockerQuery, setBlockerQuery] = useState('')
+  const [tagsRaw, setTagsRaw] = useState(task.tags.join('، '))
+  const [showCustomReminder, setShowCustomReminder] = useState(false)
   const push = useToast(st => st.push)
   const settings = useSettings()
   const alertsOn = Boolean(settings?.notifications && settings?.notifTasks)
@@ -106,6 +118,8 @@ export default function TaskEditor({
         description: draft.description,
         priority: draft.priority,
         projectId: draft.projectId || undefined,
+        startAt: draft.startAt,
+        pinned: draft.pinned,
         dueAt: draft.dueAt,
         recurrence: draft.dueAt ? draft.recurrence : undefined,
         reminderAt: draft.dueAt ? draft.reminderAt : undefined,
@@ -115,15 +129,27 @@ export default function TaskEditor({
         subtasks: draft.subtasks
       })
       onClose()
+    } catch {
+      push('معرفناش نحفظ المهمة، جرّب تاني')
     } finally {
       setSaving(false)
     }
   }
 
   const drop = async () => {
+    const copy = { ...task, ...draft, title: draft.title.trim() || task.title }
     await removeTask(draft.id)
     onClose()
+    push('اتحذفت المهمة', { label: 'تراجع', run: () => void restoreTasks([copy]) })
   }
+
+  /** Moving the due date moves the reminder with it, same distance. */
+  const setDue = (dueAt: string | undefined) =>
+    patch({
+      dueAt,
+      reminderAt: dueAt ? shiftReminder(draft.dueAt, dueAt, draft.reminderAt) : undefined,
+      recurrence: dueAt ? draft.recurrence : undefined
+    })
 
   return (
     <Sheet open onClose={onClose} title="المهمة">
@@ -152,19 +178,68 @@ export default function TaskEditor({
           {draft.dueAt ? (
             <DateField
               value={dayOf(draft.dueAt)}
-              onChange={day => patch({ dueAt: withDay(draft.dueAt, day) })}
+              onChange={day => setDue(withDay(draft.dueAt, day))}
               label="تاريخ الاستحقاق"
             />
           ) : (
-            <Chip onClick={() => patch({ dueAt: withDay(undefined, ymd(new Date())) })}>حدد تاريخ</Chip>
+            <Chip onClick={() => setDue(withDay(undefined, ymd(new Date())))}>حدد تاريخ</Chip>
           )}
           {draft.dueAt && (
-            <button type="button" className="fw-editor__clear" onClick={() => patch({ dueAt: undefined })} aria-label="شيل الموعد">
+            <button type="button" className="fw-editor__clear" onClick={() => setDue(undefined)} aria-label="شيل الموعد">
               <Icon.close size={15} />
             </button>
           )}
         </div>
       </div>
+
+      <div className="fw-editor__row">
+        <span className="fw-editor__k">البداية</span>
+        <div className="fw-editor__line">
+          {draft.startAt ? (
+            <>
+              <DateField
+                value={dayOf(draft.startAt)}
+                onChange={day => patch({ startAt: withDay(draft.startAt, day) })}
+                label="تاريخ البداية"
+              />
+              <TimeField
+                value={timeOf(draft.startAt)}
+                label="وقت البداية"
+                onChange={hhmm => {
+                  const [h, m] = hhmm.split(':').map(Number)
+                  const d = new Date(draft.startAt!)
+                  d.setHours(h, m, 0, 0)
+                  patch({ startAt: d.toISOString() })
+                }}
+              />
+              <button
+                type="button"
+                className="fw-editor__clear"
+                onClick={() => patch({ startAt: undefined })}
+                aria-label="شيل البداية"
+              >
+                <Icon.close size={15} />
+              </button>
+            </>
+          ) : (
+            <Chip
+              onClick={() => {
+                const d = new Date()
+                d.setHours(10, 0, 0, 0)
+                patch({ startAt: d.toISOString() })
+              }}
+            >
+              حدد بداية
+            </Chip>
+          )}
+          <Chip tone={draft.pinned ? 'gold' : 'plain'} onClick={() => patch({ pinned: !draft.pinned })}>
+            {draft.pinned ? 'مثبتة فوق' : 'ثبّتها فوق'}
+          </Chip>
+        </div>
+      </div>
+      {draft.startAt && draft.dueAt && draft.startAt > draft.dueAt && (
+        <p className="fw-hint">البداية بعد الموعد النهائي، راجع التاريخين.</p>
+      )}
 
       <div className="fw-editor__row">
         <span className="fw-editor__k">تكرار</span>
@@ -176,7 +251,7 @@ export default function TaskEditor({
             <Chip
               key={freq}
               tone={draft.recurrence?.freq === freq ? 'gold' : 'plain'}
-              onClick={() => patch({ recurrence: { freq, interval: 1 } })}
+              onClick={() => patch({ recurrence: { ...draft.recurrence, freq, interval: draft.recurrence?.interval ?? 1 } })}
             >
               {RECURRENCE_LABEL[freq]}
             </Chip>
@@ -185,6 +260,47 @@ export default function TaskEditor({
       </div>
       {draft.recurrence && !draft.dueAt && (
         <p className="fw-hint">اختار تاريخ الاستحقاق الأول، والتكرار بيبدأ منه.</p>
+      )}
+      {draft.recurrence && draft.dueAt && (
+        <div className="fw-editor__line">
+          <span className="fw-meta">كل</span>
+          <input
+            type="number"
+            min={1}
+            max={30}
+            className="fw-input fw-input--sm"
+            value={draft.recurrence.interval}
+            aria-label="فاصل التكرار"
+            onChange={e => {
+              const n = Math.min(30, Math.max(1, Math.floor(Number(e.target.value)) || 1))
+              patch({ recurrence: { ...draft.recurrence!, interval: n } })
+            }}
+          />
+          <span className="fw-meta">
+            {draft.recurrence.freq === 'daily' ? 'يوم' : draft.recurrence.freq === 'weekly' ? 'أسبوع' : 'شهر'}
+          </span>
+          {draft.recurrence.until ? (
+            <>
+              <DateField
+                value={draft.recurrence.until.slice(0, 10)}
+                label="نهاية التكرار"
+                onChange={day => patch({ recurrence: { ...draft.recurrence!, until: day || undefined } })}
+              />
+              <button
+                type="button"
+                className="fw-editor__clear"
+                aria-label="شيل نهاية التكرار"
+                onClick={() => patch({ recurrence: { ...draft.recurrence!, until: undefined } })}
+              >
+                <Icon.close size={15} />
+              </button>
+            </>
+          ) : (
+            <Chip onClick={() => patch({ recurrence: { ...draft.recurrence!, until: dayOf(draft.dueAt) } })}>
+              لحد تاريخ
+            </Chip>
+          )}
+        </div>
       )}
 
       <div className="fw-editor__row">
@@ -199,11 +315,37 @@ export default function TaskEditor({
               {REMINDER_LABEL[k]}
             </Chip>
           ))}
-          <Chip tone={lead === 'custom' ? 'gold' : 'plain'} onClick={() => patch({ reminderAt: reminderFor(draft.dueAt, 'm10') })}>
+          <Chip
+            tone={lead === 'custom' || showCustomReminder ? 'gold' : 'plain'}
+            onClick={() => {
+              setShowCustomReminder(v => !v)
+              if (!draft.reminderAt && draft.dueAt)
+                patch({ reminderAt: reminderFor(draft.dueAt, 'h1') })
+            }}
+          >
             مخصص
           </Chip>
         </div>
       </div>
+      {(showCustomReminder || lead === 'custom') && draft.dueAt && draft.reminderAt && (
+        <div className="fw-editor__line">
+          <DateField
+            value={dayOf(draft.reminderAt)}
+            label="تاريخ التنبيه"
+            onChange={day => patch({ reminderAt: withDay(draft.reminderAt, day) })}
+          />
+          <TimeField
+            value={timeOf(draft.reminderAt)}
+            label="وقت التنبيه"
+            onChange={hhmm => {
+              const [h, m] = hhmm.split(':').map(Number)
+              const d = new Date(draft.reminderAt!)
+              d.setHours(h, m, 0, 0)
+              patch({ reminderAt: d.toISOString() })
+            }}
+          />
+        </div>
+      )}
       {!draft.dueAt && <p className="fw-hint">التنبيه بيتعلق بتاريخ الاستحقاق، فاختار الموعد الأول.</p>}
       {draft.dueAt && draft.reminderAt && (
         <p className="fw-hint">
@@ -231,9 +373,22 @@ export default function TaskEditor({
       </div>
       {showBlockers && (
         <div className="fw-picklist">
+          <input
+            className="fw-input fw-input--sm"
+            value={blockerQuery}
+            onChange={e => setBlockerQuery(e.target.value)}
+            placeholder="ابحث عن مهمة…"
+            aria-label="بحث في المهام المتاحة"
+          />
           {others
-            .filter(t => t.status !== 'done' && t.status !== 'archived' && !(draft.blockedBy ?? []).includes(t.id))
-            .slice(0, 12)
+            .filter(
+              t =>
+                t.status !== 'done' &&
+                t.status !== 'archived' &&
+                !(draft.blockedBy ?? []).includes(t.id) &&
+                t.title.includes(blockerQuery.trim())
+            )
+            .slice(0, 20)
             .map(t => (
               <button
                 type="button"
@@ -255,7 +410,8 @@ export default function TaskEditor({
             <Chip
               key={tp.id}
               tone="plain"
-              onClick={() =>
+              onClick={() => {
+                setTagsRaw(tp.tags.join('، '))
                 patch({
                   title: draft.title.trim() ? draft.title : tp.title,
                   description: tp.description,
@@ -264,7 +420,7 @@ export default function TaskEditor({
                   tags: tp.tags,
                   subtasks: tp.subtasks.map(title => ({ id: uid(), title, done: false }))
                 })
-              }
+              }}
             >
               {tp.name}
             </Chip>
@@ -326,7 +482,12 @@ export default function TaskEditor({
           step={5}
           className="fw-input fw-input--sm"
           value={draft.estimateMin ?? ''}
-          onChange={e => patch({ estimateMin: e.target.value ? Number(e.target.value) : undefined })}
+          onChange={e => {
+            const n = Number(e.target.value)
+            patch({
+              estimateMin: e.target.value && Number.isFinite(n) ? Math.min(10080, Math.max(0, Math.round(n))) : undefined
+            })
+          }}
           placeholder="دقايق"
           aria-label="المدة بالدقايق"
         />
@@ -355,15 +516,18 @@ export default function TaskEditor({
         <span className="fw-editor__k">وسوم</span>
         <input
           className="fw-input fw-input--sm"
-          value={draft.tags.join('، ')}
-          onChange={e =>
+          value={tagsRaw}
+          onChange={e => {
+            // the raw text stays as typed (trailing comma and all); the parsed
+            // tags ride along in the draft
+            setTagsRaw(e.target.value)
             patch({
               tags: e.target.value
                 .split(/[،,]/)
-                .map(s => s.trim())
+                .map(s => s.trim().replace(/^#+/, ''))
                 .filter(Boolean)
             })
-          }
+          }}
           placeholder="شغل، شخصي"
           aria-label="وسوم"
         />
@@ -393,7 +557,10 @@ export default function TaskEditor({
             <button
               type="button"
               className="fw-editor__clear"
-              onClick={() => patch({ subtasks: draft.subtasks.filter(x => x.id !== s.id) })}
+              onClick={e => {
+                e.preventDefault()
+                patch({ subtasks: draft.subtasks.filter(x => x.id !== s.id) })
+              }}
               aria-label={`شيل ${s.title}`}
             >
               <Icon.close size={14} />

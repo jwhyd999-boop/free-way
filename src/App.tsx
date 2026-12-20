@@ -8,7 +8,7 @@ import { syncWidget } from './widget'
 import { useNav, goBackOneStep, type ScreenName } from './nav'
 import { useT, Sheet, fmtDate } from './ui'
 import { TaskEditor } from './TaskEditor'
-import { recommend, today, ymd } from './core'
+import { recommend } from './core'
 import { listenOnce, parseQuickAdd } from './quickAdd'
 import { Dashboard } from './screens/Dashboard'
 import { Today } from './screens/Today'
@@ -118,7 +118,7 @@ function Palette() {
   const t = useT()
   const lang = useApp(s => s.settings.lang)
   const { palette, setPalette, setScreen, openTask, setPageId } = useNav()
-  const { tasks, pages, projects, settings } = useApp()
+  const { tasks, pages, settings } = useApp()
   const [q, setQ] = useState('')
   if (!palette) return null
   const query = q.trim().toLowerCase()
@@ -282,7 +282,7 @@ export default function App() {
   }
 
   if (!user) return <AuthScreen />
-  if (claimGate === 'needed') return <InviteGate />
+  if (claimGate !== 'ok') return <InviteGate />
   if (!user.profile.onboarded) return <ProfileStep />
 
   // the lock sits in front of everything except sign-in and onboarding

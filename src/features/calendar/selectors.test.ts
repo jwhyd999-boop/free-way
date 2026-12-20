@@ -210,3 +210,109 @@ describe('week grid geometry', () => {
     expect(slotBox(at(9), at(9)).height).toBe(28)
   })
 })
+
+import { agenda as agendaOf, conflictIds as clashIds, findConflicts as clashesFor, layoutDay, localDay } from './selectors'
+
+describe('recurrence over long ranges', () => {
+  it('a daily series created years ago still lands this week', () => {
+    const old: CalEvent = {
+      id: 'old',
+      title: 'دواء',
+      startAt: new Date(2023, 0, 1, 9).toISOString(),
+      endAt: new Date(2023, 0, 1, 9, 30).toISOString(),
+      locked: false,
+      recurrence: { freq: 'daily', interval: 1 }
+    }
+    const out = occurrencesOf(old, '2026-12-14', '2026-12-20')
+    expect(out).toHaveLength(7)
+    expect(localDay(out[0].startAt)).toBe('2026-12-14')
+  })
+
+  it('a monthly series stays anchored on the 31st', () => {
+    const e: CalEvent = {
+      id: 'rent',
+      title: 'إيجار',
+      startAt: new Date(2026, 0, 31, 10).toISOString(),
+      endAt: new Date(2026, 0, 31, 11).toISOString(),
+      locked: false,
+      recurrence: { freq: 'monthly', interval: 1 }
+    }
+    const days = occurrencesOf(e, '2026-02-01', '2026-04-30').map(o => localDay(o.startAt))
+    expect(days).toEqual(['2026-02-28', '2026-03-31', '2026-04-30'])
+  })
+
+  it('broken rows produce nothing instead of crashing', () => {
+    const bad = { id: 'x', title: 'x', startAt: 'junk', endAt: 'junk', locked: false }
+    expect(occurrencesOf(bad, '2026-12-01', '2026-12-31')).toEqual([])
+  })
+})
+
+describe('conflicts with recurrence', () => {
+  const weekly: CalEvent = {
+    id: 'w',
+    title: 'اجتماع أسبوعي',
+    startAt: new Date(2026, 10, 4, 10).toISOString(),
+    endAt: new Date(2026, 10, 4, 11).toISOString(),
+    locked: false,
+    recurrence: { freq: 'weekly', interval: 1 }
+  }
+  it('a slot clashes with a later occurrence, not only the first', () => {
+    const slot = {
+      startAt: new Date(2026, 11, 16, 10, 30).toISOString(),
+      endAt: new Date(2026, 11, 16, 11, 30).toISOString()
+    }
+    expect(clashesFor([weekly], slot).map(e => e.id)).toEqual(['w'])
+    expect(clashesFor([weekly], slot, 'w')).toEqual([])
+  })
+
+  it('marks recurring clashes inside a range', () => {
+    const other: CalEvent = {
+      id: 'o',
+      title: 'تاني',
+      startAt: new Date(2026, 11, 16, 10, 30).toISOString(),
+      endAt: new Date(2026, 11, 16, 11, 30).toISOString(),
+      locked: false
+    }
+    expect([...clashIds([weekly, other], '2026-12-14', '2026-12-20')].sort()).toEqual(['o', 'w'])
+  })
+})
+
+describe('agenda and dots agree', () => {
+  it('a task dots both its start day and its due day', () => {
+    const t = task({
+      id: 'span',
+      startAt: new Date(2026, 11, 16, 10).toISOString(),
+      dueAt: new Date(2026, 11, 18, 10).toISOString()
+    })
+    expect([...busyDays([], [t], '2026-12-14', '2026-12-20')].sort()).toEqual(['2026-12-16', '2026-12-18'])
+    expect(agendaOf([], [t], '2026-12-16', 5).map(d => d.date)).toEqual(['2026-12-16', '2026-12-18'])
+  })
+
+  it('an end before the start rolls to the next day', () => {
+    const { startAt, endAt } = eventTimes('2026-12-16', '23:00', '01:00')
+    expect(new Date(endAt).getTime()).toBeGreaterThan(new Date(startAt).getTime())
+    expect(new Date(endAt).getDate()).toBe(17)
+  })
+})
+
+describe('week grid lanes', () => {
+  it('overlapping events sit side by side, separate ones take the full width', () => {
+    const occ = (id: string, h1: number, h2: number) => ({
+      event: { id, title: id, startAt: '', endAt: '', locked: false },
+      startAt: new Date(2026, 11, 16, h1).toISOString(),
+      endAt: new Date(2026, 11, 16, h2).toISOString(),
+      key: id
+    })
+    const laid = layoutDay([occ('a', 9, 11), occ('b', 10, 12), occ('c', 13, 14)])
+    expect(laid.map(x => [x.occ.key, x.lane, x.lanes])).toEqual([
+      ['a', 0, 2],
+      ['b', 1, 2],
+      ['c', 0, 1]
+    ])
+  })
+
+  it('an event past midnight is clamped inside the grid', () => {
+    const box = slotBox(new Date(2026, 11, 16, 21).toISOString(), new Date(2026, 11, 17, 2).toISOString())
+    expect(box.top + box.height).toBeLessThanOrEqual(15 * 56)
+  })
+})

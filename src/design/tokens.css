@@ -1,183 +1,68 @@
 /* ============================================================
-   FREE WAY — design tokens (single source of truth)
-
-   Every value a component can use lives here. Nothing in
-   src/app, src/design or src/features writes a raw colour,
-   radius, shadow or duration. The old tree (src/screens,
-   src/styles.css, ...) keeps its own tokens until it is ported;
-   the two never share a variable name (this file is --fw-*).
+   FREE WAY — «مسار النور» (Waylight) design tokens
+   A unique identity drawn from the name: a lit path crossing
+   deep night ink. Signature amber-to-coral light, a cool teal
+   counter-light, porcelain daylight in light mode. Premium
+   material quality (translucency, hairlines, layered depth,
+   spring motion) with no borrowed assets, icons or typeface.
+   Token names are the public API; --fw-gold* stays as the name
+   of the signature accent for compatibility with feature CSS.
    ============================================================ */
-
 :root {
-  /* ---------- surfaces: graphite, never pure black ---------- */
-  --fw-bg-0: #06070a;
-  --fw-bg-1: #08090c;
-  --fw-bg-2: #0a0c10;
-  --fw-bg-3: #101319;
-
-  /* ---------- text: warm off-white, four steps ---------- */
-  --fw-txt: #f6f3ee;
-  --fw-txt-2: rgba(246, 243, 238, 0.72);
-  --fw-txt-3: rgba(246, 243, 238, 0.52);
-  --fw-txt-4: rgba(246, 243, 238, 0.34);
-
-  /* ---------- champagne accent ---------- */
-  --fw-gold: #f0be72;
-  --fw-gold-2: #e0a44b;
-  --fw-gold-3: #c5862f;
-  --fw-gold-4: #ffdca4;
-  --fw-gold-ink: #26190a;
-  --fw-gold-a06: rgba(240, 190, 114, 0.06);
-  --fw-gold-a12: rgba(240, 190, 114, 0.12);
-  --fw-gold-a22: rgba(240, 190, 114, 0.22);
-  --fw-gold-a38: rgba(240, 190, 114, 0.38);
-
-  /* ---------- signal colours, used sparingly ---------- */
-  --fw-green: #57dda6;
-  --fw-green-a10: rgba(87, 221, 166, 0.1);
-  --fw-green-a20: rgba(87, 221, 166, 0.2);
-  --fw-red: #ff8574;
-  --fw-red-a10: rgba(255, 133, 116, 0.1);
-  --fw-red-a22: rgba(255, 133, 116, 0.22);
-  --fw-blue: #7aa7ff;
-
-  /* ---------- hairlines: borders do the work, shadows separate ---------- */
-  --fw-stroke: rgba(255, 255, 255, 0.075);
-  --fw-stroke-2: rgba(255, 255, 255, 0.05);
-  --fw-stroke-3: rgba(255, 255, 255, 0.14);
-  --fw-fill-1: rgba(255, 255, 255, 0.045);
-  --fw-fill-2: rgba(255, 255, 255, 0.075);
-  --fw-fill-3: rgba(255, 255, 255, 0.12);
-
-  /* ---------- depth: three levels only ---------- */
-  --fw-shadow-card: 0 26px 48px -28px rgba(0, 0, 0, 0.95);
-  --fw-shadow-float: 0 18px 40px -18px rgba(0, 0, 0, 0.9);
-  --fw-inset-hi: inset 0 1px 0 rgba(255, 255, 255, 0.07);
-  --fw-glass-bg: linear-gradient(
-    158deg,
-    rgba(255, 255, 255, 0.085),
-    rgba(255, 255, 255, 0.018) 46%,
-    rgba(255, 255, 255, 0.042)
-  );
-  --fw-glass-blur: blur(22px) saturate(150%);
-
-  /* ---------- radii: cards carry a fold, chips are capsules ---------- */
-  --fw-r-card: 24px;
-  --fw-r-fold: 6px;
-  --fw-r-tile: 18px;
-  --fw-r-glass: 26px;
-  --fw-r-sheet: 28px;
-  --fw-r-btn: 14px;
-  --fw-r-pill: 99px;
-
-  /* ---------- type ---------- */
-  --fw-font: "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --fw-display: 34px;
-  --fw-title: 22px;
-  --fw-lead: 17px;
-  --fw-body: 15px;
-  --fw-meta: 13px;
-  --fw-micro: 11.5px;
-  --fw-tiny: 10px;
-  --fw-w-heavy: 700;
-  --fw-w-mid: 600;
-  --fw-w-base: 400;
-  --fw-track-display: -1.1px;
-  --fw-track-title: -0.5px;
-  --fw-track-lead: -0.3px;
-  --fw-track-flat: 0;
-
-  /* ---------- space: 4px base, fixed rhythm ---------- */
-  --fw-s1: 4px;
-  --fw-s2: 8px;
-  --fw-s3: 12px;
-  --fw-s4: 16px;
-  --fw-s5: 24px;
-  --fw-s6: 32px;
-  --fw-s7: 48px;
-  --fw-gutter: 16px;
-  --fw-card-pad: 20px;
-
-  /* ---------- motion ---------- */
-  --fw-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --fw-ease-in: cubic-bezier(0.4, 0, 1, 1);
-  --fw-dur-1: 120ms;
-  --fw-dur-2: 180ms;
-  --fw-dur-3: 260ms;
-  --fw-dur-4: 380ms;
-
-  /* ---------- deep surfaces: full-screen overlays, and the ink on gold ---------- */
-  --fw-deep-1: #171310;
-  --fw-deep-0: #08070a;
-  --fw-scrim: rgba(4, 5, 7, 0.62);
-  --fw-on-gold: #1a1206;
-
-  /* ---------- tab icons at rest ---------- */
-  /* the shelf icons at rest: a solid body with a lighter layer on top, so the
-     two-tone still reads at 22px instead of turning into one grey block */
-  --fw-tab-off: #6a6156;
-  --fw-tab-off-2: #b9ac97;
-
-  /* ---------- chrome ---------- */
-  --fw-shelf-h: 86px;
-  --fw-z-shelf: 40;
-  --fw-z-sheet: 60;
-  --fw-z-toast: 70;
+  color-scheme: dark;
+  --fw-bg-0:#05080f; --fw-bg-1:#070b14; --fw-bg-2:#0b111e; --fw-bg-3:#121a2b;
+  --fw-txt:#f4f7fc; --fw-txt-2:rgba(233,240,252,.74); --fw-txt-3:rgba(233,240,252,.55); --fw-txt-4:rgba(233,240,252,.38);
+  --fw-gold:#ffb454; --fw-gold-2:#ff8f3d; --fw-gold-3:#f06a2a; --fw-gold-4:#ffd9a0; --fw-gold-ink:#2a1503;
+  --fw-gold-a06:rgba(255,160,72,.07); --fw-gold-a10:rgba(255,160,72,.11); --fw-gold-a12:rgba(255,160,72,.14);
+  --fw-gold-a22:rgba(255,160,72,.26); --fw-gold-a38:rgba(255,160,72,.44);
+  --fw-accent-grad:linear-gradient(135deg,var(--fw-gold-4) 0%,var(--fw-gold) 34%,var(--fw-gold-2) 68%,var(--fw-gold-3) 100%);
+  --fw-teal:#35e0c8; --fw-teal-a12:rgba(53,224,200,.13); --fw-violet:#8b7cff;
+  --fw-green:#3fe0a5; --fw-green-a10:rgba(63,224,165,.11); --fw-green-a20:rgba(63,224,165,.22);
+  --fw-red:#ff8a7a; --fw-red-a10:rgba(255,138,122,.11); --fw-red-a22:rgba(255,138,122,.24);
+  --fw-blue:#6ea8ff;
+  --fw-stroke:rgba(190,212,255,.11); --fw-stroke-2:rgba(190,212,255,.07); --fw-stroke-3:rgba(220,233,255,.22);
+  --fw-fill-1:rgba(190,212,255,.05); --fw-fill-2:rgba(190,212,255,.085); --fw-fill-3:rgba(190,212,255,.14); --fw-fill-4:rgba(190,212,255,.2);
+  --fw-surface-2:#101827;
+  --fw-shadow-card:0 24px 48px -24px rgba(0,0,0,.72),0 2px 8px -2px rgba(0,0,0,.4);
+  --fw-shadow-float:0 20px 44px -16px rgba(0,0,0,.68),0 4px 14px -4px rgba(0,0,0,.45);
+  --fw-shadow-glow:0 14px 30px -10px var(--fw-gold-a38);
+  --fw-inset-hi:inset 0 1px 0 rgba(255,255,255,.1); --fw-inset-lo:inset 0 -1px 0 rgba(0,0,0,.28);
+  --fw-glass-bg:linear-gradient(155deg,rgba(255,255,255,.11),rgba(255,255,255,.035) 42%,rgba(140,180,255,.05) 78%,rgba(255,170,90,.045));
+  --fw-glass-blur:blur(24px) saturate(170%);
+  --fw-focus-ring:0 0 0 4px var(--fw-gold-a22);
+  --fw-r-card:28px; --fw-r-fold:8px; --fw-r-tile:20px; --fw-r-glass:30px; --fw-r-sheet:34px;
+  --fw-r-btn:999px; --fw-r-input:18px; --fw-r-pill:999px;
+  --fw-font:"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --fw-display:38px; --fw-title:24px; --fw-lead:17px; --fw-body:15px; --fw-meta:13px; --fw-micro:11.5px; --fw-tiny:10.5px;
+  --fw-w-heavy:700; --fw-w-mid:600; --fw-w-base:400;
+  /* Arabic-safe: negative tracking would fight letter joining */
+  --fw-track-display:0; --fw-track-title:0; --fw-track-lead:0; --fw-track-flat:0;
+  --fw-s1:4px; --fw-s2:8px; --fw-s3:12px; --fw-s4:16px; --fw-s5:24px; --fw-s6:32px; --fw-s7:48px;
+  --fw-gutter:18px; --fw-card-pad:20px;
+  --fw-ease:cubic-bezier(.32,.72,0,1); --fw-ease-spring:cubic-bezier(.34,1.4,.4,1); --fw-ease-in:cubic-bezier(.5,0,.9,.4);
+  --fw-dur-1:130ms; --fw-dur-2:210ms; --fw-dur-3:320ms; --fw-dur-4:460ms;
+  --fw-deep-1:#131a2a; --fw-deep-0:#05080f; --fw-scrim:rgba(3,6,12,.62); --fw-on-gold:#2a1503;
+  --fw-tab-off:#5d6b82; --fw-tab-off-2:#9fb0c9;
+  --fw-shelf-h:94px; --fw-z-shelf:40; --fw-z-sheet:60; --fw-z-toast:70;
 }
-
-/* Light theme: warm paper, graphite ink, the same champagne accent.
-   Selected on <html data-theme="light">, the same hook the old app uses. */
 [data-theme="light"] {
-  --fw-bg-0: #f4efe8;
-  --fw-bg-1: #fbf7f3;
-  --fw-bg-2: #ffffff;
-  --fw-bg-3: #f1ebe3;
-
-  --fw-txt: #1b1714;
-  --fw-txt-2: rgba(27, 23, 20, 0.72);
-  --fw-txt-3: rgba(27, 23, 20, 0.52);
-  --fw-txt-4: rgba(27, 23, 20, 0.36);
-
-  --fw-gold: #a8741f;
-  --fw-gold-2: #c98a2b;
-  --fw-gold-3: #8a5c14;
-  --fw-gold-4: #e6c489;
-  --fw-gold-ink: #fffaf1;
-  --fw-gold-a06: rgba(168, 116, 31, 0.06);
-  --fw-gold-a12: rgba(168, 116, 31, 0.12);
-  --fw-gold-a22: rgba(168, 116, 31, 0.2);
-  --fw-gold-a38: rgba(168, 116, 31, 0.34);
-
-  --fw-green: #1f8f66;
-  --fw-green-a10: rgba(31, 143, 102, 0.1);
-  --fw-green-a20: rgba(31, 143, 102, 0.2);
-  --fw-red: #b4341b;
-  --fw-red-a10: rgba(180, 52, 27, 0.08);
-  --fw-red-a22: rgba(180, 52, 27, 0.2);
-
-  --fw-stroke: rgba(27, 23, 20, 0.1);
-  --fw-stroke-2: rgba(27, 23, 20, 0.07);
-  --fw-stroke-3: rgba(27, 23, 20, 0.16);
-  --fw-fill-1: rgba(27, 23, 20, 0.04);
-  --fw-fill-2: rgba(27, 23, 20, 0.07);
-  --fw-fill-3: rgba(27, 23, 20, 0.11);
-
-  --fw-shadow-card: 0 18px 36px -26px rgba(60, 44, 26, 0.55);
-  --fw-shadow-float: 0 14px 30px -16px rgba(60, 44, 26, 0.45);
-  --fw-inset-hi: inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  --fw-glass-bg: linear-gradient(
-    158deg,
-    rgba(255, 255, 255, 0.92),
-    rgba(255, 255, 255, 0.72) 46%,
-    rgba(250, 244, 236, 0.86)
-  );
-
-  --fw-tab-off: #8d7c62;
-  --fw-tab-off-2: #cbb896;
-
-  /* the deepest surfaces are paper in daylight, and the ink on gold stays warm */
-  --fw-deep-1: #fffaf3;
-  --fw-deep-0: #f4efe8;
-  --fw-scrim: rgba(60, 44, 26, 0.32);
-  --fw-on-gold: #2a1d07;
+  color-scheme: light;
+  --fw-bg-0:#e9edf5; --fw-bg-1:#f4f6fb; --fw-bg-2:#ffffff; --fw-bg-3:#edf1f8;
+  --fw-txt:#0e1626; --fw-txt-2:rgba(14,22,38,.74); --fw-txt-3:rgba(14,22,38,.56); --fw-txt-4:rgba(14,22,38,.4);
+  --fw-gold:#a34d00; --fw-gold-2:#e07b24; --fw-gold-3:#c2540a; --fw-gold-4:#ffc98a; --fw-gold-ink:#2a1503;
+  --fw-gold-a06:rgba(224,123,36,.07); --fw-gold-a10:rgba(224,123,36,.11); --fw-gold-a12:rgba(224,123,36,.14);
+  --fw-gold-a22:rgba(224,123,36,.26); --fw-gold-a38:rgba(224,123,36,.42);
+  --fw-teal:#0b7c6c; --fw-teal-a12:rgba(11,124,108,.12); --fw-violet:#5a48d7;
+  --fw-green:#0e7c55; --fw-green-a10:rgba(14,124,85,.1); --fw-green-a20:rgba(14,124,85,.2);
+  --fw-red:#b3261e; --fw-red-a10:rgba(179,38,30,.08); --fw-red-a22:rgba(179,38,30,.2);
+  --fw-blue:#1d5fd6;
+  --fw-stroke:rgba(14,22,38,.1); --fw-stroke-2:rgba(14,22,38,.065); --fw-stroke-3:rgba(14,22,38,.18);
+  --fw-fill-1:rgba(14,22,38,.04); --fw-fill-2:rgba(14,22,38,.07); --fw-fill-3:rgba(14,22,38,.11); --fw-fill-4:rgba(14,22,38,.16);
+  --fw-surface-2:#eef2f9;
+  --fw-shadow-card:0 20px 40px -24px rgba(24,38,66,.35),0 2px 8px -2px rgba(24,38,66,.12);
+  --fw-shadow-float:0 18px 38px -16px rgba(24,38,66,.32),0 4px 14px -4px rgba(24,38,66,.14);
+  --fw-inset-hi:inset 0 1px 0 rgba(255,255,255,.95); --fw-inset-lo:inset 0 -1px 0 rgba(14,22,38,.06);
+  --fw-glass-bg:linear-gradient(155deg,rgba(255,255,255,.88),rgba(255,255,255,.62) 46%,rgba(238,244,255,.78));
+  --fw-tab-off:#7c8aa3; --fw-tab-off-2:#b3c0d6;
+  --fw-deep-1:#ffffff; --fw-deep-0:#e9edf5; --fw-scrim:rgba(20,30,52,.34); --fw-on-gold:#2a1503;
 }

@@ -82,3 +82,15 @@ Phosphor (MIT).
 
 The active shelf tab uses the `fill` weight, every other icon uses `duotone`.
 Same set, same licence (`@phosphor-icons/react`, MIT); no extra attribution.
+
+## Added 21 Dec 2026 (invite gate + search)
+
+| Package | Version | Licence | Used for |
+|---|---|---|---|
+| `fuse.js` | 7.5.0 | Apache-2.0 | typo-tolerant second pass in the search palette; exact Arabic matches still rank first |
+| `canvas-confetti` | 1.9.4 | ISC | small celebration when an invite code is redeemed; dynamically imported only at that moment, respects reduced-motion |
+| `@types/canvas-confetti` | 1.9.0 | MIT | types only, not shipped |
+
+Upstream projects: https://github.com/krisk/Fuse and
+https://github.com/catdad/canvas-confetti. Their licences and copyright stay
+with their authors; FREE WAY only depends on the published packages.

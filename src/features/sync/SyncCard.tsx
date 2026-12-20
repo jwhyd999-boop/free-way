@@ -3,7 +3,7 @@ import { db } from '../../core'
 import { Icon } from '../../design/icons'
 import { Btn, Card } from '../../design/primitives'
 import { flush } from '../../sync'
-import { clearDeadLetters, deadLetters } from '../../data/sync/queue'
+import { clearDeadLetters, deadLetters, requeueDeadLetters } from '../../data/sync/queue'
 import { useToast } from '../../app/toast'
 import { useState } from 'react'
 
@@ -19,7 +19,8 @@ export function useSyncState(): SyncState | undefined {
   return useLiveQuery(async () => {
     const [pending, dead] = await Promise.all([db.syncQueue.count(), db.syncDead.count()])
     const deadRows = dead ? await deadLetters() : []
-    return { pending, dead, lastError: deadRows[0]?.lastError }
+    const newest = [...deadRows].sort((a, b) => (b.buriedAt ?? '').localeCompare(a.buriedAt ?? ''))[0]
+    return { pending, dead, lastError: newest?.lastError }
   }, [], undefined)
 }
 
@@ -32,8 +33,10 @@ export function SyncCard() {
   const retry = async () => {
     setBusy(true)
     try {
+      // refused rows go back in the outbox first, or retry sends nothing
+      const requeued = await requeueDeadLetters()
       await flush()
-      push('جربت أبعت تاني')
+      push(requeued ? `رجّعت ${requeued} كتابة للطابور وجربت أبعتها` : 'جربت أبعت تاني')
     } finally {
       setBusy(false)
     }

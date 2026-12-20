@@ -1,4 +1,4 @@
-import { useMemo, useState, type ComponentType } from 'react'
+import { useState, type ComponentType } from 'react'
 import { useNavigate } from 'react-router'
 import { Icon } from '../../design/icons'
 import { Card, Empty, IconBtn, Ring, ScreenHead, SectionHead } from '../../design/primitives'
@@ -7,7 +7,7 @@ import { archiveHabit, createHabit, toggleHabit, updateHabit } from '../../data/
 import { useToast } from '../../app/toast'
 import { ymd, type Habit } from '../../core'
 import { HabitSheet } from './HabitSheet'
-import { bestStreak, sortHabits, todayTally, weeklyBars } from './selectors'
+import { bestLongestStreak, sortHabits, todayTally, weeklyBars } from './selectors'
 import './habits.css'
 
 const GLYPH: Record<string, ComponentType<{ size?: number }>> = {
@@ -26,18 +26,15 @@ export default function HabitsScreen() {
   const logs = useHabitLogs()
   const navigate = useNavigate()
   const push = useToast(s => s.push)
-  const now = useMemo(() => new Date(), [])
+  const now = new Date()
 
   const [sheet, setSheet] = useState<{ open: boolean; habit?: Habit }>({ open: false })
   const [week, setWeek] = useState<'week' | 'month'>('week')
 
-  const rows = useMemo(() => sortHabits(habits ?? [], logs ?? [], now), [habits, logs, now])
-  const tally = useMemo(() => todayTally(habits ?? [], logs ?? [], now), [habits, logs, now])
-  const bars = useMemo(
-    () => weeklyBars(habits ?? [], logs ?? [], now, week === 'week' ? 4 : 6),
-    [habits, logs, now, week]
-  )
-  const best = useMemo(() => bestStreak(habits ?? [], logs ?? [], now), [habits, logs, now])
+  const rows = sortHabits(habits ?? [], logs ?? [], now)
+  const tally = todayTally(habits ?? [], logs ?? [], now)
+  const bars = weeklyBars(habits ?? [], logs ?? [], now, week === 'week' ? 4 : 6)
+  const best = bestLongestStreak(habits ?? [], logs ?? [], now)
   const day = ymd(now)
 
   const save = async (patch: { name: string; icon: string; targetPerWeek: number; days: number[] }) => {
@@ -152,6 +149,8 @@ export default function HabitsScreen() {
                     <span className="fw-hcard__m">
                       {h.weekCount} من {h.target} هذا الأسبوع
                       {h.streak > 0 ? ` · ستريك ${h.streak} يوم` : ''}
+                      {` · التزام ${h.rate}% آخر ٣٠ يوم`}
+                      {!h.dueToday && !h.doneToday ? ' · مش دورها النهاردة' : ''}
                     </span>
                   </button>
                   <button

@@ -31,7 +31,7 @@ export interface RemoteState {
 }
 
 export function decide(local: LocalState, remote: RemoteState, now: Date): MergeDecision {
-  if (!local.exists) return 'apply'
+  if (!local.exists) return remote.deleted ? 'delete-local' : 'apply'
 
   const l = at(local.updatedAt)
   const r = at(remote.updatedAt)
@@ -58,7 +58,9 @@ export function reconcile<L>(
   map: (row: Record<string, unknown>) => L,
   idOf: (row: L) => string,
   updatedOf: (row: L) => string | undefined,
-  now: Date
+  now: Date,
+  /** when the local model carries no updatedAt, read the server's stamp off the raw row */
+  remoteUpdatedOf?: (raw: Record<string, unknown>) => string | undefined
 ): { writes: L[]; deletes: string[] } {
   const byId = new Map(localRows.map(r => [idOf(r), r]))
   const writes: L[] = []
@@ -70,7 +72,7 @@ export function reconcile<L>(
     const existing = byId.get(id)
     const verdict = decide(
       { exists: !!existing, updatedAt: existing ? updatedOf(existing) : undefined },
-      { updatedAt: updatedOf(incoming), deleted: !!raw.deleted_at },
+      { updatedAt: remoteUpdatedOf ? remoteUpdatedOf(raw) : updatedOf(incoming), deleted: !!raw.deleted_at },
       now
     )
     if (verdict === 'apply') writes.push(incoming)

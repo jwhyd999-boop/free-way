@@ -7,6 +7,8 @@
 import { ymd, type Task, type CalEvent, type Habit, type HabitLog } from '../../core'
 import type { MoneyAccount, Txn } from '../../money'
 import { totalBalance } from '../../money'
+import { localDay, occurrencesIn } from '../calendar/selectors'
+import { isBlocked } from '../tasks/selectors'
 
 const isOpen = (t: Task) => t.status !== 'done' && t.status !== 'archived'
 
@@ -23,6 +25,7 @@ const AR_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩']
 /** "16:30" on today's device clock reads as "4:30 م" in the UI. */
 export function timeLabel(iso: string): string {
   const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
   const h24 = d.getHours()
   const h = h24 % 12 === 0 ? 12 : h24 % 12
   const m = String(d.getMinutes()).padStart(2, '0')
@@ -56,14 +59,14 @@ export function dayStats(tasks: Task[], now: Date): DayStats {
   let overdue = 0
   for (const t of tasks) {
     if (t.status === 'archived') continue
-    const due = t.dueAt?.slice(0, 10)
-    const finishedToday = t.status === 'done' && t.completedAt?.slice(0, 10) === day
+    const due = localDay(t.dueAt)
+    const finishedToday = t.status === 'done' && localDay(t.completedAt) === day
     if (finishedToday) {
       done++
       continue
     }
     if (!isOpen(t)) continue
-    if (due === day) remaining++
+    if (due === day || localDay(t.startAt) === day) remaining++
     if (due && due < day) overdue++
   }
   const total = done + remaining
@@ -87,20 +90,21 @@ export function timeline(tasks: Task[], events: CalEvent[], now: Date): Timeline
   const day = ymd(now)
   const items: TimelineItem[] = []
 
-  for (const e of events) {
-    if (e.startAt.slice(0, 10) !== day) continue
+  // a recurring event is on today's plan on every occurrence, not only the
+  // day the series was created
+  for (const o of occurrencesIn(events, day, day)) {
     items.push({
-      id: e.id,
+      id: o.event.id,
       kind: 'event',
-      at: e.startAt,
-      title: e.title,
-      meta: e.locked ? 'موعد مثبّت' : 'موعد',
+      at: o.startAt,
+      title: o.event.title,
+      meta: o.event.locked ? 'موعد مثبّت' : `موعد · لحد ${timeLabel(o.endAt)}`,
       tone: 'plain'
     })
   }
 
   for (const t of tasks) {
-    if (!isOpen(t) || !t.startAt || t.startAt.slice(0, 10) !== day) continue
+    if (!isOpen(t) || !t.startAt || localDay(t.startAt) !== day) continue
     const mins = t.estimateMin ? `${t.estimateMin} دقيقة` : 'مهمة'
     items.push({
       id: t.id,
@@ -112,7 +116,7 @@ export function timeline(tasks: Task[], events: CalEvent[], now: Date): Timeline
     })
   }
 
-  return items.sort((a, b) => a.at.localeCompare(b.at))
+  return items.sort((a, b) => a.at.localeCompare(b.at) || a.title.localeCompare(b.title, 'ar'))
 }
 
 const PRIORITY_RANK: Record<Task['priority'], number> = { critical: 0, high: 1, medium: 2, low: 3 }
@@ -128,21 +132,27 @@ export function nextTask(tasks: Task[], now: Date): Task | null {
   if (open.length === 0) return null
 
   const bucket = (t: Task): number => {
-    const due = t.dueAt?.slice(0, 10)
+    const due = localDay(t.dueAt)
     if (due && due < day) return 0
-    if (due === day) return 1
+    if (due === day || localDay(t.startAt) === day) return 1
     if (t.status === 'doing') return 2
     return 3
   }
 
-  return [...open].sort((a, b) => {
+  // a task waiting on another one cannot be started, so it never leads while
+  // anything unblocked exists
+  const ready = open.filter(t => !isBlocked(t, tasks))
+  const pool = ready.length ? ready : open
+
+  return [...pool].sort((a, b) => {
     const byBucket = bucket(a) - bucket(b)
     if (byBucket !== 0) return byBucket
+    if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1
     const byPriority = PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]
     if (byPriority !== 0) return byPriority
     const ad = a.dueAt ?? a.startAt ?? '9999'
     const bd = b.dueAt ?? b.startAt ?? '9999'
-    return ad.localeCompare(bd)
+    return ad.localeCompare(bd) || a.order - b.order
   })[0]
 }
 
@@ -151,22 +161,37 @@ export interface HabitToday {
   name: string
   done: boolean
   pct: number
+  /** scheduled for today (or already ticked): off-day habits stay off the card */
+  dueToday: boolean
 }
 
-/** Today's habits with the ring value = this habit's last-7-day completion. */
+/** Today's habits with the ring value = completion over the days it was due. */
 export function habitsToday(habits: Habit[], logs: HabitLog[], now: Date): HabitToday[] {
   const day = ymd(now)
-  return habits.map(h => {
-    const mine = logs.filter(l => l.habitId === h.id)
-    const doneToday = mine.some(l => l.date.slice(0, 10) === day)
-    let hits = 0
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(now)
-      d.setDate(d.getDate() - i)
-      if (mine.some(l => l.date.slice(0, 10) === ymd(d))) hits++
-    }
-    return { id: h.id, name: h.name, done: doneToday, pct: Math.round((hits / 7) * 100) }
-  })
+  return habits
+    .filter(h => !h.archived)
+    .map(h => {
+      const mine = new Set(logs.filter(l => l.habitId === h.id).map(l => l.date.slice(0, 10)))
+      const doneToday = mine.has(day)
+      const scheduled = [...new Set((h.days ?? []).filter(d => d >= 0 && d <= 6))]
+      const isDueOn = (d: Date) => scheduled.length === 0 || scheduled.includes(d.getDay())
+      let hits = 0
+      let due = 0
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(now)
+        d.setDate(d.getDate() - i)
+        if (isDueOn(d) || mine.has(ymd(d))) due++
+        if (mine.has(ymd(d))) hits++
+      }
+      return {
+        id: h.id,
+        name: h.name,
+        done: doneToday,
+        pct: due === 0 ? 0 : Math.round((hits / due) * 100),
+        dueToday: isDueOn(now) || doneToday
+      }
+    })
+    .filter(h => h.dueToday)
 }
 
 export interface MoneyToday {

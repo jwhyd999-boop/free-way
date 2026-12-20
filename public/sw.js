@@ -3,7 +3,7 @@
 const VERSION = 'v3'
 const CACHE = 'freeway-' + VERSION
 
-self.addEventListener('install', e => {
+self.addEventListener('install', () => {
   self.skipWaiting()
 })
 

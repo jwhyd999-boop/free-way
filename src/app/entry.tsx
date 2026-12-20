@@ -19,6 +19,10 @@ setAuthHost({
 
 /* the outbox starts with the app: a write that never reaches the server is not saved.
    Wrapped, because a sync problem is not a reason to show a blank screen. */
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}) })
+}
+
 try {
   startSync()
 } catch (error) {
@@ -57,96 +61,41 @@ function Pending() {
 function Loading() {
   return (
     <div className="fw-pending">
+      <span className="fw-loading__orb" aria-hidden="true" />
       <span className="fw-pending__s">بتحمّل…</span>
     </div>
   )
 }
+
+const SCREENS = [
+  ['/today', TodayScreen],
+  ['/tasks', TasksScreen],
+  ['/money', MoneyScreen],
+  ['/calendar', CalendarScreen],
+  ['/boards', BoardsScreen],
+  ['/habits', HabitsScreen],
+  ['/focus', FocusScreen],
+  ['/settings', SettingsScreen],
+  ['/notes', NotesScreen],
+  ['/notes/:id', NoteEditor]
+] as const
 
 function Root() {
   return (
     <Routes>
       <Route element={<Shell />}>
         <Route index element={<Navigate to="/today" replace />} />
-        <Route
-          path="/today"
-          element={
-            <Suspense fallback={<Loading />}>
-              <TodayScreen />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/tasks"
-          element={
-            <Suspense fallback={<Loading />}>
-              <TasksScreen />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/money"
-          element={
-            <Suspense fallback={<Loading />}>
-              <MoneyScreen />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/calendar"
-          element={
-            <Suspense fallback={<Loading />}>
-              <CalendarScreen />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/boards"
-          element={
-            <Suspense fallback={<Loading />}>
-              <BoardsScreen />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/habits"
-          element={
-            <Suspense fallback={<Loading />}>
-              <HabitsScreen />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/focus"
-          element={
-            <Suspense fallback={<Loading />}>
-              <FocusScreen />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/settings"
-          element={
-            <Suspense fallback={<Loading />}>
-              <SettingsScreen />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/notes"
-          element={
-            <Suspense fallback={<Loading />}>
-              <NotesScreen />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/notes/:id"
-          element={
-            <Suspense fallback={<Loading />}>
-              <NoteEditor />
-            </Suspense>
-          }
-        />
+        {SCREENS.map(([path, Screen]) => (
+          <Route
+            key={path}
+            path={path}
+            element={
+              <Suspense fallback={<Loading />}>
+                <Screen />
+              </Suspense>
+            }
+          />
+        ))}
         <Route path="/:tab" element={<Pending />} />
       </Route>
     </Routes>

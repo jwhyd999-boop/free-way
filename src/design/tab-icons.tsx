@@ -15,9 +15,9 @@ export function TabIconDefs() {
     <svg width="0" height="0" aria-hidden="true" focusable="false" style={{ position: 'absolute' }}>
       <defs>
         <linearGradient id="fw-tab-grad" x1="0.15" y1="0" x2="0.75" y2="1">
-          <stop offset="0%" stopColor="#FFE7BC" />
-          <stop offset="52%" stopColor="#F0BE72" />
-          <stop offset="100%" stopColor="#C98A34" />
+          <stop offset="0%" stopColor="#FFE3B3" />
+          <stop offset="52%" stopColor="#FFB454" />
+          <stop offset="100%" stopColor="#F06A2A" />
         </linearGradient>
       </defs>
     </svg>

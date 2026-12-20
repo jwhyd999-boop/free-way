@@ -34,6 +34,7 @@ import {
   pushEvent,
   pushNote,
   pushProject,
+  pushSettings,
   pushTemplate,
   purgeAttachmentsFor,
   removeAttachment,
@@ -436,7 +437,11 @@ export async function removeSession(id: string): Promise<void> {
 
 export async function saveSettings(patch: Partial<Settings>): Promise<void> {
   const current = (await db.settings.get('app')) ?? defaultSettings
-  await db.settings.put({ ...current, ...patch, id: 'app' })
+  const next = { ...current, ...patch, id: 'app' as const }
+  await db.settings.put(next)
+  // settings sync like everything else (settingsRow strips the device PIN);
+  // without this a pull would overwrite every local change with the old copy
+  pushSettings(next)
 }
 
 /* ---------- files on a task or a note ---------- */

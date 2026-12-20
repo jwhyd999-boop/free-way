@@ -20,6 +20,10 @@ describe('egp', () => {
     expect(egp(20200)).toBe('20,200 ج.م')
     expect(egp(12.5)).toBe('12.50 ج.م')
   })
+  it('a negative balance looks negative', () => {
+    expect(egp(-1500)).toBe('−1,500 ج.م')
+    expect(egp(0)).toBe('0 ج.م')
+  })
 })
 
 describe('monthCells', () => {
@@ -57,6 +61,12 @@ describe('spendSeries', () => {
     expect(s.reduce((a, b) => a + b, 0)).toBe(220)
   })
 
+  it('buckets by local day, not by the UTC date slice', () => {
+    // 1am local today; in UTC+2 its ISO slice still says yesterday
+    const early = new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate(), 1, 0, 0)
+    const s = spendSeries([txn({ amount: 40, at: early.toISOString() })], NOW, 30)
+    expect(s[29]).toBe(40)
+  })
   it('is all zero when there is nothing to show', () => {
     expect(spendSeries([], NOW, 7)).toEqual([0, 0, 0, 0, 0, 0, 0])
   })
@@ -88,6 +98,15 @@ describe('budgetState', () => {
     expect(b.pct).toBe(40)
   })
 
+  it('only budgeted categories count against the budget', () => {
+    const b = budgetState(
+      [{ category: 'أكل', amount: 1000 }],
+      [txn({ amount: 300 }), txn({ id: 'z', amount: 5000, category: 'ترفيه' })],
+      NOW
+    )
+    expect(b.spent).toBe(300)
+    expect(b.pct).toBe(30)
+  })
   it('caps the bar at 100 when spending is over', () => {
     const b = budgetState([{ category: 'أكل', amount: 100 }], [txn({ amount: 400 })], NOW)
     expect(b.pct).toBe(100)

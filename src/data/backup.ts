@@ -66,7 +66,7 @@ export const projectSchema = z.object({
   color: text(40).optional().default(''),
   description: text().optional().default(''),
   columns: z
-    .array(z.object({ id, title: text(200), status }))
+    .array(z.object({ id, title: text(200), status, limit: z.number().int().min(0).max(10000).optional() }))
     .max(40)
     .optional()
     .default([]),
@@ -94,6 +94,7 @@ export const habitSchema = z.object({
   name: text(500),
   icon: text(40).optional().default('heart'),
   targetPerWeek: z.number().int().min(1).max(7).optional().default(7),
+  days: z.array(z.number().int().min(0).max(6)).max(7).optional(),
   archived: z.boolean().optional().default(false),
   createdAt: stamp,
   updatedAt: stamp.optional()
@@ -123,36 +124,214 @@ export const eventSchema = z.object({
   color: text(40).optional(),
   taskId: id.optional(),
   notes: text().optional(),
-  allDay: z.boolean().optional()
+  allDay: z.boolean().optional(),
+  calendarId: id.optional(),
+  recurrence: z
+    .object({
+      freq: z.enum(['daily', 'weekly', 'monthly', 'custom']),
+      interval: z.number().int().min(1).max(365),
+      weekdays: z.array(z.number().int().min(0).max(6)).max(7).optional(),
+      until: stamp.optional()
+    })
+    .optional(),
+  tz: text(80).optional(),
+  updatedAt: stamp.optional()
 })
 
+const bool = z.boolean().optional()
+const timeOfDay = z.string().regex(/^\d{1,2}:\d{2}$/).optional()
+
 export const settingsSchema = z.object({
+  id: z.literal('app').optional(),
   lang: z.enum(['ar', 'en']).optional(),
-  theme: z.string().max(40).optional(),
+  theme: z.enum(['light', 'dark', 'sand', 'sage', 'ocean', 'rose', 'graphite', 'midnight']).optional(),
+  themeChosen: bool,
+  offerSeen: bool,
+  offerSkips: z.number().int().min(0).max(1000).optional(),
+  offerClaimed: bool,
+  accent: z.string().max(40).optional(),
+  weekStart: z.union([z.literal(0), z.literal(6)]).optional(),
+  workStart: timeOfDay,
+  workEnd: timeOfDay,
+  reminderLead: z.string().max(20).optional(),
+  notifications: bool,
+  notifTasks: bool,
+  notifEvents: bool,
+  notifFocus: bool,
+  notifHabits: bool,
+  autoPlan: bool,
+  weights: z
+    .object({
+      urgency: z.number().finite().min(0).max(1000),
+      importance: z.number().finite().min(0).max(1000),
+      time: z.number().finite().min(0).max(1000),
+      goal: z.number().finite().min(0).max(1000),
+      context: z.number().finite().min(0).max(1000)
+    })
+    .optional(),
+  widgets: z.array(z.object({ id: text(60), hidden: z.boolean() })).max(50).optional(),
+  focusPreset: z.enum(['25/5', '50/10', 'custom']).optional(),
   focusMinutes: z.number().int().min(1).max(240).optional(),
   breakMinutes: z.number().int().min(1).max(120).optional(),
   dailyFocusTarget: z.number().int().min(0).max(1440).optional(),
+  calendars: z
+    .array(z.object({ id: text(60), name: text(200), color: text(40) }))
+    .max(50)
+    .optional(),
+  hiddenCalendars: z.array(text(60)).max(50).optional(),
+  boardTemplates: z
+    .array(
+      z.object({
+        id,
+        name: text(500),
+        columns: z.array(z.object({ id, title: text(200), status })).max(40)
+      })
+    )
+    .max(100)
+    .optional(),
+  // accepted so an old file still parses; restore never writes it back
   pin: z.string().max(300).optional()
 })
 
-/** Rows we do not model yet still have to be rows: an id and nothing huge. */
-const looseRow = z.record(z.string(), z.unknown())
+/* ---- money: the backup is "everything the app holds", money included ---- */
+const amount = z.number().finite().min(-1e12).max(1e12)
+const positiveAmount = z.number().finite().positive().max(1e12)
 
+export const moneyAccountSchema = z.object({
+  id,
+  name: text(500),
+  kind: z.enum(['cash', 'bank', 'wallet']),
+  start: amount,
+  createdAt: stamp,
+  updatedAt: stamp.optional()
+})
+
+export const txnSchema = z.object({
+  id,
+  accountId: id,
+  toAccountId: id.optional(),
+  kind: z.enum(['in', 'out', 'move']),
+  amount: positiveAmount,
+  category: text(200),
+  note: text(2000).optional(),
+  tags: tags.optional(),
+  at: stamp,
+  updatedAt: stamp.optional()
+})
+
+export const budgetSchema = z.object({
+  category: text(200).min(1),
+  amount: positiveAmount,
+  updatedAt: stamp.optional()
+})
+
+export const recurringSchema = z.object({
+  id,
+  accountId: id,
+  kind: z.enum(['in', 'out']),
+  amount: positiveAmount,
+  category: text(200),
+  note: text(2000).optional(),
+  freq: z.enum(['daily', 'weekly', 'monthly']),
+  startOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  lastOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  active: z.boolean(),
+  createdAt: stamp,
+  updatedAt: stamp
+})
+
+export const moneyGoalSchema = z.object({
+  id,
+  name: text(500),
+  target: positiveAmount,
+  accountId: id,
+  deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  createdAt: stamp,
+  updatedAt: stamp
+})
+
+export const templateSchema = z.object({
+  id,
+  name: text(500),
+  title: text(2000),
+  description: text().optional().default(''),
+  priority,
+  estimateMin: z.number().finite().min(0).max(100_000).optional(),
+  tags: tags.optional().default([]),
+  subtasks: z.array(text(500)).max(500).optional().default([]),
+  createdAt: stamp,
+  updatedAt: stamp.optional()
+})
+
+export const attachmentSchema = z.object({
+  id,
+  ownerType: z.enum(['task', 'page']),
+  ownerId: id,
+  name: text(1000),
+  mime: text(200),
+  size: z.number().finite().min(0).max(1e12),
+  path: text(2000).optional(),
+  createdAt: stamp,
+  updatedAt: stamp.optional()
+})
+
+export const goalSchema = z.object({
+  id,
+  title: text(2000),
+  description: text().optional().default(''),
+  dueAt: stamp.optional(),
+  taskIds: z.array(id).max(1000).optional().default([]),
+  milestones: z
+    .array(z.object({ id, title: text(500), done: z.boolean() }))
+    .max(500)
+    .optional()
+    .default([]),
+  createdAt: stamp
+})
+
+export const viewSchema = z.object({
+  id,
+  name: text(500),
+  type: z.enum(['table', 'board', 'list', 'calendar']),
+  filters: z
+    .object({
+      status: z.array(status).max(6).optional(),
+      priority: z.array(priority).max(4).optional(),
+      projectId: id.optional(),
+      tag: text(200).optional(),
+      search: text(500).optional()
+    })
+    .optional()
+    .default({}),
+  sort: z.enum(['priority', 'due', 'created', 'title']),
+  groupBy: z.enum(['none', 'status', 'priority', 'project'])
+})
+
+/**
+ * Every table is optional and stays absent when the file does not carry it:
+ * restoring an old backup must not wipe tables the file never knew about
+ * (money, above all). Presence in the file is what gets replaced.
+ */
 export const backupSchema = z.object({
   version: z.number().int().min(1).max(99).optional(),
   exportedAt: stamp.optional(),
-  tasks: z.array(taskSchema).max(LIMITS.rows).optional().default([]),
-  projects: z.array(projectSchema).max(LIMITS.rows).optional().default([]),
-  pages: z.array(pageSchema).max(LIMITS.rows).optional().default([]),
-  habits: z.array(habitSchema).max(LIMITS.rows).optional().default([]),
-  habitLogs: z.array(habitLogSchema).max(LIMITS.rows).optional().default([]),
-  sessions: z.array(sessionSchema).max(LIMITS.rows).optional().default([]),
-  events: z.array(eventSchema).max(LIMITS.rows).optional().default([]),
+  tasks: z.array(taskSchema).max(LIMITS.rows).optional(),
+  projects: z.array(projectSchema).max(LIMITS.rows).optional(),
+  pages: z.array(pageSchema).max(LIMITS.rows).optional(),
+  habits: z.array(habitSchema).max(LIMITS.rows).optional(),
+  habitLogs: z.array(habitLogSchema).max(LIMITS.rows).optional(),
+  sessions: z.array(sessionSchema).max(LIMITS.rows).optional(),
+  events: z.array(eventSchema).max(LIMITS.rows).optional(),
   settings: settingsSchema.optional(),
-  goals: z.array(looseRow).max(LIMITS.rows).optional().default([]),
-  views: z.array(looseRow).max(LIMITS.rows).optional().default([]),
-  attachments: z.array(looseRow).max(LIMITS.rows).optional().default([]),
-  templates: z.array(looseRow).max(LIMITS.rows).optional().default([])
+  goals: z.array(goalSchema).max(LIMITS.rows).optional(),
+  views: z.array(viewSchema).max(LIMITS.rows).optional(),
+  attachments: z.array(attachmentSchema).max(LIMITS.rows).optional(),
+  templates: z.array(templateSchema).max(LIMITS.rows).optional(),
+  moneyAccounts: z.array(moneyAccountSchema).max(LIMITS.rows).optional(),
+  moneyTxns: z.array(txnSchema).max(LIMITS.rows).optional(),
+  moneyBudgets: z.array(budgetSchema).max(LIMITS.rows).optional(),
+  moneyRecurring: z.array(recurringSchema).max(LIMITS.rows).optional(),
+  moneyGoals: z.array(moneyGoalSchema).max(LIMITS.rows).optional()
 })
 
 export type Backup = z.infer<typeof backupSchema>
@@ -180,7 +359,12 @@ const LABEL: Record<string, string> = {
   goals: 'الأهداف',
   views: 'العروض',
   attachments: 'المرفقات',
-  templates: 'القوالب'
+  templates: 'القوالب',
+  moneyAccounts: 'حسابات الفلوس',
+  moneyTxns: 'حركات الفلوس',
+  moneyBudgets: 'الميزانيات',
+  moneyRecurring: 'الحركات المتكررة',
+  moneyGoals: 'أهداف الادخار'
 }
 
 const KNOWN = Object.keys(LABEL)
@@ -219,6 +403,20 @@ export function parseBackup(raw: string): BackupResult {
   }
 
   const data = parsed.data
+  // duplicate ids would silently overwrite each other on restore
+  for (const key of KNOWN) {
+    const rows = (data as Record<string, unknown>)[key]
+    if (!Array.isArray(rows)) continue
+    const seenIds = new Set<string>()
+    for (const row of rows as Record<string, unknown>[]) {
+      const rowId = String(row.id ?? row.category ?? '')
+      if (!rowId) continue
+      if (seenIds.has(rowId)) {
+        return { ok: false, errors: [`${LABEL[key] ?? key}: فيه صف مكرر بنفس المعرف.`], ignored, counts }
+      }
+      seenIds.add(rowId)
+    }
+  }
   for (const key of KNOWN) {
     const value = (data as Record<string, unknown>)[key]
     if (Array.isArray(value)) counts[key] = value.length

@@ -34,7 +34,6 @@ export interface QuickAdd {
   matched: string[]
 }
 
-const pad = (n: number) => String(n).padStart(2, '0')
 
 export function parseQuickAdd(raw: string, now: Date = new Date()): QuickAdd {
   let text = normaliseDigits(raw).trim()

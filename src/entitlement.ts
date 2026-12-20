@@ -6,9 +6,7 @@ import { useEffect, useState } from 'react'
 import { inviteSummary, isValidCode, normaliseCode } from './cloud'
 
 export const TOTAL_SPOTS = 10
-export const WHATSAPP_NUMBER = '201282676848'
-export const WHATSAPP_TEXT = 'مساء الخير كنت حابب اشترك ف الابليكيشن..'
-export const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_TEXT)}`
+export { WHATSAPP_NUMBER, WHATSAPP_URL } from './invite'
 
 export { isValidCode, normaliseCode }
 
@@ -18,7 +16,8 @@ export interface SpotsState { left: number; used: number; total: number; live: b
 export async function spots(): Promise<SpotsState> {
   const s = await inviteSummary()
   if (!s) return { left: 0, used: 0, total: TOTAL_SPOTS, live: false }
-  return { left: Math.max(0, s.left), used: s.used, total: s.total || TOTAL_SPOTS, live: true }
+  const total = s.total || TOTAL_SPOTS
+  return { left: Math.min(total, Math.max(0, s.left)), used: Math.min(total, Math.max(0, s.used)), total, live: true }
 }
 
 export async function spotsLeft(): Promise<number> {

@@ -16,6 +16,8 @@ import {
   columnFromX,
   clock,
   hhmmOf,
+  layoutDay,
+  localDay,
   minutesFromY,
   slotBox,
   type Occurrence
@@ -23,7 +25,7 @@ import {
 
 type Drag =
   | { kind: 'new'; date: string; from: number; to: number }
-  | { kind: 'move'; occ: Occurrence; from: number; to: number; column: number }
+  | { kind: 'move'; occ: Occurrence; from: number; to: number; column: number; grab: number }
   | { kind: 'resize'; occ: Occurrence; from: number; to: number }
 
 export default function WeekGrid({
@@ -47,7 +49,7 @@ export default function WeekGrid({
   const cols = useRef<HTMLDivElement | null>(null)
   const hours = Array.from({ length: GRID_END_HOUR - GRID_START_HOUR }, (_, i) => GRID_START_HOUR + i)
 
-  const byDay = (date: string) => occurrences.filter(o => o.startAt.slice(0, 10) === date)
+  const byDay = (date: string) => layoutDay(occurrences.filter(o => localDay(o.startAt) === date))
 
   // the pointer can leave the column it started on, so the drag listens on the window
   useEffect(() => {
@@ -66,23 +68,30 @@ export default function WeekGrid({
         return
       }
       const column = columnFromX(e.clientX - box.left, box.width, dates.length)
-      setDrag({ ...drag, to: at, column })
+      setDrag({ ...drag, to: at - drag.grab, column })
     }
 
     const onPointerUp = () => {
       if (drag.kind === 'new') onCreate(drag.date, hhmmOf(drag.from), hhmmOf(drag.to))
-      if (drag.kind === 'move') onMove(drag.occ, dates[drag.column], hhmmOf(drag.to))
-      if (drag.kind === 'resize') onResize(drag.occ, hhmmOf(drag.to))
+      // a plain tap on an event opens it; it does not rewrite it in place
+      if (drag.kind === 'move' && (drag.to !== drag.from || dates[drag.column] !== localDay(drag.occ.startAt)))
+        onMove(drag.occ, dates[drag.column], hhmmOf(drag.to))
+      if (drag.kind === 'resize') {
+        const end = new Date(drag.occ.endAt)
+        if (drag.to !== end.getHours() * 60 + end.getMinutes()) onResize(drag.occ, hhmmOf(drag.to))
+      }
       setDrag(null)
     }
+    // a cancelled pointer (the system took the gesture) commits nothing
+    const onPointerCancel = () => setDrag(null)
 
     window.addEventListener('pointermove', onPointerMove)
     window.addEventListener('pointerup', onPointerUp)
-    window.addEventListener('pointercancel', onPointerUp)
+    window.addEventListener('pointercancel', onPointerCancel)
     return () => {
       window.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('pointerup', onPointerUp)
-      window.removeEventListener('pointercancel', onPointerUp)
+      window.removeEventListener('pointercancel', onPointerCancel)
     }
   }, [drag, dates, onCreate, onMove, onResize])
 
@@ -97,8 +106,10 @@ export default function WeekGrid({
     const box = cols.current?.getBoundingClientRect()
     const fallback = new Date(occ.startAt)
     const at = box ? minutesFromY(e.clientY - box.top) : fallback.getHours() * 60 + fallback.getMinutes()
-    const column = Math.max(0, dates.indexOf(occ.startAt.slice(0, 10)))
-    setDrag({ kind: 'move', occ, from: at, to: at, column })
+    const column = Math.max(0, dates.indexOf(localDay(occ.startAt) ?? ''))
+    const startMin = fallback.getHours() * 60 + fallback.getMinutes()
+    // keep the grab point inside the event, so it does not jump to the pointer
+    setDrag({ kind: 'move', occ, from: startMin, to: startMin, column, grab: at - startMin })
   }
 
   const startResize = (e: React.PointerEvent<HTMLButtonElement>, occ: Occurrence) => {
@@ -143,7 +154,7 @@ export default function WeekGrid({
               />
             )}
 
-            {byDay(date).map(occ => {
+            {byDay(date).map(({ occ, lane, lanes }) => {
               const box = slotBox(occ.startAt, occ.endAt)
               const moving = drag?.kind === 'move' && drag.occ.key === occ.key
               return (
@@ -153,6 +164,8 @@ export default function WeekGrid({
                   style={{
                     top: box.top,
                     height: box.height,
+                    insetInlineStart: `${(lane / lanes) * 100}%`,
+                    insetInlineEnd: `${((lanes - lane - 1) / lanes) * 100}%`,
                     ...(moving ? { transform: `translateY(${((drag.to - drag.from) / 60) * HOUR_PX}px)` } : {})
                   }}
                 >

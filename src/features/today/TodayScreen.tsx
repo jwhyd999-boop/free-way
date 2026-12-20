@@ -62,15 +62,15 @@ export default function TodayScreen() {
   const logs = useHabitLogs()
   const money = useMoney()
 
-  const now = useMemo(() => new Date(), [])
+  const now = new Date()
   const day = ymd(now)
 
   const name = displayName(user?.profile?.name, 'ar', user?.profile?.nameAr)
-  const stats = useMemo(() => dayStats(tasks ?? [], now), [tasks, now])
-  const next = useMemo(() => nextTask(tasks ?? [], now), [tasks, now])
-  const plan = useMemo(() => timeline(tasks ?? [], events ?? [], now), [tasks, events, now])
-  const habitRows = useMemo(() => habitsToday(habits ?? [], logs ?? [], now), [habits, logs, now])
-  const cash = useMemo(() => moneyToday(money?.accounts ?? [], money?.txns ?? [], now), [money, now])
+  const stats = dayStats(tasks ?? [], now)
+  const next = nextTask(tasks ?? [], now)
+  const plan = timeline(tasks ?? [], events ?? [], now)
+  const habitRows = habitsToday(habits ?? [], logs ?? [], now)
+  const cash = moneyToday(money?.accounts ?? [], money?.txns ?? [], now)
 
   const loading = tasks === undefined || events === undefined
 
@@ -91,7 +91,7 @@ export default function TodayScreen() {
           <div className="fw-hero__title">{next.title}</div>
           <div className="fw-hero__meta">
             <Chip>{PRIORITY_LABEL[next.priority] ?? 'متوسطة'}</Chip>
-            {next.tags.slice(0, 2).map(tag => (
+            {[...new Set(next.tags)].slice(0, 2).map(tag => (
               <Chip key={tag}>{tag}</Chip>
             ))}
             {next.subtasks.length > 0 && (
@@ -101,10 +101,17 @@ export default function TodayScreen() {
             )}
           </div>
           <div className="fw-hero__acts">
-            <Btn kind="primary" onClick={() => void setTaskStatus(next.id, 'doing')}>
-              <Icon.play size={16} />
-              ابدأ
-            </Btn>
+            {next.status === 'doing' ? (
+              <Btn kind="primary" onClick={() => navigate('/focus')}>
+                <Icon.timer size={16} />
+                شغالة — روح للتركيز
+              </Btn>
+            ) : (
+              <Btn kind="primary" onClick={() => void setTaskStatus(next.id, 'doing')}>
+                <Icon.play size={16} />
+                ابدأ
+              </Btn>
+            )}
             <Btn kind="ghost" onClick={() => void setTaskStatus(next.id, 'done')}>
               <Icon.check size={16} />
               خلّصتها
@@ -158,14 +165,19 @@ export default function TodayScreen() {
       ) : (
         <Card className="fw-plan">
           {plan.map(item => (
-            <div className="fw-plan__row" key={item.id}>
+            <button
+              type="button"
+              className="fw-plan__row"
+              key={`${item.kind}:${item.id}`}
+              onClick={() => navigate(item.kind === 'event' ? '/calendar' : '/tasks')}
+            >
               <span className="fw-plan__h fw-num">{timeLabel(item.at)}</span>
               <span className={`fw-plan__bar${item.tone === 'gold' ? ' is-gold' : ''}`} />
               <span className="fw-plan__tx">
                 <span className="fw-plan__tt">{item.title}</span>
                 <span className="fw-plan__mm">{item.meta}</span>
               </span>
-            </div>
+            </button>
           ))}
         </Card>
       )}
@@ -296,7 +308,7 @@ export default function TodayScreen() {
                 onClick={() => {
                   if (!settings) return
                   const next = rows.map(r => (r.id === w.id ? { ...r, hidden: !r.hidden } : r))
-                  void saveSettings({ ...settings, widgets: widgetsPatch(next) })
+                  void saveSettings({ widgets: widgetsPatch(next) })
                 }}
               >
                 {w.hidden ? '○' : '●'}
@@ -312,7 +324,7 @@ export default function TodayScreen() {
                 disabled={i === 0}
                 onClick={() => {
                   if (!settings) return
-                  void saveSettings({ ...settings, widgets: widgetsPatch(moveWidget(rows, w.id, -1)) })
+                  void saveSettings({ widgets: widgetsPatch(moveWidget(rows, w.id, -1)) })
                 }}
               >
                 ↑
@@ -324,7 +336,7 @@ export default function TodayScreen() {
                 disabled={i === rows.length - 1}
                 onClick={() => {
                   if (!settings) return
-                  void saveSettings({ ...settings, widgets: widgetsPatch(moveWidget(rows, w.id, 1)) })
+                  void saveSettings({ widgets: widgetsPatch(moveWidget(rows, w.id, 1)) })
                 }}
               >
                 ↓

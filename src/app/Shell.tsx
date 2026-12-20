@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import type { ReactElement } from 'react'
 import { Icon } from '../design/icons'
@@ -7,8 +7,8 @@ import { Btn, Chip, Sheet, cn } from '../design/primitives'
 import { createTask } from '../data/repo'
 import { useUi } from './ui'
 import { Toasts } from './toast.tsx'
-import Palette from '../features/search/Palette'
-import { OfferScreen } from '../features/offer/OfferScreen'
+const Palette = lazy(() => import('../features/search/Palette'))
+const OfferScreen = lazy(() => import('../features/offer/OfferScreen').then(m => ({ default: m.OfferScreen })))
 import { LockScreen, useLock } from '../features/lock/LockGate'
 import { AuthGate } from '../features/auth/AuthGate'
 import { useEvents, useHabits, useSettings, useTasks } from '../data/live'
@@ -176,12 +176,36 @@ export default function Shell() {
       </nav>
 
       <QuickAdd />
-      <Palette />
+      <PaletteGate />
       <OfferGate />
       <Toasts />
       <TabIconDefs />
       </div>
     </AuthGate>
+  )
+}
+
+
+/** Search subscribes to every table, so it only mounts when opened. Ctrl-K lives here. */
+function PaletteGate() {
+  const open = useUi(s => s.palette)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        const ui = useUi.getState()
+        if (ui.palette) ui.closePalette()
+        else ui.openPalette()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+  if (!open) return null
+  return (
+    <Suspense fallback={null}>
+      <Palette />
+    </Suspense>
   )
 }
 
@@ -199,5 +223,10 @@ function OfferGate() {
     return () => window.clearTimeout(id)
   }, [settings])
 
-  return <OfferScreen open={open} onClose={() => setOpen(false)} />
+  if (!open) return null
+  return (
+    <Suspense fallback={null}>
+      <OfferScreen open={open} onClose={() => setOpen(false)} />
+    </Suspense>
+  )
 }

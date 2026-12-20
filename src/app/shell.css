@@ -1,133 +1,57 @@
-/* ============================================================
-   FREE WAY — app shell: the shelf (bottom bar) and chrome.
-   Values come from tokens only; no colour is written here.
-   ============================================================ */
-
-.fw-shelf {
-  position: relative;
-  z-index: var(--fw-z-shelf);
-  flex: 0 0 auto;
-  height: calc(var(--fw-shelf-h) + env(safe-area-inset-bottom));
-  padding: 8px 8px env(safe-area-inset-bottom);
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 2px;
-  background: linear-gradient(180deg, var(--fw-fill-1), var(--fw-bg-1) 52%);
-  border-top: 1px solid var(--fw-stroke-2);
-  -webkit-backdrop-filter: blur(26px) saturate(160%);
-  backdrop-filter: blur(26px) saturate(160%);
+/* FREE WAY — shell chrome: a floating glass dock, not a bar.
+   The dock hovers above the page with the lit FAB at its centre;
+   the active tab sits in an amber pill. Tokens only. */
+.fw-shelf{
+  position:relative;z-index:var(--fw-z-shelf);flex:0 0 auto;
+  margin:0 12px calc(10px + env(safe-area-inset-bottom));
+  height:72px;padding:7px 8px;
+  display:flex;align-items:stretch;justify-content:space-between;gap:2px;
+  background:var(--fw-glass-bg);border:1px solid var(--fw-stroke);border-radius:26px;
+  box-shadow:var(--fw-inset-hi),var(--fw-inset-lo),var(--fw-shadow-float);
+  -webkit-backdrop-filter:var(--fw-glass-blur);backdrop-filter:var(--fw-glass-blur);
 }
-
-[data-theme="light"] .fw-shelf {
-  background: linear-gradient(180deg, rgba(251, 247, 243, 0.72), rgba(246, 240, 232, 0.97) 52%);
+.fw-shelf::after{content:"";position:absolute;top:0;left:16%;right:16%;height:1px;border-radius:2px;
+  background:linear-gradient(90deg,transparent,var(--fw-stroke-3),transparent);pointer-events:none}
+.fw-shelf__tab{
+  text-decoration:none;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;border-radius:19px;color:var(--fw-txt-4);font-size:10px;font-weight:var(--fw-w-mid);line-height:1.2;
+  transition:color var(--fw-dur-2) var(--fw-ease),background var(--fw-dur-3) var(--fw-ease),transform var(--fw-dur-1) var(--fw-ease);
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
 }
-
-.fw-shelf__tab {
-  text-decoration: none;
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding-top: 5px;
-  color: var(--fw-txt-4);
-  font-size: 9px;
-  font-weight: var(--fw-w-mid);
-  line-height: 1;
-  transition: color var(--fw-dur-2) var(--fw-ease);
+.fw-shelf__tab svg{width:25px;height:25px;flex:0 0 25px;transition:transform var(--fw-dur-3) var(--fw-ease-spring)}
+.fw-shelf__tab.on{color:var(--fw-gold);background:linear-gradient(160deg,var(--fw-gold-a12),var(--fw-gold-a06));
+  box-shadow:inset 0 0 0 1px var(--fw-gold-a22),var(--fw-inset-hi)}
+.fw-shelf__tab.on svg{transform:translateY(-1px) scale(1.06);filter:drop-shadow(0 2px 8px var(--fw-gold-a38))}
+.fw-shelf__tab:active{transform:scale(.94);color:var(--fw-txt-2)}
+/* the one lit object: a sun disc at the centre of the path */
+.fw-shelf__fab{
+  flex:0 0 56px;width:56px;height:56px;min-width:56px;align-self:center;margin-inline:4px;
+  border-radius:50%;display:grid;place-items:center;
+  background:var(--fw-accent-grad);color:var(--fw-gold-ink);
+  border:1px solid var(--fw-gold-a38);
+  box-shadow:var(--fw-shadow-glow),var(--fw-inset-hi),0 0 0 5px var(--fw-gold-a06);
+  transition:transform var(--fw-dur-1) var(--fw-ease),box-shadow var(--fw-dur-2) var(--fw-ease);
+  touch-action:manipulation;
 }
-
-.fw-shelf__tab svg {
-  width: 26px;
-  height: 26px;
-  flex: 0 0 26px;
+.fw-shelf__fab:active{transform:scale(.92)}
+@media (hover:hover){.fw-shelf__fab:hover{transform:translateY(-2px);box-shadow:0 18px 36px -10px var(--fw-gold-a38),var(--fw-inset-hi),0 0 0 6px var(--fw-gold-a10)}}
+.fw-shelf__fab svg{width:23px;height:23px}
+@media (max-height:700px){
+  .fw-shelf{height:64px;border-radius:23px}
+  .fw-shelf__tab svg{width:22px;height:22px;flex-basis:22px}
+  .fw-shelf__fab{width:50px;height:50px;flex-basis:50px;min-width:50px}
 }
-
-/* the active tab is the only thing on the shelf that carries light */
-.fw-shelf__tab.on svg {
-  filter: drop-shadow(0 2px 7px rgba(240, 190, 114, 0.45));
+@media (min-width:760px){
+  .fw-shelf{width:min(560px,calc(100% - 32px));margin-inline:auto}
+  .fw-screen{padding-inline:max(var(--fw-gutter),calc((100% - 680px)/2))}
 }
-
-.fw-shelf__tab.on {
-  color: var(--fw-gold);
-}
-
-.fw-shelf__tab:active {
-  color: var(--fw-txt-2);
-}
-
-/* the one gold object on the screen */
-.fw-shelf__fab {
-  flex: 0 0 50px;
-  width: 50px;
-  height: 50px;
-  min-width: 50px;
-  margin-top: -13px;
-  border-radius: 18px;
-  display: grid;
-  place-items: center;
-  background: linear-gradient(145deg, var(--fw-gold-4), var(--fw-gold-2) 58%, var(--fw-gold-3));
-  color: var(--fw-gold-ink);
-  box-shadow: 0 14px 26px -10px var(--fw-gold-a38), var(--fw-inset-hi);
-  transition: transform var(--fw-dur-1) var(--fw-ease);
-}
-
-.fw-shelf__fab:active {
-  transform: scale(0.94);
-}
-
-.fw-shelf__fab svg {
-  width: 22px;
-  height: 22px;
-}
-
-@media (max-height: 700px) {
-  .fw-shelf {
-    --fw-shelf-h: 78px;
-  }
-
-  .fw-shelf__tab {
-    padding-top: 2px;
-    gap: 3px;
-  }
-
-  .fw-shelf__tab svg {
-    width: 22px;
-    height: 22px;
-    flex: 0 0 22px;
-  }
-
-  .fw-shelf__fab {
-    width: 46px;
-    height: 46px;
-    flex-basis: 46px;
-    border-radius: 16px;
-    margin-top: -11px;
-  }
-}
-
-/* ---------- not-yet-ported module placeholder ---------- */
-.fw-pending {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--fw-s2);
-  min-height: 62vh;
-  text-align: center;
-  color: var(--fw-txt-4);
-}
-
-.fw-pending__t {
-  font-size: var(--fw-lead);
-  font-weight: var(--fw-w-mid);
-  color: var(--fw-txt-2);
-}
-
-.fw-pending__s {
-  font-size: var(--fw-meta);
-  max-width: 28ch;
-  line-height: 1.6;
-}
+/* not-yet-ported placeholder + loading */
+.fw-pending{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--fw-s2);
+  min-height:62vh;text-align:center;color:var(--fw-txt-4)}
+.fw-pending__t{font-size:var(--fw-lead);font-weight:var(--fw-w-heavy);color:var(--fw-txt-2)}
+.fw-pending__s{font-size:var(--fw-meta);max-width:28ch;line-height:1.7}
+.fw-loading__orb{width:44px;height:44px;border-radius:50%;
+  background:radial-gradient(circle at 50% 32%,var(--fw-gold-4),var(--fw-gold-2) 62%,var(--fw-gold-3));
+  box-shadow:0 0 36px var(--fw-gold-a38),var(--fw-inset-hi);
+  animation:fw-breathe 1.6s var(--fw-ease) infinite}
+@keyframes fw-breathe{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.12);opacity:1}}

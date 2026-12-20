@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router'
 import { Icon } from '../../design/icons'
 import { Btn, Card, IconBtn, ScreenHead, SectionHead } from '../../design/primitives'
 import { SwipeRow } from '../../design/swipe'
-import { useEvents, useHabits, useHabitLogs, useSettings, useTasks } from '../../data/live'
+import { useSettings, useTasks } from '../../data/live'
 import { addSession, removeSession, saveSettings } from '../../data/repo'
 import { useToast } from '../../app/toast'
-import { ymd, type FocusSession } from '../../core'
+import type { FocusSession } from '../../core'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../core'
 import {
@@ -36,18 +36,25 @@ export default function FocusScreen() {
   const navigate = useNavigate()
   const settings = useSettings()
   const tasks = useTasks()
-  const habits = useHabits()
-  const logs = useHabitLogs()
-  const events = useEvents()
   const push = useToast(s => s.push)
   const sessions = useLiveQuery(() => db.sessions.toArray(), [], undefined as FocusSession[] | undefined)
 
-  const now = useMemo(() => new Date(), [])
+  const now = new Date()
   const [run, setRun] = useState<FocusRun | null>(() => loadRun(localStorage.getItem(RUN_KEY)))
   const [tick, setTick] = useState(0)
   const [taskId, setTaskId] = useState('')
+  const [custom, setCustom] = useState('')
   const [zen, setZen] = useState(false)
   const finishing = useRef(false)
+
+  useEffect(() => {
+    if (!zen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setZen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [zen])
 
   // a running timer repaints once a second; nothing else in the app does
   useEffect(() => {
@@ -68,25 +75,40 @@ export default function FocusScreen() {
     finishing.current = true
     const session = toSession(run)
     void (async () => {
-      if (session) await addSession(session)
-      finishing.current = false
-      setRun(null)
-      setZen(false)
-      push(run.mode === 'focus' ? 'خلصت جلسة التركيز' : 'خلص وقت الراحة')
+      try {
+        if (session) await addSession(session)
+        push(run.mode === 'focus' ? 'خلصت جلسة التركيز' : 'خلص وقت الراحة')
+      } catch {
+        push('الجلسة خلصت بس معرفناش نحفظها')
+      } finally {
+        finishing.current = false
+        setRun(null)
+        setZen(false)
+      }
     })()
   }, [run, tick, push])
 
-  const start = (mode: 'focus' | 'break', minutes: number) => {
+  const start = (mode: 'focus' | 'break', minutes: number, breakMinutes?: number) => {
     const at = Date.now()
     setRun({
       startedAt: at,
       endsAt: at + minutes * 60000,
       mode,
-      taskId: taskId || undefined,
+      taskId: mode === 'focus' ? taskId || undefined : run?.taskId,
       paused: false,
       remaining: minutes * 60000,
-      total: minutes * 60000
+      total: minutes * 60000,
+      breakMinutes
     })
+  }
+
+  /** Switching to a break (or back) banks the session that was running. */
+  const switchMode = () => {
+    if (!run) return
+    const session = toSession(run)
+    if (session) void addSession(session)
+    if (run.mode === 'focus') start('break', run.breakMinutes ?? settings?.breakMinutes ?? 5)
+    else start('focus', settings?.focusMinutes ?? 25, run.breakMinutes)
   }
 
   const pause = () => {
@@ -101,7 +123,12 @@ export default function FocusScreen() {
   const stop = () => {
     if (!run) return
     const session = toSession(run)
-    if (session) void addSession(session)
+    if (session) {
+      void addSession(session)
+      push(`اتحفظت ${session.minutes} دقيقة`)
+    } else {
+      push('أقل من دقيقة، فمتحسبتش جلسة')
+    }
     setRun(null)
     setZen(false)
   }
@@ -138,14 +165,14 @@ export default function FocusScreen() {
             cy={size / 2}
             r={r}
             fill="none"
-            stroke="url(#fw-focus-grad)"
+            stroke={`url(#fw-focus-grad-${size})`}
             strokeWidth={width}
             strokeLinecap="round"
             strokeDasharray={`${(c * value) / 100} ${c}`}
           />
         )}
         <defs>
-          <linearGradient id="fw-focus-grad" x1="0" y1="0" x2="1" y2="1">
+          <linearGradient id={`fw-focus-grad-${size}`} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stopColor="#F7D9A0" />
             <stop offset="100%" stopColor="#D9A24A" />
           </linearGradient>
@@ -190,7 +217,7 @@ export default function FocusScreen() {
                 {run.paused ? <Icon.play size={16} /> : <Icon.pause size={16} />}
                 {run.paused ? 'كمّل' : 'وقفة'}
               </Btn>
-              <Btn onClick={() => start(run.mode === 'focus' ? 'break' : 'focus', run.mode === 'focus' ? (settings?.breakMinutes ?? 5) : (settings?.focusMinutes ?? 25))}>
+              <Btn onClick={switchMode}>
                 {run.mode === 'focus' ? 'راحة قصيرة' : 'ارجع للتركيز'}
               </Btn>
               <Btn kind="ghost" onClick={stop}>
@@ -206,12 +233,31 @@ export default function FocusScreen() {
                   key={p.label}
                   type="button"
                   className="fw-focus__preset"
-                  onClick={() => start('focus', p.focus)}
+                  onClick={() => start('focus', p.focus, p.brk)}
                 >
                   <b>{p.label}</b>
                   <span>دقيقة</span>
                 </button>
               ))}
+            </div>
+            <div className="fw-editor__line">
+              <input
+                type="number"
+                min={1}
+                max={240}
+                className="fw-input fw-input--sm"
+                value={custom}
+                onChange={e => setCustom(e.target.value)}
+                placeholder="دقايق"
+                aria-label="مدة مخصصة بالدقايق"
+              />
+              <Btn
+                kind="plain"
+                disabled={!Number(custom) || Number(custom) < 1}
+                onClick={() => start('focus', Math.min(240, Math.max(1, Math.round(Number(custom)))))}
+              >
+                ابدأ بمدة مخصصة
+              </Btn>
             </div>
             {open.length > 0 && (
               <select

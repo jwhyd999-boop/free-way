@@ -10,7 +10,8 @@ import {
   putJob,
   queueSize,
   retryLater,
-  clearDeadLetters
+  clearDeadLetters,
+  requeueDeadLetters
 } from './queue'
 
 const job = (id: string) => ({
@@ -79,5 +80,20 @@ describe('the outbox', () => {
   it('has no size cap', async () => {
     for (let i = 0; i < 450; i++) await putJob(job(`bulk-${i}`))
     expect(await queueSize()).toBe(450)
+  })
+})
+
+describe('requeueDeadLetters', () => {
+  it('puts refused rows back in the outbox for a retry', async () => {
+    const j = job('t5')
+    await putJob(j)
+    await bury(j, 'permission denied')
+    expect(await queueSize()).toBe(0)
+    expect(await requeueDeadLetters()).toBe(1)
+    expect(await queueSize()).toBe(1)
+    expect(await deadLetters()).toHaveLength(0)
+    const [back] = await allJobs()
+    expect(back.attempts).toBe(0)
+    expect(back.buriedAt).toBeUndefined()
   })
 })

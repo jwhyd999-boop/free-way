@@ -85,3 +85,11 @@ export function installSessionRestore(): Promise<void> {
     setTimeout(finish, RESTORE_TIMEOUT_MS)
   })
 }
+
+/** Sign-out forgets the stored blob too, or the next cold start would restore it. */
+export function clearSession() {
+  const n = native()
+  try {
+    n?.saveSession?.(JSON.stringify({ v: 1 }))
+  } catch { /* best effort */ }
+}

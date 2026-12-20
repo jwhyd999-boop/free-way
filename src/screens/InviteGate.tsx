@@ -3,6 +3,7 @@ import { useAuth } from '../auth'
 import { useApp } from '../store'
 import { isValidCode } from '../cloud'
 import { spots } from '../entitlement'
+import { WHATSAPP_DISPLAY, WHATSAPP_URL } from '../invite'
 
 /**
  * The entry gate. An account that has not redeemed an invite code never reaches a
@@ -13,6 +14,8 @@ export function InviteGate() {
   const lang = useApp(s => s.settings.lang)
   const L = (ar: string, en: string) => (lang === 'ar' ? ar : en)
   const redeemClaim = useAuth(s => s.redeemClaim)
+  const claimGate = useAuth(s => s.claimGate)
+  const checkClaim = useAuth(s => s.checkClaim)
   const signOut = useAuth(s => s.signOut)
   const [code, setCode] = useState('')
   const [err, setErr] = useState('')
@@ -56,12 +59,19 @@ export function InviteGate() {
                   : L('FREE WAY مفتوح بالدعوة بس. اكتب الكود اللي معاك عشان تفتح التطبيق — من غير كود مفيش دخول.',
                       'FREE WAY is invite only. Enter your code to open the app — without one there is no entry.')}
               </p>
-              {closed && (
+              {(closed || err || claimGate === 'unavailable') && (
                 <a className="fw-btn primary block" style={{ marginTop: 14, textAlign: 'center', textDecoration: 'none' }}
-                   href="https://wa.me/201282676848?text=%D9%85%D8%B3%D8%A7%D8%A1%20%D8%A7%D9%84%D8%AE%D9%8A%D8%B1%20%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A7%D8%B4%D8%AA%D8%B1%D9%83%20%D9%81%D9%8A%20FREE%20WAY"
-                   target="_blank" rel="noreferrer">
-                  {L('كلّم المسؤول على واتساب', 'Message the admin on WhatsApp')}
+                   href={WHATSAPP_URL} target="_blank" rel="noreferrer">
+                  {L(`اطلب كود جديد من مينا على واتساب ${WHATSAPP_DISPLAY}`, `Ask Mina for a new code on WhatsApp ${WHATSAPP_DISPLAY}`)}
                 </a>
+              )}
+              {claimGate === 'unavailable' && (
+                <button className="fw-btn block" style={{ marginTop: 10 }} onClick={() => void checkClaim()}>
+                  {L('مش قادرين نتحقق دلوقتي — جرّب تاني', 'Could not verify — try again')}
+                </button>
+              )}
+              {(claimGate === 'checking' || claimGate === 'unknown') && (
+                <p className="sub" style={{ marginTop: 10 }}>{L('بنتحقق من حسابك…', 'Checking your account…')}</p>
               )}
               {!closed && <input
                 value={code}

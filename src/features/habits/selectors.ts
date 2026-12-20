@@ -28,9 +28,18 @@ export interface HabitDot {
   future: boolean
 }
 
+/** The weekdays a habit is actually scheduled on; junk values do not count. */
+export const scheduledDays = (h: Habit): number[] =>
+  [...new Set((h.days ?? []).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))]
+
 /** A habit with no schedule is due every day. */
-export const isDue = (h: Habit, date: string): boolean =>
-  !h.days || h.days.length === 0 || h.days.includes(new Date(`${date}T00:00:00`).getDay())
+export const isDue = (h: Habit, date: string): boolean => {
+  const days = scheduledDays(h)
+  return days.length === 0 || days.includes(new Date(`${date}T00:00:00`).getDay())
+}
+
+/** The day the habit started counting from, or '' when it is unknown. */
+const createdDay = (h: Habit): string => (h.createdAt ?? '').slice(0, 10)
 
 export interface HabitStat {
   id: string
@@ -63,7 +72,10 @@ export function habitStat(habit: Habit, logs: HabitLog[], now: Date): HabitStat 
   }
 
   const week = weekDays(now)
-  const month = lastDays(30, now)
+  // the rate only judges days the habit existed for: a habit created
+  // yesterday is not 3% committed because of the 29 days before it
+  const born = createdDay(habit)
+  const month = lastDays(30, now).filter(d => !born || d >= born)
   const dueDays = month.filter(d => isDue(habit, d) || mine.has(d)).length || 1
   const rate = Math.min(100, Math.round((month.filter(d => mine.has(d)).length / dueDays) * 100))
 
@@ -74,7 +86,10 @@ export function habitStat(habit: Habit, logs: HabitLog[], now: Date): HabitStat 
     doneToday: mine.has(today),
     dueToday: isDue(habit, today) || mine.has(today),
     weekCount: week.filter(d => mine.has(d)).length,
-    target: habit.targetPerWeek,
+    target:
+      habit.targetPerWeek > 0
+        ? Math.min(7, Math.round(habit.targetPerWeek))
+        : scheduledDays(habit).length || 7,
     streak,
     rate,
     dots: week.map(d => ({
@@ -87,13 +102,15 @@ export function habitStat(habit: Habit, logs: HabitLog[], now: Date): HabitStat 
   }
 }
 
-/** Not done yet today comes first, then whatever is furthest from its target. */
+/** Due and not done yet comes first, then not-due, then done; inside a group
+    whatever is furthest from its target leads. */
 export function sortHabits(habits: Habit[], logs: HabitLog[], now: Date): HabitStat[] {
+  const rank = (h: HabitStat) => (h.doneToday ? 2 : h.dueToday ? 0 : 1)
   return habits
     .filter(h => !h.archived)
     .map(h => habitStat(h, logs, now))
     .sort((a, b) => {
-      if (a.doneToday !== b.doneToday) return a.doneToday ? 1 : -1
+      if (rank(a) !== rank(b)) return rank(a) - rank(b)
       const aLeft = a.target - a.weekCount
       const bLeft = b.target - b.weekCount
       if (aLeft !== bLeft) return bLeft - aLeft
@@ -127,9 +144,15 @@ export function weeklyBars(habits: Habit[], logs: HabitLog[], now: Date, weeks =
     let done = 0
     let possible = 0
     for (const h of active) {
-      const mine = logs.filter(l => l.habitId === h.id).map(l => l.date.slice(0, 10))
-      done += days.filter(d => mine.includes(d)).length
-      possible += h.days && h.days.length ? h.days.length : Math.min(7, h.targetPerWeek)
+      const mine = new Set(logs.filter(l => l.habitId === h.id).map(l => l.date.slice(0, 10)))
+      const born = createdDay(h)
+      const lived = days.filter(d => !born || d >= born)
+      done += lived.filter(d => mine.has(d)).length
+      // weeks before the habit existed ask nothing of it
+      const scheduled = scheduledDays(h)
+      possible += scheduled.length
+        ? lived.filter(d => isDue(h, d)).length
+        : Math.min(h.targetPerWeek > 0 ? h.targetPerWeek : 7, lived.length)
     }
     out.push({
       label: w === 0 ? 'الأسبوع ده' : `قبل ${w} أسبوع`,
@@ -144,4 +167,38 @@ export function weeklyBars(habits: Habit[], logs: HabitLog[], now: Date, weeks =
 /** The longest run the user has going right now, across every habit. */
 export function bestStreak(habits: Habit[], logs: HabitLog[], now: Date): number {
   return habits.filter(h => !h.archived).reduce((best, h) => Math.max(best, habitStat(h, logs, now).streak), 0)
+}
+
+/**
+ * The longest run this habit has ever had, not just the current one: days it
+ * is not scheduled for neither count nor break the run, the same rule the
+ * current streak uses.
+ */
+export function longestStreak(habit: Habit, logs: HabitLog[], now: Date): number {
+  const mine = new Set(logs.filter(l => l.habitId === habit.id).map(l => l.date.slice(0, 10)))
+  if (mine.size === 0) return 0
+  const first = [...mine].sort()[0]
+  const cursor = new Date(`${first}T12:00:00`)
+  const today = ymd(now)
+  let best = 0
+  let run = 0
+  for (let guard = 0; guard < 366 * 30; guard++) {
+    const key = ymd(cursor)
+    if (key > today) break
+    if (mine.has(key)) {
+      run++
+      if (run > best) best = run
+    } else if (isDue(habit, key) && key !== today) {
+      run = 0
+    }
+    cursor.setDate(cursor.getDate() + 1)
+  }
+  return best
+}
+
+/** The longest run any active habit has ever had. */
+export function bestLongestStreak(habits: Habit[], logs: HabitLog[], now: Date): number {
+  return habits
+    .filter(h => !h.archived)
+    .reduce((best, h) => Math.max(best, longestStreak(h, logs, now)), 0)
 }

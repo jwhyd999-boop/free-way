@@ -2,10 +2,12 @@ import { create } from 'zustand'
 import {
   db, defaultSettings, uid, nowISO, ymd, today, fromYmd,
   type Task, type Project, type Page, type SavedView, type Habit, type HabitLog,
-  type Goal, type FocusSession, type CalEvent, type Settings, type Status, type Block,
-  type Attachment, type Template
+  type Goal, type FocusSession, type CalEvent, type Settings, type Status, type Block
 } from './core'
-import { pushTask, pushNote, pushEvent, pushHabit, pushHabitLog, pushSettings, pushDelete, startSync, pullAll, purgeAttachmentsFor, removeAttachment, wipeRemote } from './sync'
+import { pushTask, pushNote, pushEvent, pushHabit, pushHabitLog, pushSettings, pushDelete, startSync, pullAll, purgeAttachmentsFor } from './sync'
+import { parseBackup } from './data/backup'
+import { restoreBackup } from './data/backupRestore'
+import { eraseAllData } from './data/wipe'
 
 export interface Toast { id: string; text: string; undo?: () => void }
 
@@ -225,43 +227,28 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   importData: async data => {
-    const d = data as Record<string, any>
-    const tasks: Task[] = d.tasks ?? []
-    const projects: Project[] = d.projects ?? []
-    const pages: Page[] = d.pages ?? []
-    const habits: Habit[] = d.habits ?? []
-    const habitLogs: HabitLog[] = d.habitLogs ?? []
-    const goals: Goal[] = d.goals ?? []
-    const sessions: FocusSession[] = d.sessions ?? []
-    const events: CalEvent[] = d.events ?? []
-    const views: SavedView[] = d.views ?? []
-    // file rows come back as metadata only: the file itself is fetched again from the bucket by path
-    const localBlobs = new Map((await db.attachments.toArray()).filter(a => a.blob).map(a => [a.id, a.blob!]))
-    const attachments: Attachment[] = (d.attachments ?? []).map((a: Attachment) => ({ ...a, blob: localBlobs.get(a.id) }))
-    const templates: Template[] = d.templates ?? []
-    const settings: Settings = { ...emptySettings, ...(d.settings ?? {}), id: 'app' }
-    await db.transaction('rw', [db.tasks, db.projects, db.pages, db.habits, db.habitLogs, db.goals, db.sessions, db.events, db.views, db.settings, db.attachments, db.templates], async () => {
-      await Promise.all([db.tasks.clear(), db.projects.clear(), db.pages.clear(), db.habits.clear(), db.habitLogs.clear(), db.goals.clear(), db.sessions.clear(), db.events.clear(), db.views.clear(), db.attachments.clear(), db.templates.clear()])
-      await db.tasks.bulkPut(tasks); await db.projects.bulkPut(projects); await db.pages.bulkPut(pages)
-      await db.habits.bulkPut(habits); await db.habitLogs.bulkPut(habitLogs); await db.goals.bulkPut(goals)
-      await db.sessions.bulkPut(sessions); await db.events.bulkPut(events); await db.views.bulkPut(views)
-      await db.attachments.bulkPut(attachments); await db.templates.bulkPut(templates)
-      await db.settings.put(settings)
-      pushSettings(settings)
-    })
-    set({ tasks, projects, pages, habits, habitLogs, goals, sessions, events, views, settings })
+    // the same validated restore the new shell uses: an unvalidated file
+    // must not write rows (or a PIN) straight into the database, and a
+    // table the file does not carry must not be wiped
+    const parsed = parseBackup(JSON.stringify(data))
+    if (!parsed.ok || !parsed.data) {
+      get().notify(parsed.errors[0] ?? 'الملف مش سليم')
+      return
+    }
+    await restoreBackup(parsed.data)
+    await get().load()
     get().notify('البيانات اترجعت')
   },
 
   resetAll: async () => {
-    // the server has to hear about it too, or the next pull puts everything back
-    const files = await db.attachments.toArray()
-    for (const a of files) await removeAttachment(a)
-    await wipeRemote().catch(() => {})
-    await db.transaction('rw', [db.tasks, db.projects, db.pages, db.habits, db.habitLogs, db.goals, db.sessions, db.events, db.views, db.attachments, db.templates], async () => {
-      await Promise.all([db.tasks.clear(), db.projects.clear(), db.pages.clear(), db.habits.clear(), db.habitLogs.clear(), db.goals.clear(), db.sessions.clear(), db.events.clear(), db.views.clear(), db.attachments.clear(), db.templates.clear()])
+    // server tombstones, money, the outbox and the watermark all go;
+    // clearing only the core tables left the rest to come back on pull
+    await eraseAllData()
+    set({
+      tasks: [], projects: [], pages: [], views: [], habits: [], habitLogs: [],
+      goals: [], sessions: [], events: [],
+      settings: (await db.settings.get('app')) ?? emptySettings
     })
-    set({ tasks: [], projects: [], pages: [], habits: [], habitLogs: [], goals: [], sessions: [], events: [], views: [] })
     get().notify('اتمسح كله')
   }
 }))

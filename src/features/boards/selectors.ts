@@ -20,16 +20,45 @@ export const DEFAULT_COLUMNS: BoardColumn[] = [
   { id: 'done', title: 'خلص', status: 'done' }
 ]
 
+const KNOWN_STATUSES: Status[] = ['inbox', 'todo', 'doing', 'waiting', 'done', 'archived']
+
+/**
+ * A column is its status: two columns holding the same status would render
+ * every card twice (and break dragging), so the first one wins. Junk rows
+ * from an old or half-synced board are dropped rather than painted.
+ */
+export function sanitizeColumns(cols: BoardColumn[] | undefined): BoardColumn[] {
+  const seenStatus = new Set<Status>()
+  const seenId = new Set<string>()
+  const out: BoardColumn[] = []
+  for (const c of cols ?? []) {
+    if (!c || !KNOWN_STATUSES.includes(c.status) || c.status === 'archived') continue
+    if (seenStatus.has(c.status)) continue
+    seenStatus.add(c.status)
+    let id = c.id || c.status
+    while (seenId.has(id)) id = `${id}-2`
+    seenId.add(id)
+    const limit = c.limit !== undefined && Number.isFinite(c.limit) && c.limit > 0 ? Math.floor(c.limit) : undefined
+    out.push({ id, title: c.title?.trim() || STATUS_TITLE[c.status], status: c.status, ...(limit ? { limit } : {}) })
+  }
+  return out
+}
+
 export function columnsOf(project: Project | undefined): BoardColumn[] {
-  const cols = project?.columns ?? []
-  if (cols.length === 0) return DEFAULT_COLUMNS
-  return cols.map(c => ({ id: c.id, title: c.title, status: c.status, limit: c.limit }))
+  const cols = sanitizeColumns(project?.columns)
+  return cols.length === 0 ? DEFAULT_COLUMNS : cols
+}
+
+/** Cards whose status no column holds: on the board, but nowhere to stand. */
+export function hiddenCards(projectId: string, tasks: Task[], columns: BoardColumn[]): Task[] {
+  const shown = new Set(columns.map(c => c.status))
+  return tasks.filter(t => t.projectId === projectId && t.status !== 'archived' && !shown.has(t.status))
 }
 
 export function cardsOf(projectId: string, tasks: Task[], status: Status): Task[] {
   return tasks
     .filter(t => t.projectId === projectId && t.status === status)
-    .sort((a, b) => a.order - b.order)
+    .sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
 }
 
 export interface BoardProgress {
@@ -102,7 +131,16 @@ export const BOARD_TEMPLATES: BoardTemplateInfo[] = [
 
 /** The shapes a new board can start from: the built-ins, then the ones the user saved. */
 export function boardTemplatesOf(stored?: { id: string; name: string; columns: BoardColumn[] }[]): BoardTemplateInfo[] {
-  const mine = (stored ?? []).map(t => ({ id: t.id, name: t.name, columns: t.columns }))
+  const seen = new Set(BOARD_TEMPLATES.map(t => t.id))
+  const mine: BoardTemplateInfo[] = []
+  for (const t of stored ?? []) {
+    const columns = sanitizeColumns(t.columns)
+    if (!t.name?.trim() || columns.length === 0) continue
+    let id = t.id || `tpl-${mine.length}`
+    while (seen.has(id)) id = `${id}-mine`
+    seen.add(id)
+    mine.push({ id, name: t.name.trim(), columns })
+  }
   return [...BOARD_TEMPLATES, ...mine]
 }
 
@@ -113,7 +151,8 @@ export function activityText(a: { kind: string; title: string; from?: Status; to
   const to = a.to ? STATUS_TITLE[a.to] : ''
   if (a.kind === 'board') return `البورد «${a.title}»`
   if (a.kind === 'columns') return `الأعمدة اتظبطت (${a.title})`
-  if (a.kind === 'done') return `«${a.title}» خلصت (${from} ← ${to})`
-  if (a.kind === 'reopened') return `«${a.title}» رجعت شغل (${from} ← ${to})`
-  return `«${a.title}» اتنقلت (${from} ← ${to})`
+  const route = from && to ? ` (${from} ← ${to})` : to ? ` (${to})` : ''
+  if (a.kind === 'done') return `«${a.title}» خلصت${route}`
+  if (a.kind === 'reopened') return `«${a.title}» رجعت شغل${route}`
+  return `«${a.title}» اتنقلت${route}`
 }

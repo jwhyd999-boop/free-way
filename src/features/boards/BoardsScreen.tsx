@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   DndContext,
   DragOverlay,
+  KeyboardSensor,
   PointerSensor,
   closestCenter,
   pointerWithin,
@@ -19,7 +20,8 @@ import { longDateTime, uid, type BoardActivity } from '../../core'
 import { Btn, Card, Chip, Empty, Glass, IconBtn, ScreenHead, Sheet, cn } from '../../design/primitives'
 import { useProjects, useSettings, useTasks } from '../../data/live'
 import { useToast } from '../../app/toast'
-import { boardActivity, createBoard, moveCard, saveBoard, saveSettings } from '../../data/repo'
+import { boardActivity, createBoard, createTask, moveCard, saveBoard, saveSettings } from '../../data/repo'
+import TaskEditor from '../tasks/TaskEditor'
 import type { Project, Task } from '../../core'
 import {
   BOARD_TEMPLATES,
@@ -30,6 +32,7 @@ import {
   boardTemplatesOf,
   cardsOf,
   columnsOf,
+  hiddenCards,
   insertBefore,
   overLimit,
   type BoardColumn
@@ -59,7 +62,7 @@ function CardBody({ task, now }: { task: Task; now: Date }) {
   )
 }
 
-function DraggableCard({ task, now }: { task: Task; now: Date }) {
+function DraggableCard({ task, now, onOpen }: { task: Task; now: Date; onOpen: (t: Task) => void }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: task.id })
   const { setNodeRef: setDropRef, isOver } = useDroppable({ id: `card:${task.id}` })
   return (
@@ -70,6 +73,7 @@ function DraggableCard({ task, now }: { task: Task; now: Date }) {
       }}
       className={cn('fw-bcard', isDragging && 'is-dragging', isOver && !isDragging && 'is-over')}
       style={transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined}
+      onClick={() => onOpen(task)}
       {...listeners}
       {...attributes}
     >
@@ -82,12 +86,16 @@ function Column({
   column,
   cards,
   now,
-  projectName
+  projectName,
+  onOpen,
+  onAdd
 }: {
   column: BoardColumn
   cards: Task[]
   now: Date
   projectName: string
+  onOpen: (t: Task) => void
+  onAdd: (column: BoardColumn) => void
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: column.id })
   const over = overLimit(column, cards)
@@ -103,9 +111,16 @@ function Column({
       </div>
       <div className="fw-bcol__body">
         {cards.map(t => (
-          <DraggableCard key={t.id} task={t} now={now} />
+          <DraggableCard key={t.id} task={t} now={now} onOpen={onOpen} />
         ))}
-        <div className={cn('fw-bcol__drop', cards.length === 0 && 'is-idle')}>اسحب كارت هنا</div>
+        <button
+          type="button"
+          className={cn('fw-bcol__drop', cards.length === 0 && 'is-idle')}
+          onClick={() => onAdd(column)}
+          aria-label={`كارت جديد في ${column.title}`}
+        >
+          + كارت جديد
+        </button>
       </div>
     </div>
   )
@@ -136,17 +151,31 @@ export default function BoardsScreen() {
   const [name, setName] = useState('')
   const [tplId, setTplId] = useState(BOARD_TEMPLATES[0].id)
   const [showLog, setShowLog] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
 
   const boards = projects ?? []
   const board: Project | undefined = boards.find(b => b.id === boardId) ?? boards[0]
   const columns = useMemo(() => columnsOf(board), [board])
   const progress = useMemo(() => (board ? boardProgress(board.id, tasks ?? []) : { done: 0, total: 0, pct: 0 }), [board, tasks])
 
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor)
+  )
+  const editing = editingId ? (tasks ?? []).find(t => t.id === editingId) ?? null : null
+  const hidden = board ? hiddenCards(board.id, tasks ?? [], columns) : []
+  const addCard = async (column: BoardColumn) => {
+    if (!board) return
+    const task = await createTask({ title: 'كارت جديد', projectId: board.id, status: column.status })
+    setEditingId(task.id)
+  }
 
+  const suppressClickUntil = useRef(0)
   const onDragStart = (e: DragStartEvent) => setDragging(String(e.active.id))
   const onDragEnd = (e: DragEndEvent) => {
     setDragging(null)
+    // the click that ends a real drag must not also open the card
+    if (Math.abs(e.delta.x) + Math.abs(e.delta.y) > 6) suppressClickUntil.current = Date.now() + 250
     const overId = e.over?.id ? String(e.over.id) : ''
     const draggedId = String(e.active.id)
     if (!overId || !board) return
@@ -194,6 +223,7 @@ export default function BoardsScreen() {
           setName={setName}
           tplId={tplId}
           setTplId={setTplId}
+          onCreated={id => setBoardId(id)}
         />
       </div>
     )
@@ -241,7 +271,18 @@ export default function BoardsScreen() {
         </div>
       </Glass>
 
-      <DndContext sensors={sensors} collisionDetection={preferCard} onDragStart={onDragStart} onDragEnd={onDragEnd}>
+      {hidden.length > 0 && (
+        <p className="fw-meta">
+          فيه {hidden.length} كارت حالته مش موجودة في أعمدة البورد، فمش باين هنا. ضيف عمود بحالته من تعديل الأعمدة.
+        </p>
+      )}
+      <DndContext
+        sensors={sensors}
+        collisionDetection={preferCard}
+        onDragStart={onDragStart}
+        onDragEnd={onDragEnd}
+        onDragCancel={() => setDragging(null)}
+      >
         <div className="fw-brow">
           {columns.map(col => (
             <Column
@@ -250,6 +291,8 @@ export default function BoardsScreen() {
               cards={board ? cardsOf(board.id, tasks ?? [], col.status) : []}
               now={now}
               projectName={board?.name ?? ''}
+              onOpen={t => Date.now() > suppressClickUntil.current && setEditingId(t.id)}
+              onAdd={column => void addCard(column)}
             />
           ))}
         </div>
@@ -269,7 +312,16 @@ export default function BoardsScreen() {
         setName={setName}
         tplId={tplId}
         setTplId={setTplId}
+        onCreated={id => setBoardId(id)}
       />
+      {editing && (
+        <TaskEditor
+          task={editing}
+          projects={boards}
+          others={(tasks ?? []).filter(t => t.id !== editing.id)}
+          onClose={() => setEditingId(null)}
+        />
+      )}
       {board && <ColumnsSheet open={editCols} onClose={() => setEditCols(false)} board={board} columns={columns} />}
       {board && <ActivitySheet open={showLog} onClose={() => setShowLog(false)} board={board} />}
     </div>
@@ -293,10 +345,13 @@ function ColumnsSheet({
   const settings = useSettings()
   const push = useToast(st => st.push)
 
-  // every open starts from what is actually on the board, not from the last draft
+  // every open starts from what is actually on the board, not from the last
+  // draft — but a live-query refresh mid-edit must not wipe the draft
+  const [wasOpen, setWasOpen] = useState(false)
   useEffect(() => {
-    if (open) setCols(columns)
-  }, [open, columns])
+    if (open && !wasOpen) setCols(columns)
+    setWasOpen(open)
+  }, [open, wasOpen, columns])
 
   const patch = (id: string, next: Partial<BoardColumn>) =>
     setCols(list => list.map(c => (c.id === id ? { ...c, ...next } : c)))
@@ -311,13 +366,20 @@ function ColumnsSheet({
       return copy
     })
 
-  const add = () =>
-    setCols(list => [...list, { id: uid(), title: 'عمود جديد', status: 'todo' as const }])
+  const ALL_STATUSES = ['inbox', 'todo', 'doing', 'waiting', 'done'] as const
+  const freeStatus = ALL_STATUSES.find(st => !cols.some(c => c.status === st))
+  const add = () => {
+    if (!freeStatus) return
+    setCols(list => [...list, { id: uid(), title: STATUS_TITLE[freeStatus], status: freeStatus }])
+  }
 
   const remove = (id: string) => setCols(list => (list.length <= 1 ? list : list.filter(c => c.id !== id)))
 
   const dirty = JSON.stringify(cols) !== JSON.stringify(columns)
-  const valid = cols.length > 0 && cols.every(c => c.title.trim().length > 0)
+  const valid =
+    cols.length > 0 &&
+    cols.every(c => c.title.trim().length > 0) &&
+    new Set(cols.map(c => c.status)).size === cols.length
 
   return (
     <Sheet open={open} onClose={onClose} title="أعمدة البورد">
@@ -334,12 +396,38 @@ function ColumnsSheet({
               aria-label={`اسم العمود ${i + 1}`}
             />
             <div className="fw-chips fw-coled__status">
-              {(['todo', 'doing', 'done'] as const).map(st => (
-                <Chip key={st} tone={c.status === st ? 'gold' : 'plain'} onClick={() => patch(c.id, { status: st })}>
-                  {STATUS_TITLE[st]}
-                </Chip>
-              ))}
+              {ALL_STATUSES.map(st => {
+                const taken = st !== c.status && cols.some(x => x.status === st)
+                return (
+                  <Chip
+                    key={st}
+                    tone={c.status === st ? 'gold' : 'plain'}
+                    onClick={() => {
+                      if (!taken) patch(c.id, { status: st })
+                    }}
+                  >
+                    {STATUS_TITLE[st]}
+                    {taken ? ' · مستخدم' : ''}
+                  </Chip>
+                )
+              })}
             </div>
+            <label className="fw-meta">
+              حد أقصى{' '}
+              <input
+                type="number"
+                min={0}
+                max={99}
+                className="fw-input fw-input--sm"
+                value={c.limit ?? ''}
+                placeholder="بدون"
+                aria-label={`الحد الأقصى لعمود ${c.title}`}
+                onChange={e => {
+                  const n = Math.floor(Number(e.target.value))
+                  patch(c.id, { limit: e.target.value && n > 0 ? Math.min(99, n) : undefined })
+                }}
+              />
+            </label>
             <div className="fw-inline fw-coled__acts">
               <button type="button" className="fw-coled__btn" aria-label="لأعلى" onClick={() => move(i, -1)} disabled={i === 0}>
                 ↑
@@ -367,8 +455,8 @@ function ColumnsSheet({
         ))}
       </div>
       <div className="fw-inline" style={{ marginTop: 'var(--fw-s3)' }}>
-        <Btn kind="plain" onClick={add}>
-          عمود جديد
+        <Btn kind="plain" onClick={add} disabled={!freeStatus}>
+          {freeStatus ? 'عمود جديد' : 'كل الحالات مستخدمة'}
         </Btn>
         <Btn
           kind="plain"
@@ -415,7 +503,8 @@ function NewBoardSheet({
   name,
   setName,
   tplId,
-  setTplId
+  setTplId,
+  onCreated
 }: {
   open: boolean
   onClose: () => void
@@ -423,6 +512,7 @@ function NewBoardSheet({
   setName: (v: string) => void
   tplId: string
   setTplId: (v: string) => void
+  onCreated: (id: string) => void
 }) {
   const [saving, setSaving] = useState(false)
   const settings = useSettings()
@@ -459,11 +549,12 @@ function NewBoardSheet({
             setSaving(true)
             try {
               const cols = templates.find(t => t.id === tplId)?.columns ?? DEFAULT_COLUMNS
-              await createBoard(
+              const board = await createBoard(
                 name.trim(),
                 cols.map(c => ({ ...c, id: uid() }))
               )
               setName('')
+              onCreated(board.id)
               onClose()
             } finally {
               setSaving(false)
@@ -485,7 +576,12 @@ function ActivitySheet({ open, onClose, board }: { open: boolean; onClose: () =>
   const [rows, setRows] = useState<BoardActivity[]>([])
   useEffect(() => {
     if (!open) return
-    void boardActivity(board.id).then(setRows)
+    let alive = true
+    setRows([])
+    void boardActivity(board.id).then(rows => alive && setRows(rows))
+    return () => {
+      alive = false
+    }
   }, [open, board.id])
   return (
     <Sheet open={open} onClose={onClose} title="سجل البورد">

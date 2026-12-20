@@ -14,6 +14,8 @@ export interface MoneyAccount {
   /** opening balance in EGP */
   start: number
   createdAt: string
+  /** last edit, so a pull can tell whose copy is newer */
+  updatedAt?: string
 }
 
 export interface Txn {
@@ -29,10 +31,12 @@ export interface Txn {
   tags?: string[]
   /** ISO timestamp */
   at: string
+  /** last edit, so a pull can tell whose copy is newer */
+  updatedAt?: string
 }
 
 /* ============================== DB ============================== */
-export interface Budget { category: string; amount: number }
+export interface Budget { category: string; amount: number; updatedAt?: string }
 
 export type RecurFreq = 'daily' | 'weekly' | 'monthly'
 
@@ -90,8 +94,9 @@ const cents = (n: number) => Math.round(n * 100) / 100
 
 /** Balance of one account: opening + income - expense, and transfers in/out. */
 export function balance(account: MoneyAccount, txns: Txn[]): number {
-  let sum = account.start || 0
+  let sum = Number.isFinite(account.start) ? account.start : 0
   for (const t of txns) {
+    if (!Number.isFinite(t.amount)) continue
     if (t.kind === 'move') {
       if (t.accountId === account.id) sum -= t.amount
       if (t.toAccountId === account.id) sum += t.amount
@@ -124,7 +129,9 @@ export function inPeriod(iso: string, p: Period, now: Date = new Date()): boolea
   const start = new Date(now)
   start.setHours(0, 0, 0, 0)
   start.setDate(start.getDate() - 6)
-  return d >= start
+  const end = new Date(start)
+  end.setDate(end.getDate() + 7)
+  return d >= start && d < end
 }
 
 export function periodTxns(txns: Txn[], p: Period): Txn[] {
@@ -189,38 +196,80 @@ export function money(n: number): string {
 }
 
 /** Amount typed by the user ("12.50", "١٢") -> number, or 0 when unusable. */
-export function parseAmount(raw: string): number {
+const toLatinDigits = (raw: string): string => {
   const arabic = '٠١٢٣٤٥٦٧٨٩'
-  const latin = raw.replace(/[٠-٩]/g, d => String(arabic.indexOf(d)))
-  const clean = latin.replace(/[^\d.]/g, '')
-  const n = Number(clean)
+  const persian = '۰۱۲۳۴۵۶۷۸۹'
+  return raw
+    .replace(/[٠-٩]/g, d => String(arabic.indexOf(d)))
+    .replace(/[۰-۹]/g, d => String(persian.indexOf(d)))
+    .replace(/٫/g, '.') // Arabic decimal separator
+    .replace(/٬/g, '') // Arabic thousands separator
+}
+
+export function parseAmount(raw: string): number {
+  const clean = toLatinDigits(raw).replace(/[^\d.]/g, '')
+  // "12.34.56" is a typo, not a number: keep the first decimal point only
+  const [whole, ...rest] = clean.split('.')
+  const n = Number(rest.length ? `${whole}.${rest.join('')}` : whole)
   return Number.isFinite(n) && n > 0 ? cents(n) : 0
+}
+
+/** Like parseAmount, but a leading minus survives: an account can open in debt. */
+export function parseSignedAmount(raw: string): number {
+  const negative = /^\s*[-−]/.test(toLatinDigits(raw))
+  const value = parseAmount(raw)
+  return negative ? -value : value
 }
 
 /** Tiny +/− calculator for the keypad: "12+5-3" -> 14. Never negative. */
 export function evalExpr(raw: string): number {
   if (!raw) return 0
-  const arabic = '٠١٢٣٤٥٦٧٨٩'
-  const clean = raw
-    .replace(/[٠-٩]/g, d => String(arabic.indexOf(d)))
+  const clean = toLatinDigits(raw)
     .replace(/[−–—]/g, '-')
     .replace(/[^0-9+\-.]/g, '')
-  const parts = clean.match(/[+-]?[0-9]*\.?[0-9]+/g)
+  // "1.2.3" typed on the keypad is one mistyped number, not 1.2 + 0.3
+  let collapsed = clean
+  while (/(\.[0-9]*)\./.test(collapsed)) collapsed = collapsed.replace(/(\.[0-9]*)\./g, '$1')
+  const parts = collapsed.match(/[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)/g)
   if (!parts) return 0
   const sum = parts.reduce((s, p) => s + (Number(p) || 0), 0)
   return cents(Math.max(0, sum))
 }
 
 /* ============================== WRITES ============================== */
+const requireAmount = (amount: number): number => {
+  const value = cents(amount)
+  if (!Number.isFinite(value) || value <= 0) throw new Error('المبلغ لازم يكون أكبر من صفر')
+  return value
+}
+
 export async function addAccount(name: string, kind: AccountKind = 'cash', start = 0): Promise<MoneyAccount> {
-  const a: MoneyAccount = { id: uid(), name: name.trim() || 'كاش', kind, start: cents(start), createdAt: new Date().toISOString() }
+  const now = new Date().toISOString()
+  const a: MoneyAccount = {
+    id: uid(), name: name.trim() || 'كاش', kind,
+    start: Number.isFinite(start) ? cents(start) : 0, createdAt: now, updatedAt: now
+  }
   await moneyDb.accounts.add(a)
   pushMoneyAccount(a)
   return a
 }
 
-export async function addTxn(t: Omit<Txn, 'id' | 'at'> & { at?: string }): Promise<Txn> {
-  const row: Txn = { ...t, id: uid(), at: t.at || new Date().toISOString(), amount: cents(t.amount) }
+export async function addTxn(t: Omit<Txn, 'id' | 'at' | 'updatedAt'> & { at?: string }): Promise<Txn> {
+  if (!t.accountId) throw new Error('اختار حساب الأول')
+  if (t.kind === 'move' && (!t.toAccountId || t.toAccountId === t.accountId)) {
+    throw new Error('التحويل لازم يكون لحساب تاني')
+  }
+  const now = new Date().toISOString()
+  const row: Txn = {
+    ...t,
+    id: uid(),
+    at: t.at || now,
+    amount: requireAmount(t.amount),
+    category: t.category?.trim() || 'تاني',
+    note: t.note?.trim() || undefined,
+    tags: t.tags?.length ? parseTags(t.tags.join(',')) : undefined,
+    updatedAt: now
+  }
   await moneyDb.txns.add(row)
   pushTxn(row)
   return row
@@ -228,9 +277,13 @@ export async function addTxn(t: Omit<Txn, 'id' | 'at'> & { at?: string }): Promi
 
 /** Money moved from one account to another: two sides, one row. */
 export async function addMove(fromId: string, toId: string, amount: number, note?: string, at?: string): Promise<Txn> {
+  if (!fromId || !toId) throw new Error('اختار الحسابين الأول')
+  if (fromId === toId) throw new Error('التحويل لازم يكون لحساب تاني')
+  const now = new Date().toISOString()
   const row: Txn = {
     id: uid(), accountId: fromId, toAccountId: toId, kind: 'move',
-    amount: cents(amount), category: 'تحويل', note, at: at || new Date().toISOString()
+    amount: requireAmount(amount), category: 'تحويل', note: note?.trim() || undefined,
+    at: at || now, updatedAt: now
   }
   await moneyDb.txns.add(row)
   pushTxn(row)
@@ -238,7 +291,10 @@ export async function addMove(fromId: string, toId: string, amount: number, note
 }
 
 export async function updateTxn(row: Txn): Promise<void> {
-  const next = { ...row, amount: cents(row.amount) }
+  if (row.kind === 'move' && (!row.toAccountId || row.toAccountId === row.accountId)) {
+    throw new Error('التحويل لازم يكون لحساب تاني')
+  }
+  const next = { ...row, amount: requireAmount(row.amount), updatedAt: new Date().toISOString() }
   await moneyDb.txns.put(next)
   pushTxn(next)
 }
@@ -250,7 +306,7 @@ export function parseTags(raw: string): string[] {
 }
 
 export async function renameAccount(id: string, name: string): Promise<void> {
-  await moneyDb.accounts.update(id, { name: name.trim() || 'حساب' })
+  await moneyDb.accounts.update(id, { name: name.trim() || 'حساب', updatedAt: new Date().toISOString() })
   const a = await moneyDb.accounts.get(id)
   if (a) pushMoneyAccount(a)
 }
@@ -262,30 +318,65 @@ export async function updateAccount(
   const next: Partial<MoneyAccount> = {}
   if (patch.name !== undefined) next.name = patch.name.trim() || 'حساب'
   if (patch.kind !== undefined) next.kind = patch.kind
-  if (patch.start !== undefined) next.start = cents(patch.start)
+  if (patch.start !== undefined) next.start = Number.isFinite(patch.start) ? cents(patch.start) : 0
+  next.updatedAt = new Date().toISOString()
   await moneyDb.accounts.update(id, next)
   const a = await moneyDb.accounts.get(id)
   if (a) pushMoneyAccount(a)
 }
 
-/** Puts a deleted account and its movements back, exactly as they were (the undo path). */
-export async function restoreAccount(account: MoneyAccount, txns: Txn[]): Promise<void> {
-  await moneyDb.accounts.put(account)
-  pushMoneyAccount(account)
+export interface DeletedAccount {
+  txns: Txn[]
+  recurring: Recurring[]
+  goals: Goal[]
+}
+
+/** Puts a deleted account and everything that hung off it back (the undo path). */
+export async function restoreAccount(
+  account: MoneyAccount,
+  txns: Txn[],
+  extra: Partial<Pick<DeletedAccount, 'recurring' | 'goals'>> = {}
+): Promise<void> {
+  const restored = { ...account, updatedAt: new Date().toISOString() }
+  await moneyDb.accounts.put(restored)
+  pushMoneyAccount(restored)
   if (txns.length) {
     await moneyDb.txns.bulkPut(txns)
     for (const t of txns) pushTxn(t)
   }
+  if (extra.recurring?.length) {
+    await moneyDb.recurring.bulkPut(extra.recurring)
+    extra.recurring.forEach(pushRecurring)
+  }
+  if (extra.goals?.length) {
+    await moneyDb.goals.bulkPut(extra.goals)
+    extra.goals.forEach(pushGoal)
+  }
 }
 
-/** Deletes an account and every movement that touches it. */
-export async function deleteAccount(id: string): Promise<void> {
-  const all = await moneyDb.txns.toArray()
-  const kill = all.filter(t => t.accountId === id || t.toAccountId === id).map(t => t.id)
-  if (kill.length) await moneyDb.txns.bulkDelete(kill)
-  await moneyDb.accounts.delete(id)
-  kill.forEach(tid => pushDelete('money_txns', tid))
+/**
+ * Deletes an account and everything that touches it: movements, the recurring
+ * rules that would keep writing into a missing account, and its goals.
+ * Returns what was removed so the caller can offer undo.
+ */
+export async function deleteAccount(id: string): Promise<DeletedAccount> {
+  const [all, rules, goals] = await Promise.all([
+    moneyDb.txns.toArray(),
+    moneyDb.recurring.where('accountId').equals(id).toArray(),
+    moneyDb.goals.where('accountId').equals(id).toArray()
+  ])
+  const txns = all.filter(t => t.accountId === id || t.toAccountId === id)
+  await moneyDb.transaction('rw', [moneyDb.accounts, moneyDb.txns, moneyDb.recurring, moneyDb.goals], async () => {
+    if (txns.length) await moneyDb.txns.bulkDelete(txns.map(t => t.id))
+    if (rules.length) await moneyDb.recurring.bulkDelete(rules.map(r => r.id))
+    if (goals.length) await moneyDb.goals.bulkDelete(goals.map(g => g.id))
+    await moneyDb.accounts.delete(id)
+  })
+  txns.forEach(t => pushDelete('money_txns', t.id))
+  rules.forEach(r => pushDelete('money_recurring', r.id))
+  goals.forEach(g => pushDelete('money_goals', g.id))
   pushDelete('money_accounts', id)
+  return { txns, recurring: rules, goals }
 }
 
 export async function removeTxn(id: string): Promise<void> {
@@ -305,13 +396,17 @@ export function budgetRows(cats: CatRow[], budgets: Budget[]): { category: strin
 }
 
 export async function setBudget(category: string, amount: number): Promise<void> {
-  if (amount > 0) {
-    const row: Budget = { category, amount: cents(amount) }
+  const name = category.trim()
+  if (!name) return
+  if (Number.isFinite(amount) && amount > 0) {
+    const row: Budget = { category: name, amount: cents(amount), updatedAt: new Date().toISOString() }
     await moneyDb.budgets.put(row)
     pushBudget(row)
   } else {
-    await moneyDb.budgets.delete(category)
-    pushDelete('money_budgets', category)
+    await moneyDb.budgets.delete(name)
+    // budgets are keyed by (user_id, id) on the server, not by id alone:
+    // two users can both have a budget called "أكل"
+    pushDelete('money_budgets', name, 'user_id,id')
   }
 }
 
@@ -322,15 +417,29 @@ export const INCOME_CATS = ['راتب', 'شغل حر', 'هدية', 'تحويل',
 export async function saveRecurring(
   input: Omit<Recurring, 'id' | 'createdAt' | 'updatedAt' | 'lastOn' | 'active'> & { id?: string; active?: boolean }
 ): Promise<Recurring> {
+  if (!input.accountId) throw new Error('اختار حساب الأول')
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.startOn) || Number.isNaN(Date.parse(input.startOn))) {
+    throw new Error('تاريخ بداية التكرار مش مظبوط')
+  }
   const now = new Date().toISOString()
   const existing = input.id ? await moneyDb.recurring.get(input.id) : undefined
+  const active = input.active ?? existing?.active ?? true
+  const resumed = Boolean(existing && !existing.active && active)
   const row: Recurring = {
     ...input,
+    category: input.category?.trim() || 'تاني',
+    note: input.note?.trim() || undefined,
     id: existing?.id ?? input.id ?? uid(),
-    amount: cents(input.amount),
-    active: input.active ?? existing?.active ?? true,
-    // changing the start date starts the series over; anything else keeps its place
-    lastOn: existing && existing.startOn === input.startOn ? existing.lastOn : undefined,
+    amount: requireAmount(input.amount),
+    active,
+    // changing the start date starts the series over; anything else keeps its
+    // place. Resuming a paused rule does not backfill the paused months:
+    // the watermark moves to today and the next due date writes normally.
+    lastOn: resumed
+      ? (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` })()
+      : existing && existing.startOn === input.startOn
+        ? existing.lastOn
+        : undefined,
     createdAt: existing?.createdAt ?? now,
     updatedAt: now
   }
@@ -355,12 +464,16 @@ export async function restoreRecurring(row: Recurring): Promise<void> {
 export async function saveGoal(
   input: Omit<Goal, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }
 ): Promise<Goal> {
+  if (!input.accountId) throw new Error('اختار حساب الأول')
+  if (!input.name?.trim()) throw new Error('اكتب اسم الهدف')
   const now = new Date().toISOString()
   const existing = input.id ? await moneyDb.goals.get(input.id) : undefined
   const row: Goal = {
     ...input,
+    name: input.name.trim(),
+    deadline: input.deadline && /^\d{4}-\d{2}-\d{2}$/.test(input.deadline) ? input.deadline : undefined,
     id: existing?.id ?? input.id ?? uid(),
-    target: cents(input.target),
+    target: requireAmount(input.target),
     createdAt: existing?.createdAt ?? now,
     updatedAt: now
   }
