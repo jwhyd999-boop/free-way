@@ -18,7 +18,8 @@ export interface SpotsState { left: number; used: number; total: number; live: b
 export async function spots(): Promise<SpotsState> {
   const s = await inviteSummary()
   if (!s) return { left: 0, used: 0, total: TOTAL_SPOTS, live: false }
-  return { left: Math.max(0, s.left), used: s.used, total: s.total || TOTAL_SPOTS, live: true }
+  const total = s.total || TOTAL_SPOTS
+  return { left: Math.min(total, Math.max(0, s.left)), used: Math.min(total, Math.max(0, s.used)), total, live: true }
 }
 
 export async function spotsLeft(): Promise<number> {

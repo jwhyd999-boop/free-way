@@ -118,3 +118,48 @@ describe('templates and history', () => {
     expect(activityText({ kind: 'columns', title: '4' })).toBe('الأعمدة اتظبطت (4)')
   })
 })
+
+import { hiddenCards, sanitizeColumns } from './selectors'
+
+describe('column hygiene', () => {
+  it('drops a second column holding the same status, so cards never render twice', () => {
+    const cols = columnsOf(
+      project({
+        columns: [
+          { id: 'a', title: 'لازم', status: 'todo' },
+          { id: 'b', title: 'عمود جديد', status: 'todo' },
+          { id: 'c', title: 'خلص', status: 'done' }
+        ]
+      })
+    )
+    expect(cols.map(c => c.id)).toEqual(['a', 'c'])
+  })
+
+  it('sanitises limits and empty titles', () => {
+    expect(sanitizeColumns([{ id: 'x', title: ' ', status: 'doing', limit: 0 }])).toEqual([
+      { id: 'x', title: 'شغال', status: 'doing' }
+    ])
+    expect(sanitizeColumns([{ id: 'x', title: 'شغال', status: 'doing', limit: 2.9 }])[0].limit).toBe(2)
+  })
+
+  it('names the cards no column can hold', () => {
+    const tasks = [
+      task({ id: 'w', projectId: 'p1', status: 'waiting' }),
+      task({ id: 't', projectId: 'p1', status: 'todo' })
+    ]
+    expect(hiddenCards('p1', tasks, DEFAULT_COLUMNS).map(t => t.id)).toEqual(['w'])
+  })
+
+  it('a saved template cannot shadow a built-in id or carry no columns', () => {
+    const all = boardTemplatesOf([
+      { id: 'project', name: 'نسخة', columns: DEFAULT_COLUMNS },
+      { id: 'empty', name: 'فاضي', columns: [] }
+    ])
+    expect(new Set(all.map(t => t.id)).size).toBe(all.length)
+    expect(all.map(t => t.name)).not.toContain('فاضي')
+  })
+
+  it('history without a route has no empty parentheses', () => {
+    expect(activityText({ kind: 'moved', title: 'شاشة' })).toBe('«شاشة» اتنقلت')
+  })
+})

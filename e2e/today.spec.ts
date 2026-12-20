@@ -3,7 +3,6 @@ import { expect, test, type Page } from './fixtures'
 /* These run against the production build of index.html, on a phone viewport.
    They are the guard against "looks done but does nothing". */
 
-const TODAY = '2026-12-15'
 
 const seed = async (page: Page) => {
   await page.evaluate(async () => {

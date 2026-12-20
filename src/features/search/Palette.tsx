@@ -55,6 +55,7 @@ export default function Palette() {
   )
 
   const results = useMemo(() => searchDocs(query, docs), [query, docs])
+  const activeRow = Math.min(active, Math.max(0, results.length - 1))
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -111,7 +112,7 @@ export default function Palette() {
       setActive(a => Math.max(0, a - 1))
     } else if (e.key === 'Enter') {
       e.preventDefault()
-      const hit = results[active]
+      const hit = results[activeRow]
       if (hit) void run(hit)
     } else if (e.key === 'Escape') {
       e.preventDefault()
@@ -144,6 +145,16 @@ export default function Palette() {
         {!query && recent.length > 0 && (
           <div className="fw-pal__recent">
             <span className="fw-pal__k">آخر بحث</span>
+            <button
+              type="button"
+              className="fw-pal__chip"
+              onClick={() => {
+                setRecent([])
+                localStorage.removeItem(RECENT_KEY)
+              }}
+            >
+              امسح
+            </button>
             {recent.map(r => (
               <button key={r} type="button" className="fw-pal__chip" onClick={() => setQuery(r)}>
                 {r}
@@ -161,13 +172,16 @@ export default function Palette() {
                 key={d.id}
                 type="button"
                 role="option"
-                aria-selected={i === active}
-                className={`fw-pal__row${i === active ? ' on' : ''}`}
+                aria-selected={i === activeRow}
+                className={`fw-pal__row${i === activeRow ? ' on' : ''}`}
                 onMouseEnter={() => setActive(i)}
                 onClick={() => void run(d)}
               >
                 <span className="fw-pal__kind">{KIND_LABEL[d.kind]}</span>
-                <span className="fw-pal__t">{d.title}</span>
+                <span className="fw-pal__t">
+                  {d.title}
+                  {d.sub && d.sub !== KIND_LABEL[d.kind] ? <small> · {d.sub}</small> : null}
+                </span>
                 {d.kind === 'command' && d.action && <span className="fw-pal__hint">↵</span>}
               </button>
             ))

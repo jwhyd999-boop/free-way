@@ -66,3 +66,14 @@ export async function deadLetters(): Promise<Job[]> {
 export async function clearDeadLetters(): Promise<void> {
   await db.syncDead.clear()
 }
+
+/** Put refused rows back in the outbox (the user pressed retry). Returns how many. */
+export async function requeueDeadLetters(now = Date.now()): Promise<number> {
+  const dead = await db.syncDead.toArray()
+  for (const job of dead) {
+    const { buriedAt: _buriedAt, ...rest } = job
+    await db.syncQueue.put({ ...rest, attempts: 0, nextTry: now })
+    await db.syncDead.delete(job.key)
+  }
+  return dead.length
+}

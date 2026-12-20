@@ -147,3 +147,24 @@ describe('loadRun', () => {
     expect(RUN_KEY).toBe('freeway.focus.run')
   })
 })
+
+describe('focus hardening', () => {
+  it('progress never leaves 0..100 and hours read as hours', () => {
+    expect(runProgress(run({ paused: true, remaining: 999999, total: 1000 }))).toBe(0)
+    expect(mmss(90 * 60000)).toBe('1:30:00')
+    expect(mmss(Number.NaN)).toBe('00:00')
+  })
+
+  it('a session just after midnight belongs to that local day', () => {
+    const early = session(new Date(2026, 11, 16, 0, 30).toISOString(), 25)
+    expect(minutesToday([early], NOW)).toBe(25)
+    expect(sessionsToday([early], NOW)).toHaveLength(1)
+  })
+
+  it('a stored run with a broken shape is dropped, a good one keeps its break', () => {
+    expect(loadRun(JSON.stringify({ endsAt: 'soon', total: 1000 }))).toBeNull()
+    expect(loadRun(JSON.stringify(run({ mode: 'nap' as never })))).toBeNull()
+    const kept = loadRun(JSON.stringify(run({ paused: true, breakMinutes: 10 })))
+    expect(kept?.breakMinutes).toBe(10)
+  })
+})

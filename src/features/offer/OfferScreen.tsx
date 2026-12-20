@@ -8,14 +8,15 @@ import './offer.css'
 const NUM = (v: number) => String(v)
 
 /** Ten segments; the claimed ones light up from the right in Arabic. */
-function SpotMeter({ left }: { left: number | null }) {
-  const taken = left === null ? 0 : Math.max(0, Math.min(TOTAL_SPOTS, TOTAL_SPOTS - left))
+function SpotMeter({ left, total = TOTAL_SPOTS }: { left: number | null; total?: number }) {
+  const spots = Math.max(1, total)
+  const taken = left === null ? 0 : Math.max(0, Math.min(spots, spots - left))
   return (
-    <div className="fw-offer__meter" role="img" aria-label={`${taken} / ${TOTAL_SPOTS}`}>
-      {Array.from({ length: TOTAL_SPOTS }, (_, i) => {
+    <div className="fw-offer__meter" role="img" aria-label={`${taken} / ${spots}`}>
+      {Array.from({ length: spots }, (_, i) => {
         // the meter runs right-to-left like the rest of the app
-        const order = TOTAL_SPOTS - 1 - i
-        const filled = order >= TOTAL_SPOTS - taken
+        const order = spots - 1 - i
+        const filled = order >= spots - taken
         return <span key={i} className={`fw-offer__seg${filled ? ' on' : ''}`} style={{ animationDelay: `${order * 45}ms` }} />
       })}
     </div>
@@ -69,7 +70,7 @@ export function OfferScreen({ open, onClose }: { open: boolean; onClose: () => v
             <h1 className="fw-offer__t">العرض اتحصّل</h1>
             {used > 0 && (
               <p className="fw-offer__sub">
-                أنت المشترك رقم {NUM(used)} من {NUM(total)}
+                اتحجز {NUM(used)} من {NUM(total)} أماكن لحد دلوقتي
               </p>
             )}
           </>
@@ -86,7 +87,7 @@ export function OfferScreen({ open, onClose }: { open: boolean; onClose: () => v
           ) : !live ? (
             <span>العدد مش متاح دلوقتي — محتاج نت</span>
           ) : left === 0 ? (
-            <span>الأماكن العشرة خلصت</span>
+            <span>الأماكن خلصت</span>
           ) : (
             <span>
               فاضل <b>{NUM(left)}</b> من {NUM(total)} أماكن
@@ -94,7 +95,7 @@ export function OfferScreen({ open, onClose }: { open: boolean; onClose: () => v
           )}
         </div>
 
-        <SpotMeter left={left} />
+        <SpotMeter left={left} total={total} />
 
         <div className="fw-offer__perks">
           <span>
@@ -109,9 +110,14 @@ export function OfferScreen({ open, onClose }: { open: boolean; onClose: () => v
         </div>
 
         {live && left === 0 && !claimed ? (
-          <a className="fw-offer__wa" href={WHATSAPP_URL} target="_blank" rel="noreferrer">
-            كلّمنا على واتساب
-          </a>
+          <>
+            <a className="fw-offer__wa" href={WHATSAPP_URL} target="_blank" rel="noreferrer">
+              كلّمنا على واتساب
+            </a>
+            <Btn kind="plain" className="fw-btn--block" onClick={done}>
+              تمام
+            </Btn>
+          </>
         ) : (
           <Btn kind="primary" className="fw-btn--block" onClick={done}>
             تمام

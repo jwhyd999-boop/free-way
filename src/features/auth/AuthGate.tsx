@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Icon } from '../../design/icons'
 import { Btn } from '../../design/primitives'
 import { useAuth, isGmail, looksLikeEmail, passwordStrength } from '../../auth'
+import { installSessionRestore } from '../../sessionVault'
+import { flush, pullAll } from '../../sync'
 import './auth.css'
 
 /** The Arabic the user actually sees for each error the auth store returns. */
@@ -17,7 +19,10 @@ const ERR: Record<string, string> = {
   'no-account': 'مفيش حساب مفتوح.',
   'invalid-credentials': 'البريد أو كلمة السر مش مظبوطين.',
   'email-not-confirmed': 'لازم تأكد بريدك الأول من الرسالة اللي بعتناها.',
-  offline: 'مفيش نت. جرّب لما الاتصال يرجع.'
+  offline: 'مفيش نت. جرّب لما الاتصال يرجع.',
+  'current-required': 'اكتب كلمة السر الحالية الأول.',
+  'current-wrong': 'كلمة السر الحالية مش مظبوطة.',
+  'same-password': 'الجديدة زي الحالية بالظبط.'
 }
 
 const say = (error?: string) => (error ? ERR[error] ?? error : '')
@@ -32,12 +37,37 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   const checkClaim = useAuth(s => s.checkClaim)
 
   useEffect(() => {
-    if (!ready) void init()
+    // a session that survived an uninstall is restored before deciding
+    // whether to show the sign-in screen
+    if (!ready) void installSessionRestore().then(() => init()).catch(() => init())
   }, [ready, init])
+
+  // opening the app catches up with the server: push what queued offline,
+  // then pull what changed on other devices. Once per account per mount.
+  const userId = user?.id
+  useEffect(() => {
+    if (!userId) return
+    let alive = true
+    void (async () => {
+      await flush().catch(() => undefined)
+      if (alive) await pullAll().catch(() => undefined)
+    })()
+    const onOnline = () => void pullAll().catch(() => undefined)
+    window.addEventListener('online', onOnline)
+    return () => {
+      alive = false
+      window.removeEventListener('online', onOnline)
+    }
+  }, [userId])
 
   // asked in the background: a claim check must never hold the app hostage
   useEffect(() => {
     if (user && claimGate === 'unknown') void checkClaim()
+    const onOnline = () => {
+      if (useAuth.getState().user && useAuth.getState().claimGate === 'unknown') void checkClaim()
+    }
+    window.addEventListener('online', onOnline)
+    return () => window.removeEventListener('online', onOnline)
   }, [user, claimGate, checkClaim])
 
   if (!ready) {

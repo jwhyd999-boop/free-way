@@ -1,9 +1,10 @@
 import { setGoogleError, clearGoogleError } from './googleDebug'
 import Dexie, { type Table } from 'dexie'
 import { create } from 'zustand'
-import { signUpWithInvite, signInCloud, changePasswordCloud, requestPasswordReset, claimStatus, redeemInvite } from './cloud'
+import { signUpWithInvite, signInCloud, signOutCloud, changePasswordCloud, requestPasswordReset, claimStatus, redeemInvite } from './cloud'
 import { pullAll } from './sync'
-import { persistSession } from './sessionVault'
+import { clearSession, persistSession } from './sessionVault'
+import { wipeLocalData } from './data/wipe'
 
 export type ClaimGate = 'unknown' | 'needed' | 'ok'
 
@@ -71,6 +72,19 @@ export const authDb = new AuthDB()
 
 const SESSION_KEY = 'freeway.auth.session'
 const MAIL_KEY = 'freeway.mail.config'
+/** whose rows the device copy holds, so another account never inherits them */
+const OWNER_KEY = 'fw.data.owner'
+
+/**
+ * Before an account takes over this device: if the rows here belong to a
+ * different account, they go. Keeping them would show the previous user's
+ * data to the new one and push it up under their name.
+ */
+async function claimDeviceFor(email: string): Promise<void> {
+  const owner = localStorage.getItem(OWNER_KEY)
+  if (owner && owner !== email) await wipeLocalData()
+  localStorage.setItem(OWNER_KEY, email)
+}
 
 /** First word of a full name, for greetings: "Mina Moneer" -> "Mina". */
 export const firstName = (full?: string) => (full || '').trim().split(/\s+/)[0] || ''
@@ -205,7 +219,7 @@ export function passwordStrength(pw: string) {
   let s = 0
   if (pw.length >= 8) s++
   if (pw.length >= 12) s++
-  if (/[A-Z]/.test(pw)) s++
+  if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) s++
   if (/[0-9]/.test(pw)) s++
   if (/[^A-Za-z0-9]/.test(pw)) s++
   return Math.min(s, 4)
@@ -213,8 +227,12 @@ export function passwordStrength(pw: string) {
 
 export function newPassword() {
   const words = ['way', 'flow', 'calm', 'gold', 'focus', 'swift', 'clear', 'bright']
-  const w = words[Math.floor(Math.random() * words.length)]
-  return `${w}-${rid().slice(0, 6)}-${Math.floor(1000 + Math.random() * 9000)}`
+  const bytes = new Uint8Array(8)
+  crypto.getRandomValues(bytes)
+  const w = words[bytes[0] % words.length]
+  const tail = [...bytes.slice(1, 5)].map(b => b.toString(36).padStart(2, '0')).join('').slice(0, 6)
+  const digits = 1000 + ((bytes[5] << 8) + bytes[6]) % 9000
+  return `${w}-${tail}-${digits}`
 }
 
 export interface MailConfig { endpoint: string; key: string; from: string }
@@ -273,9 +291,9 @@ export const useAuth = create<AuthState>((set, get) => ({
 
   init: async () => {
     const id = localStorage.getItem(SESSION_KEY)
-    if (!id) { set({ ready: true, user: null }); return }
+    if (!id) { set({ ready: true, user: null, claimGate: 'unknown' }); return }
     const u = await authDb.users.get(id).catch(() => undefined)
-    set({ ready: true, user: u ?? null })
+    set({ ready: true, user: u ?? null, claimGate: 'unknown' })
     if (!u) localStorage.removeItem(SESSION_KEY)
   },
 
@@ -287,6 +305,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     // the server decides whether the code is real and unused, then burns it
     const r = await signUpWithInvite({ email: mail, password, code, name: mail.split('@')[0] })
     if (!r.ok) return { ok: false, error: r.error }
+    await claimDeviceFor(mail)
     const exists = await authDb.users.where('email').equals(mail).first()
     const user: User = exists ?? {
       id: 'usr-' + rid(), email: mail, salt: '', hash: '',
@@ -295,7 +314,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     }
     await authDb.users.put(user)
     localStorage.setItem(SESSION_KEY, user.id)
-    set({ user })
+    set({ user, claimGate: 'unknown' })
     persistSession()
     return { ok: true, needsConfirm: r.needsConfirm }
   },
@@ -305,6 +324,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     // identity lives on the server; the local record only carries the profile
     const r = await signInCloud(mail, password)
     if (!r.ok) return { ok: false, error: r.error }
+    await claimDeviceFor(mail)
     const existing = await authDb.users.where('email').equals(mail).first()
     const u: User = existing ?? {
       id: 'usr-' + rid(), email: mail, salt: '', hash: '',
@@ -313,7 +333,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     }
     if (!existing) await authDb.users.put(u)
     localStorage.setItem(SESSION_KEY, u.id)
-    set({ user: u })
+    set({ user: u, claimGate: 'unknown' })
     persistSession()
     // pull what this account holds so a fresh install is not empty
     const pulled = await pullAll()
@@ -327,7 +347,9 @@ export const useAuth = create<AuthState>((set, get) => ({
       open: a broken call must never lock a real user out of their app. */
   checkClaim: async () => {
     const s = await claimStatus()
-    if (!s.ok) { set({ claimGate: 'ok' }); return }
+    // could not ask: stay 'unknown' (the app stays open) and ask again when
+    // the network returns, instead of waving the account through for good
+    if (!s.ok) { set({ claimGate: 'unknown' }); return }
     set({ claimGate: s.claimed ? 'ok' : 'needed' })
   },
   redeemClaim: async (code: string) => {
@@ -344,6 +366,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     if (!r.ok || !r.email) return { ok: false, error: r.error ?? 'google' }
     const mail = r.email.trim().toLowerCase()
     if (!isGmail(mail)) return { ok: false, error: 'gmail-only' }
+    await claimDeviceFor(mail)
     const existing = await authDb.users.where('email').equals(mail).first()
     const gName = (r.name || '').trim()
     if (existing) {
@@ -362,7 +385,7 @@ export const useAuth = create<AuthState>((set, get) => ({
         await authDb.users.put(next)
       }
       localStorage.setItem(SESSION_KEY, next.id)
-      set({ user: next })
+      set({ user: next, claimGate: 'unknown' })
       persistSession()
       return { ok: true }
     }
@@ -374,13 +397,19 @@ export const useAuth = create<AuthState>((set, get) => ({
     }
     await authDb.users.put(user)
     localStorage.setItem(SESSION_KEY, user.id)
-    set({ user })
+    set({ user, claimGate: 'unknown' })
+    persistSession()
     return { ok: true }
   },
 
   signOut: () => {
     localStorage.removeItem(SESSION_KEY)
-    set({ user: null })
+    set({ user: null, claimGate: 'unknown' })
+    // the server session and the uninstall-surviving blob go too: leaving
+    // them meant the outbox kept pushing as the signed-out account and the
+    // next cold start quietly restored it
+    clearSession()
+    void signOutCloud()
   },
 
   saveProfile: async patch => {
@@ -392,10 +421,15 @@ export const useAuth = create<AuthState>((set, get) => ({
     persistSession()
   },
 
-  changePassword: async (_current, next) => {
+  changePassword: async (current, next) => {
     const u = get().user
     if (!u) return { ok: false, error: 'no-account' }
     if (next.length < 8) return { ok: false, error: 'short-password' }
+    if (current === next) return { ok: false, error: 'same-password' }
+    // an unlocked phone is not proof of ownership: the current password is
+    if (!current) return { ok: false, error: 'current-required' }
+    const verify = await signInCloud(u.email, current)
+    if (!verify.ok) return { ok: false, error: 'current-wrong' }
     const r = await changePasswordCloud(next)
     if (!r.ok) return { ok: false, error: r.error }
     set({ user: { ...u, updatedAt: new Date().toISOString() } })

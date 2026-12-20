@@ -179,3 +179,38 @@ describe('widgets', () => {
     ])
   })
 })
+
+describe('today plan and hero', () => {
+  it('a recurring event is on the plan on its occurrence day', () => {
+    const weekly: CalEvent = {
+      id: 'w',
+      title: 'اجتماع',
+      startAt: new Date(2026, 11, 8, 10).toISOString(),
+      endAt: new Date(2026, 11, 8, 11).toISOString(),
+      locked: false,
+      recurrence: { freq: 'weekly', interval: 1 }
+    }
+    const items = timeline([], [weekly], NOW)
+    expect(items.map(i => i.title)).toEqual(['اجتماع'])
+  })
+
+  it('the hero never leads with a blocked task while another can start', () => {
+    const blocked = task({ id: 'blocked', priority: 'critical', blockedBy: ['other'] })
+    const other = task({ id: 'other', priority: 'low' })
+    expect(nextTask([blocked, other], NOW)?.id).toBe('other')
+  })
+
+  it('a task starting today counts as remaining', () => {
+    const s = dayStats([task({ id: 's', startAt: '2026-12-15T09:00:00' })], NOW)
+    expect(s.remaining).toBe(1)
+  })
+
+  it('off-day and archived habits stay off the today card', () => {
+    const habits: Habit[] = [
+      { id: 'off', name: 'سبت بس', icon: 'x', targetPerWeek: 1, days: [6], archived: false, createdAt: '' },
+      { id: 'gone', name: 'قديمة', icon: 'x', targetPerWeek: 7, archived: true, createdAt: '' },
+      { id: 'on', name: 'مياه', icon: 'x', targetPerWeek: 7, archived: false, createdAt: '' }
+    ]
+    expect(habitsToday(habits, [], NOW).map(h => h.id)).toEqual(['on'])
+  })
+})

@@ -220,6 +220,7 @@ export function habitFromRow(r: Row): Habit {
     days: Array.isArray(r.days) ? (r.days as unknown[]).map(Number).filter(n => n >= 0 && n <= 6) : undefined,
     archived: Boolean(r.archived),
     createdAt: String(r.created_at ?? new Date().toISOString()),
+    updatedAt: r.updated_at ? String(r.updated_at) : undefined,
   }
 }
 
@@ -282,6 +283,7 @@ export function projectRow(p: Project): Row {
     columns: p.columns ?? [],
     archived: !!p.archived,
     created_at: p.createdAt,
+    updated_at: (p as { updatedAt?: string }).updatedAt ?? p.createdAt,
   }
 }
 export function projectFromRow(r: Row): Project {
@@ -301,7 +303,10 @@ export function projectFromRow(r: Row): Project {
 /* ---- money: accounts, movements, budgets. Same rule as the rest: a field the
    server has no column for never gets dropped silently, and ids are the join key. */
 export function moneyAccountRow(a: MoneyAccount): Row {
-  return { id: a.id, name: a.name, kind: a.kind, start: a.start, created_at: a.createdAt }
+  return {
+    id: a.id, name: a.name, kind: a.kind, start: a.start,
+    created_at: a.createdAt, updated_at: a.updatedAt ?? a.createdAt
+  }
 }
 export function moneyAccountFromRow(r: Row): MoneyAccount {
   return {
@@ -310,6 +315,7 @@ export function moneyAccountFromRow(r: Row): MoneyAccount {
     kind: ((r.kind as AccountKind) || 'cash'),
     start: Number(r.start ?? 0),
     createdAt: String(r.created_at ?? new Date().toISOString()),
+    updatedAt: r.updated_at ? String(r.updated_at) : undefined,
   }
 }
 export function txnRow(t: Txn): Row {
@@ -323,6 +329,7 @@ export function txnRow(t: Txn): Row {
     note: t.note ?? null,
     tags: t.tags && t.tags.length ? t.tags : null,
     at: t.at,
+    updated_at: t.updatedAt ?? t.at,
   }
 }
 export function txnFromRow(r: Row): Txn {
@@ -336,6 +343,7 @@ export function txnFromRow(r: Row): Txn {
     note: r.note ? String(r.note) : undefined,
     tags: Array.isArray(r.tags) ? (r.tags as string[]) : undefined,
     at: String(r.at ?? new Date().toISOString()),
+    updatedAt: r.updated_at ? String(r.updated_at) : undefined,
   }
 }
 export function recurringRow(r: Recurring): Row {
@@ -393,10 +401,14 @@ export function goalFromRow(r: Row): Goal {
   }
 }
 export function budgetRow(b: Budget): Row {
-  return { id: b.category, category: b.category, amount: b.amount }
+  return { id: b.category, category: b.category, amount: b.amount, updated_at: b.updatedAt ?? new Date().toISOString() }
 }
 export function budgetFromRow(r: Row): Budget {
-  return { category: String(r.category ?? r.id), amount: Number(r.amount ?? 0) }
+  return {
+    category: String(r.category ?? r.id),
+    amount: Number(r.amount ?? 0),
+    updatedAt: r.updated_at ? String(r.updated_at) : undefined
+  }
 }
 
 export function templateRow(tp: Template): Row {
@@ -441,11 +453,30 @@ export async function queueSize(): Promise<number> {
 
 let flushing = false
 
+export type PushVerdict = 'retry' | 'bury' | 'rotate'
+
+/**
+ * What a refused push means. Auth and permission errors are retryable: the
+ * session may simply be signed out or expired, and burying the row would
+ * lose a movement the user made while offline. Only a row the server can
+ * never accept (bad shape, constraint) is buried.
+ */
+export function classifyPushError(message: string): PushVerdict {
+  if (/foreign key/i.test(message)) return 'rotate'
+  if (/jwt|permission|policy|denied|unauthorized|not authenticated|row-level security/i.test(message)) return 'retry'
+  if (/violates|invalid|not-null|column|check constraint|value too long/i.test(message)) return 'bury'
+  return 'retry'
+}
+
 /** Push whatever is due now. Safe to call from a button: it is a no-op while a flush runs. */
 export async function flush() {
   if (flushing || !navigator.onLine) return
   flushing = true
   try {
+    // no session, no push: the queue waits for sign-in instead of being
+    // refused by RLS and buried. Rows are never dropped for being early.
+    const session = (await cloud.auth.getSession().catch(() => null))?.data.session
+    if (!session) return
     // a write that lands while this loop runs enqueues and calls flush(), which
     // returns early because we are busy: keep going until the queue is empty
     for (let pass = 0; pass < 5; pass++) {
@@ -455,18 +486,18 @@ export async function flush() {
       for (const job of due) {
         const { error } = await cloud.from(job.table).upsert(job.row, { onConflict: job.onConflict })
         if (error) {
+          const verdict = classifyPushError(error.message)
           // a child row can arrive before its parent: leave it due and let the
           // parent go first in the next pass
-          if (/foreign key/i.test(error.message) && !rotated.has(job.key)) {
+          if (verdict === 'rotate' && !rotated.has(job.key)) {
             rotated.add(job.key)
             continue
           }
-          // the server will never accept this row: keep it out of the way, with the reason
-          if (/violates|invalid|not-null|column|permission|policy|denied|jwt/i.test(error.message)) {
+          if (verdict === 'bury') {
             await bury(job, error.message)
             continue
           }
-          // a network hiccup: back off and keep it
+          // network, auth or a parent that never arrived: back off and keep it
           await retryLater(job, error.message)
           continue
         }
@@ -499,8 +530,8 @@ export const pushGoal = (g: Goal) => enqueue(MONEY_GOALS, goalRow(g))
 export const pushBudget = (b: Budget) => enqueue(MONEY_BUDGET, budgetRow(b), 'user_id,id')
 
 /** soft delete: the row stays for the other device to see the tombstone */
-export function pushDelete(table: string, id: string) {
-  enqueue(table, { id, deleted_at: new Date().toISOString() }, 'id')
+export function pushDelete(table: string, id: string, onConflict = 'id') {
+  enqueue(table, { id, deleted_at: new Date().toISOString() }, onConflict)
 }
 
 /* ---------------- files ---------------- */
@@ -547,23 +578,30 @@ export async function purgeAttachmentsFor(ownerId: string): Promise<void> {
 
 /** Erase every row this user has on the server.
 
-    tasks, notes, calendar_events and attachments carry a deleted_at column, so they
-    get the same tombstone a normal delete writes; habits, habit_logs and templates
-    have no such column and are removed outright. */
+    Every synced table carries deleted_at, so erase writes tombstones: a hard
+    delete would be invisible to the other device's incremental pull, which
+    would then push the rows straight back. Paged, because a select caps at
+    1000 rows and an erase that stops there is not an erase. */
 export async function wipeRemote(): Promise<void> {
-  for (const table of [TASKS, NOTES, EVENTS, ATTACHMENTS]) {
-    const { data } = await cloud.from(table).select('id').is('deleted_at', null)
-    for (const r of data ?? []) pushDelete(table, String((r as { id: string }).id))
-  }
-  for (const table of [MONEY_ACC, MONEY_TXN, MONEY_BUDGET]) {
-    const { data } = await cloud.from(table).select('id')
-    const ids = (data ?? []).map(r => String((r as { id: string }).id))
-    if (ids.length) await cloud.from(table).delete().in('id', ids)
-  }
-  for (const table of [HABITS, LOGS, TEMPLATES]) {
-    const { data } = await cloud.from(table).select('id')
-    const ids = (data ?? []).map(r => String((r as { id: string }).id))
-    if (ids.length) await cloud.from(table).delete().in('id', ids)
+  const tables: [string, string][] = [
+    [TASKS, 'id'], [NOTES, 'id'], [EVENTS, 'id'], [ATTACHMENTS, 'id'],
+    [HABITS, 'id'], [LOGS, 'id'], [TEMPLATES, 'id'], [PROJECTS, 'id'],
+    [MONEY_ACC, 'id'], [MONEY_TXN, 'id'], [MONEY_BUDGET, 'user_id,id'],
+    [MONEY_RECUR, 'id'], [MONEY_GOALS, 'id']
+  ]
+  for (const [table, onConflict] of tables) {
+    for (let round = 0; round < 100; round++) {
+      const { data, error } = await cloud.from(table).select('id').is('deleted_at', null).limit(500)
+      if (error) {
+        // a table this server does not have yet holds nothing to erase
+        if (/does not exist|schema cache/i.test(error.message)) break
+        throw new Error(error.message)
+      }
+      const ids = (data ?? []).map(r => String((r as { id: string }).id))
+      if (!ids.length) break
+      ids.forEach(id => pushDelete(table, id, onConflict))
+      await flush()
+    }
   }
 }
 
@@ -613,23 +651,38 @@ export async function pullAll(): Promise<PullResult> {
     // Only what changed since the last pull, tombstones included: a row deleted
     // on another device has to come down so it can be deleted here too.
     const since = await getWatermark()
-    const changed = (table: string) => {
-      const q = cloud.from(table).select('*')
-      return since ? q.gte('updated_at', since) : q
+    /**
+     * Every changed row, paged. PostgREST caps a response at 1000 rows, and a
+     * capped pull that still advances the watermark loses the rest forever.
+     */
+    const changed = async (table: string): Promise<{ data: Row[]; error: { message: string; code?: string } | null }> => {
+      const rows: Row[] = []
+      const PAGE = 1000
+      for (let from = 0; ; from += PAGE) {
+        let q = cloud.from(table).select('*').order('updated_at', { ascending: true }).range(from, from + PAGE - 1)
+        if (since) q = q.gte('updated_at', since)
+        const res = await q
+        if (res.error) return { data: rows, error: res.error }
+        const page = (res.data ?? []) as Row[]
+        rows.push(...page)
+        if (page.length < PAGE) return { data: rows, error: null }
+      }
     }
     /**
      * A table that has not been deployed yet must not stop the whole pull: an
      * older server would then block every other table too. It is skipped, and
      * the app keeps working on what is already on the device.
      */
+    let skippedTable = false
     const optional = async (table: string) => {
       const res = await changed(table)
       if (!res.error) return res
-      const code = String((res.error as { code?: string }).code ?? '')
+      const code = String(res.error.code ?? '')
       const missing =
         code === 'PGRST205' || code === '42P01' || /does not exist|schema cache/i.test(res.error.message)
       if (!missing) return res
       console.warn(`[sync] ${table} is not on the server yet; skipped this pull`)
+      skippedTable = true
       return { data: [] as Row[], error: null }
     }
 
@@ -675,11 +728,20 @@ export async function pullAll(): Promise<PullResult> {
         await db.habits.bulkPut(m.writes)
         if (m.deletes.length) await db.habits.bulkDelete(m.deletes)
       }
-      if (logs.data?.length) await db.habitLogs.bulkPut(logs.data.map(habitLogFromRow))
+      if (logs.data?.length) {
+        const m = reconcile(
+          await db.habitLogs.toArray(), logs.data, habitLogFromRow, r => r.id, () => undefined, now,
+          raw => (raw.updated_at ? String(raw.updated_at) : undefined)
+        )
+        await db.habitLogs.bulkPut(m.writes)
+        if (m.deletes.length) await db.habitLogs.bulkDelete(m.deletes)
+      }
       if (settings.data?.extra) {
-        // keep the PIN that belongs to this device: a pull must never unlock the phone
+        // keep the PIN that belongs to this device: a pull must never unlock
+        // the phone, and a partial server copy must not drop local fields
         const local = await db.settings.get('app')
-        await db.settings.put({ ...(settings.data.extra as unknown as Settings), pin: local?.pin, id: 'app' })
+        const { pin: _serverPin, ...extra } = settings.data.extra as unknown as Settings
+        await db.settings.put({ ...(local ?? {}), ...extra, pin: local?.pin, id: 'app' } as Settings)
       }
       // rows come down without bytes; the file itself is fetched with a signed link when opened
       if (files.data?.length) {
@@ -694,7 +756,10 @@ export async function pullAll(): Promise<PullResult> {
       }
       // a board that changed on another device comes down with its columns
       if (projs.data?.length) {
-        const m = reconcile(await db.projects.toArray(), projs.data, projectFromRow, r => r.id, r => r.createdAt, now)
+        const m = reconcile(
+          await db.projects.toArray(), projs.data, projectFromRow, r => r.id, () => undefined, now,
+          raw => (raw.updated_at ? String(raw.updated_at) : undefined)
+        )
         await db.projects.bulkPut(m.writes)
         if (m.deletes.length) await db.projects.bulkDelete(m.deletes)
       }
@@ -703,12 +768,31 @@ export async function pullAll(): Promise<PullResult> {
     // money lives in its own local database, so it is written outside the core transaction
     const { moneyDb } = await import('./money')
     if (mAcc.data?.length) {
-      const m = reconcile(await moneyDb.accounts.toArray(), mAcc.data, moneyAccountFromRow, r => r.id, r => r.createdAt, now)
+      const m = reconcile(
+        await moneyDb.accounts.toArray(), mAcc.data, moneyAccountFromRow, r => r.id,
+        r => r.updatedAt ?? r.createdAt, now
+      )
       await moneyDb.accounts.bulkPut(m.writes)
       if (m.deletes.length) await moneyDb.accounts.bulkDelete(m.deletes)
     }
-    if (mTxn.data?.length) await moneyDb.txns.bulkPut(mTxn.data.map(txnFromRow))
-    if (mBud.data?.length) await moneyDb.budgets.bulkPut(mBud.data.map(budgetFromRow))
+    // a movement or budget deleted on another device comes down as a
+    // tombstone: writing it back as a live row would resurrect deleted money
+    if (mTxn.data?.length) {
+      const m = reconcile(
+        await moneyDb.txns.toArray(), mTxn.data, txnFromRow, r => r.id,
+        r => r.updatedAt ?? r.at, now
+      )
+      await moneyDb.txns.bulkPut(m.writes)
+      if (m.deletes.length) await moneyDb.txns.bulkDelete(m.deletes)
+    }
+    if (mBud.data?.length) {
+      const m = reconcile(
+        await moneyDb.budgets.toArray(), mBud.data, budgetFromRow, r => r.category,
+        r => r.updatedAt, now
+      )
+      await moneyDb.budgets.bulkPut(m.writes)
+      if (m.deletes.length) await moneyDb.budgets.bulkDelete(m.deletes)
+    }
     if (mRec.data?.length) {
       const m = reconcile(await moneyDb.recurring.toArray(), mRec.data, recurringFromRow, r => r.id, r => r.updatedAt, now)
       await moneyDb.recurring.bulkPut(m.writes)
@@ -725,7 +809,9 @@ export async function pullAll(): Promise<PullResult> {
       .filter(Boolean)
       .sort()
       .pop()
-    if (newest) await setWatermark(overlap(newest))
+    // a skipped (not-yet-deployed) table keeps the watermark where it was,
+    // so its rows are still pulled once the table exists
+    if (newest && !skippedTable) await setWatermark(overlap(newest))
 
     return {
       ok: true,

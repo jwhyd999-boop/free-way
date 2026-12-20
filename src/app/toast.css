@@ -1,48 +1,15 @@
-.fw-toasts {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: calc(var(--fw-shelf-h) + var(--fw-s3) + env(safe-area-inset-bottom));
-  z-index: var(--fw-z-toast);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--fw-s2);
-  padding: 0 var(--fw-gutter);
-  pointer-events: none;
-}
-
-.fw-toast {
-  display: flex;
-  align-items: center;
-  gap: var(--fw-s3);
-  max-width: 100%;
-  padding: 10px 14px;
-  border-radius: var(--fw-r-pill);
-  background: var(--fw-glass-bg), var(--fw-bg-3);
-  border: 1px solid var(--fw-stroke);
-  box-shadow: var(--fw-shadow-float);
-  -webkit-backdrop-filter: var(--fw-glass-blur);
-  backdrop-filter: var(--fw-glass-blur);
-  animation: fw-toast-in var(--fw-dur-3) var(--fw-ease);
-  pointer-events: auto;
-}
-
-.fw-toast__t {
-  font-size: var(--fw-meta);
-  color: var(--fw-txt-2);
-}
-
-.fw-toast__a {
-  font-size: var(--fw-meta);
-  font-weight: var(--fw-w-mid);
-  color: var(--fw-gold);
-  white-space: nowrap;
-}
-
-@keyframes fw-toast-in {
-  from {
-    transform: translateY(8px);
-    opacity: 0;
-  }
-}
+/* Toasts: floating glass capsules above the dock. */
+.fw-toasts{position:fixed;left:0;right:0;z-index:var(--fw-z-toast);
+  bottom:calc(var(--fw-shelf-h) + var(--fw-s2) + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;align-items:center;gap:var(--fw-s2);
+  padding:0 var(--fw-gutter);pointer-events:none}
+.fw-toast{display:flex;align-items:center;gap:var(--fw-s3);max-width:100%;padding:12px 18px;
+  border-radius:var(--fw-r-pill);background:var(--fw-glass-bg),var(--fw-bg-3);
+  border:1px solid var(--fw-stroke);box-shadow:var(--fw-inset-hi),var(--fw-shadow-float);
+  -webkit-backdrop-filter:var(--fw-glass-blur);backdrop-filter:var(--fw-glass-blur);
+  animation:fw-toast-in var(--fw-dur-3) var(--fw-ease-spring);pointer-events:auto}
+.fw-toast__t{font-size:var(--fw-meta);font-weight:var(--fw-w-mid);color:var(--fw-txt)}
+.fw-toast__a{font-size:var(--fw-meta);font-weight:var(--fw-w-heavy);color:var(--fw-gold);white-space:nowrap;
+  padding:4px 6px;border-radius:var(--fw-r-pill)}
+.fw-toast__a:active{transform:scale(.95)}
+@keyframes fw-toast-in{from{transform:translateY(14px) scale(.96);opacity:0}}

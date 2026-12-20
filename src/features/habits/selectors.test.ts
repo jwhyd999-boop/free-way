@@ -142,3 +142,33 @@ describe('scheduled habits', () => {
     expect(todayTally([h], [], NOW)).toEqual({ done: 0, total: 0 })
   })
 })
+
+import { bestLongestStreak, longestStreak } from './selectors'
+
+describe('habit history', () => {
+  it('the rate only judges days the habit existed', () => {
+    const fresh = habit('h', { createdAt: '2026-12-15T08:00:00' })
+    const logs = [log('h', '2026-12-15'), log('h', '2026-12-16')]
+    expect(habitStat(fresh, logs, NOW).rate).toBe(100)
+  })
+
+  it('weekly bars ask nothing of weeks before the habit existed', () => {
+    const fresh = habit('h', { targetPerWeek: 7, createdAt: '2026-12-16T08:00:00' })
+    const bars = weeklyBars([fresh], [log('h', '2026-12-16')], NOW, 4)
+    expect(bars[0].possible).toBe(0)
+    expect(bars[3]).toMatchObject({ done: 1, possible: 1, pct: 100 })
+  })
+
+  it('remembers the longest run ever, not only the current one', () => {
+    const logs = ['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-12-16'].map(d => log('h', d))
+    expect(habitStat(habit('h'), logs, NOW).streak).toBe(1)
+    expect(longestStreak(habit('h'), logs, NOW)).toBe(4)
+    expect(bestLongestStreak([habit('h')], logs, NOW)).toBe(4)
+  })
+
+  it('a habit that is not due today sorts behind one that is', () => {
+    const offDay = habit('off', { name: 'أ', days: [6], targetPerWeek: 1 }) // Saturdays only; NOW is Wednesday
+    const due = habit('due', { name: 'ب' })
+    expect(sortHabits([offDay, due], [], NOW).map(h => h.id)).toEqual(['due', 'off'])
+  })
+})

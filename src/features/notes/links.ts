@@ -6,24 +6,13 @@
    of leaving a hidden row pointing at nothing.
    ============================================================ */
 import type { Page } from '../../core'
-import { noteTitle } from './selectors'
+import { isFolder, noteText, noteTitle } from './selectors'
 
 export const LINK_RE = /\[\[([^[\]\n]{1,80})\]\]/g
 
-const plain = (html: string): string =>
-  html
-    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-
 /** The titles a note points at, in order, without repeats. */
 export function linksIn(html: string | undefined): string[] {
-  const text = plain(html ?? '')
+  const text = noteText(html ?? '')
   const out: string[] = []
   for (const m of text.matchAll(LINK_RE)) {
     const t = m[1].trim()
@@ -37,7 +26,11 @@ const key = (s: string) => s.trim().toLowerCase()
 /** The note a [[link]] lands on, if there is one. Journal pages are not link targets. */
 export function resolveLink(title: string, pages: Page[]): Page | undefined {
   const k = key(title)
-  return pages.find(p => !p.journalDate && key(noteTitle(p)) === k)
+  // folders are containers, not link targets; of two notes with one title the
+  // most recently touched is the one the writer almost certainly meant
+  return pages
+    .filter(p => !p.journalDate && !isFolder(p) && key(noteTitle(p)) === k)
+    .sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''))[0]
 }
 
 export interface LinkRef {
@@ -57,5 +50,5 @@ export function outgoing(page: Page, pages: Page[]): LinkRef[] {
 /** Notes that point at this one. */
 export function backlinks(page: Page, pages: Page[]): Page[] {
   const k = key(noteTitle(page))
-  return pages.filter(p => p.id !== page.id && !p.journalDate && linksIn(p.html).some(t => key(t) === k))
+  return pages.filter(p => p.id !== page.id && !p.journalDate && !isFolder(p) && linksIn(p.html).some(t => key(t) === k))
 }

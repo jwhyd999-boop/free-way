@@ -35,9 +35,11 @@ export function HabitSheet({
   const [icon, setIcon] = useState('heart')
   const [target, setTarget] = useState(7)
   const [days, setDays] = useState<number[]>([])
+  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     if (!open) return
+    setSaving(false)
     setName(habit?.name ?? '')
     setIcon(habit?.icon ?? 'heart')
     setTarget(habit?.targetPerWeek ?? 7)
@@ -45,7 +47,8 @@ export function HabitSheet({
   }, [open, habit])
 
   const save = () => {
-    if (!name.trim()) return
+    if (!name.trim() || saving) return
+    setSaving(true)
     onSave({ name: name.trim(), icon, targetPerWeek: days.length ? days.length : target, days })
   }
 
@@ -86,8 +89,13 @@ export function HabitSheet({
               key={n}
               type="button"
               className={`fw-chip${target === n && !days.length ? ' fw-chip--gold' : ''}`}
-              onClick={() => setTarget(n)}
-              aria-pressed={target === n}
+              onClick={() => {
+                // a weekly count and fixed days are two shapes; picking the
+                // count drops the fixed days instead of silently ignoring it
+                setTarget(n)
+                setDays([])
+              }}
+              aria-pressed={target === n && !days.length}
               aria-label={`${n} في الأسبوع`}
             >
               {n}
@@ -108,7 +116,7 @@ export function HabitSheet({
                 type="button"
                 className={`fw-chip${on ? ' fw-chip--gold' : ''}`}
                 aria-pressed={on}
-                aria-label={`يوم ${l}`}
+                aria-label={`يوم ${['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'][i]}`}
                 onClick={() => setDays(list => (on ? list.filter(x => x !== d) : [...list, d]))}
               >
                 {l}
@@ -126,7 +134,7 @@ export function HabitSheet({
             : `${target} أيام في الأسبوع، وأنت اللي تختار الأيام.`}
       </p>
 
-      <Btn kind="primary" className="fw-btn--block" onClick={save} disabled={!name.trim()}>
+      <Btn kind="primary" className="fw-btn--block" onClick={save} disabled={!name.trim() || saving}>
         {habit ? 'احفظ التعديل' : 'أضف العادة'}
       </Btn>
 

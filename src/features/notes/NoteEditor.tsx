@@ -9,6 +9,7 @@ import { useNotes } from '../../data/live'
 import { longDateTime, type Attachment, type NoteRevision } from '../../core'
 import {
   addNoteFile,
+  createNote,
   dropNoteFile,
   fileSize,
   moveNote,
@@ -21,7 +22,7 @@ import {
   updateNote
 } from '../../data/repo'
 import { useToast } from '../../app/toast'
-import { folders, isFolder, notePreview, noteTitle, notesOnly, parseTags } from './selectors'
+import { descendantIds, folders, isFolder, notePreview, noteText, noteTitle, notesOnly, parseTags } from './selectors'
 import { backlinks, outgoing } from './links'
 import { SwipeRow } from '../../design/swipe'
 import './notes.css'
@@ -47,12 +48,16 @@ export default function NoteEditor() {
   const [files, setFiles] = useState<Attachment[]>([])
   const picker = useRef<HTMLInputElement | null>(null)
   const latest = useRef({ title: '', tags: '', html: '' })
+  const dropped = useRef(false)
+  const loadedId = useRef('')
 
   const flush = () => {
-    if (!id) return
+    if (!id || dropped.current || loadedId.current !== id) return
     const { title: t, tags: g, html } = latest.current
     void updateNote(id, { title: t, tags: parseTags(g), html })
   }
+  const flushRef = useRef(flush)
+  flushRef.current = flush
 
   const editor = useEditor({
     extensions: [
@@ -78,13 +83,18 @@ export default function NoteEditor() {
     setTags(page.tags.join('، '))
     setPinned(Boolean(page.pinned))
     latest.current = { title: page.title, tags: page.tags.join('، '), html: page.html ?? '' }
+    loadedId.current = page.id
+    dropped.current = false
     editor.commands.setContent(page.html ?? '', { emitUpdate: false })
     setReady(true)
   }, [page, editor, ready])
 
+  // leaving the screen (browser back, a tab switch) writes the last seconds
+  // of typing instead of throwing them away with the pending timer
   useEffect(() => {
     return () => {
       if (timer.current) window.clearTimeout(timer.current)
+      flushRef.current()
     }
   }, [])
 
@@ -121,7 +131,7 @@ export default function NoteEditor() {
           </IconBtn>
         </div>
         <p className="fw-meta" style={{ padding: 'var(--fw-s5)' }}>
-          الملاحظة مش موجودة. يمكن اتحذفت من جهاز تاني.
+          {pages === undefined ? 'بجيب الملاحظة…' : 'الملاحظة مش موجودة. يمكن اتحذفت من جهاز تاني.'}
         </p>
       </div>
     )
@@ -130,6 +140,7 @@ export default function NoteEditor() {
   /** Puts a past version back in the database and in the editor that is open in front of you. */
   const applyRevision = async (r: NoteRevision) => {
     if (!page) return
+    if (timer.current) window.clearTimeout(timer.current)
     await restoreRevision(page.id, r)
     setTitle(r.title)
     latest.current = { title: r.title, tags: latest.current.tags, html: r.html }
@@ -151,7 +162,14 @@ export default function NoteEditor() {
   }
 
   const drop = async () => {
-    const copy = { ...page }
+    if (timer.current) window.clearTimeout(timer.current)
+    dropped.current = true
+    const copy = {
+      ...page,
+      title: latest.current.title,
+      tags: parseTags(latest.current.tags),
+      html: latest.current.html
+    }
     await removeNote(page.id)
     navigate('/notes')
     push('اتحذفت الملاحظة', {
@@ -181,6 +199,21 @@ export default function NoteEditor() {
           >
             ★
           </button>
+          <IconBtn
+            label="نسخة من الملاحظة"
+            onClick={() => {
+              flush()
+              void createNote({
+                title: `${title.trim() || noteTitle(page)} (نسخة)`,
+                html: latest.current.html,
+                tags: parseTags(tags),
+                parentId: page.parentId,
+                icon: page.icon
+              }).then(copy => navigate(`/notes/${copy.id}`))
+            }}
+          >
+            <Icon.notes size={17} />
+          </IconBtn>
           <IconBtn
             label="تاريخ الملاحظة"
             onClick={() => {
@@ -222,7 +255,7 @@ export default function NoteEditor() {
         aria-label="وسوم الملاحظة"
       />
 
-      {!isFolder(page) && folderList.length > 0 && (
+      {folderList.length > 0 && (
         <div className="fw-editor__row">
           <span className="fw-editor__k">الفولدر</span>
           <div className="fw-chips">
@@ -230,7 +263,7 @@ export default function NoteEditor() {
               بدون
             </Chip>
             {folderList
-              .filter(f => f.id !== page.id)
+              .filter(f => f.id !== page.id && !descendantIds(all, page.id).includes(f.id))
               .map(f => (
                 <Chip
                   key={f.id}
@@ -247,6 +280,13 @@ export default function NoteEditor() {
       <div className="fw-prose">
         <EditorContent editor={editor} />
       </div>
+      <p className="fw-meta">
+        {(() => {
+          const text = noteText(page.html ?? '')
+          const words = text ? text.split(/\s+/).length : 0
+          return `${words} كلمة · ${text.length} حرف`
+        })()}
+      </p>
 
       <div className="fw-files">
         {files.map(f => (
@@ -313,9 +353,18 @@ export default function NoteEditor() {
                   <Chip
                     key={l.title}
                     tone={l.resolved ? 'gold' : 'plain'}
-                    onClick={l.resolved ? () => open(l.id) : undefined}
+                    onClick={
+                      l.resolved
+                        ? () => open(l.id)
+                        : () => {
+                            flush()
+                            void createNote({ title: l.title, parentId: page.parentId }).then(created =>
+                              navigate(`/notes/${created.id}`)
+                            )
+                          }
+                    }
                   >
-                    {l.resolved ? l.title : `${l.title} · مش موجودة`}
+                    {l.resolved ? l.title : `${l.title} · اعملها`}
                   </Chip>
                 ))}
               </div>

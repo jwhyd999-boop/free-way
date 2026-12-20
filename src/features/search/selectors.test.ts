@@ -120,3 +120,60 @@ describe('recent searches', () => {
     expect(loadRecent(null)).toEqual([])
   })
 })
+
+describe('search depth', () => {
+  it('matches every word of a query, in any order', () => {
+    expect(score('ميزانية فلوس آخر الشهر', '', 'الشهر فلوس')).toBeGreaterThan(0)
+    expect(score('ميزانية فلوس', '', 'فلوس سفر')).toBe(0)
+  })
+
+  it('reads Arabic-Indic digits and Persian letters', () => {
+    expect(normalize('غرفة ١٢٣')).toBe('غرفه 123')
+    expect(score('كتاب', '', 'کتاب')).toBeGreaterThan(0)
+  })
+
+  it('folders are not search results, and task tags are searchable', () => {
+    const docs = buildDocs({
+      notes: [
+        {
+          id: 'f1',
+          title: 'شغل',
+          html: '',
+          tags: [],
+          blocks: [],
+          icon: 'folder',
+          createdAt: '',
+          updatedAt: ''
+        }
+      ],
+      tasks: [
+        {
+          id: 't9',
+          title: 'ادفع',
+          description: 'فاتورة النت',
+          status: 'todo',
+          priority: 'medium',
+          tags: ['بيت'],
+          subtasks: [],
+          blockedBy: [],
+          createdAt: '',
+          updatedAt: '',
+          order: 0,
+          postponeCount: 0
+        }
+      ]
+    })
+    expect(docs.map(d => d.id)).toEqual(['task:t9'])
+    expect(searchDocs('بيت', docs)[0]?.id).toBe('task:t9')
+    expect(searchDocs('النت', docs)[0]?.id).toBe('task:t9')
+  })
+
+  it('recent searches dedupe across hamza variants', () => {
+    expect(pushRecent(['أفكار'], 'افكار')).toEqual(['افكار'])
+    expect(loadRecent(JSON.stringify(['أفكار', 'افكار', 'فلوس']))).toEqual(['أفكار', 'فلوس'])
+  })
+
+  it('offers the calendar as a command', () => {
+    expect(searchDocs('تقويم', COMMANDS).some(d => d.to === '/calendar')).toBe(true)
+  })
+})

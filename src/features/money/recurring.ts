@@ -40,6 +40,7 @@ export function pendingDates(
   cap = 90
 ): string[] {
   if (!rule.active) return []
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(rule.startOn)) return []
   const out: string[] = []
   for (let k = 0; k < 5000 && out.length < cap; k++) {
     const d = occurrence(rule.startOn, rule.freq, k)
@@ -51,6 +52,7 @@ export function pendingDates(
 
 /** The first occurrence after today, for the list ("الجاية: 5 يناير"). */
 export function nextOccurrence(rule: Pick<Recurring, 'startOn' | 'freq'>, today: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(rule.startOn)) return today
   for (let k = 0; k < 5000; k++) {
     const d = occurrence(rule.startOn, rule.freq, k)
     if (d > today) return d
@@ -82,7 +84,8 @@ export async function movementFor(rule: Recurring, date: string): Promise<Txn> {
     category: rule.category,
     note: rule.note,
     tags: ['متكررة'],
-    at: new Date(y, m - 1, d, 12, 0, 0, 0).toISOString()
+    at: new Date(y, m - 1, d, 12, 0, 0, 0).toISOString(),
+    updatedAt: new Date().toISOString()
   }
 }
 

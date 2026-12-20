@@ -79,5 +79,6 @@ export function reportTotals(txns: Txn[]): ReportTotals {
     if (t.kind === 'in') income += t.amount
     if (t.kind === 'out') expense += t.amount
   }
-  return { income, expense, net: income - expense, count: txns.length }
+  const cents = (v: number) => Math.round(v * 100) / 100
+  return { income: cents(income), expense: cents(expense), net: cents(income - expense), count: txns.length }
 }

@@ -35,15 +35,26 @@ export default function AddTxnSheet({
   const [saving, setSaving] = useState(false)
 
   const amount = evalExpr(raw)
-  // accounts arrive from Dexie after the sheet mounts, so fall back to the first one
-  const fromId = accountId || accounts[0]?.id || ''
-  const toId = toAccountId || accounts[1]?.id || accounts[0]?.id || ''
+  // accounts arrive from Dexie after the sheet mounts, and one can be deleted
+  // while it is open: a selection that no longer exists falls back, never saves
+  const exists = (id: string) => accounts.some(a => a.id === id)
+  const fromId = exists(accountId) ? accountId : accounts[0]?.id || ''
+  const toId = exists(toAccountId) && toAccountId !== fromId
+    ? toAccountId
+    : accounts.find(a => a.id !== fromId)?.id || fromId
   const canSave = amount > 0 && fromId !== '' && (kind !== 'move' || toId !== fromId)
 
   const press = (k: string) => {
     if (k === '⌫') return setRaw(r => r.slice(0, -1))
     if (k === '=') return setRaw(String(evalExpr(raw)))
-    setRaw(r => (r === '0' ? k : r + k))
+    setRaw(r => {
+      if (r.length >= 18) return r
+      // one decimal point per number, and an operator replaces a trailing one
+      if (k === '.' && /\.[0-9]*$/.test(r)) return r
+      if ((k === '+' || k === '-') && /[+-]$/.test(r)) return r.slice(0, -1) + k
+      if (r === '0' && k !== '.') return k
+      return r + k
+    })
   }
 
   const save = async () => {

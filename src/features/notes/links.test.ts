@@ -57,3 +57,13 @@ describe('outgoing and backlinks', () => {
     expect(backlinks(page('s', 'نفسي', '<p>[[نفسي]]</p>'), [page('s', 'نفسي', '<p>[[نفسي]]</p>')])).toEqual([])
   })
 })
+
+describe('link targets', () => {
+  it('a folder is not a link target, and the freshest duplicate wins', () => {
+    const folder = { ...page('f', 'شغل'), icon: 'folder' }
+    const old = { ...page('old', 'شغل'), updatedAt: '2026-01-01T00:00:00.000Z' }
+    const fresh = { ...page('fresh', 'شغل'), updatedAt: '2026-12-01T00:00:00.000Z' }
+    expect(resolveLink('شغل', [folder, old, fresh])?.id).toBe('fresh')
+    expect(resolveLink('شغل', [folder])).toBeUndefined()
+  })
+})

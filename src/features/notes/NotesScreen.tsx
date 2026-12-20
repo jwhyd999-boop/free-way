@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Icon } from '../../design/icons'
 import { Card, Chip, Empty, IconBtn, ScreenHead } from '../../design/primitives'
@@ -31,10 +31,19 @@ export default function NotesScreen() {
   const [name, setName] = useState('')
 
   const notes = useMemo(() => notesOnly(pages ?? []), [pages])
-  const tags = useMemo(() => allTags(notes).slice(0, 8), [notes])
+  const tags = useMemo(() => {
+    const top = allTags(notes).slice(0, 8)
+    // the active tag stays visible even when it falls out of the top eight
+    return tag && !top.includes(tag) ? [...top, tag] : top
+  }, [notes, tag])
   const searching = query.trim() !== '' || Boolean(tag)
   const path = useMemo(() => folderPath(notes, folderId), [notes, folderId])
   const here = path[path.length - 1]
+
+  // the folder we are standing in was deleted (here or on another device)
+  useEffect(() => {
+    if (pages !== undefined && folderId && path.length === 0) setFolderId(undefined)
+  }, [pages, folderId, path.length])
 
   // a search looks everywhere, not only inside the folder you happen to be in
   const list = useMemo(() => {
@@ -71,7 +80,8 @@ export default function NotesScreen() {
     const kids = childrenOf(notes, id)
     for (const k of kids) await moveNote(k.id, folder.parentId)
     await removeNote(id)
-    if (folderId === id) setFolderId(folder.parentId)
+    // standing inside the deleted folder, or anywhere under it, steps out
+    if (folderId && path.some(f => f.id === id)) setFolderId(folder.parentId)
     push('اتمسح الفولدر، والملاحظات اللي جوّه رجعت لمكانه', {
       label: 'تراجع',
       run: () => {
@@ -184,7 +194,7 @@ export default function NotesScreen() {
                     <Icon.folder size={18} />
                     <span className="fw-note__t">{noteTitle(p)}</span>
                   </span>
-                  <span className="fw-note__p">{childrenOf(notes, p.id).length} ملاحظة جوّه</span>
+                  <span className="fw-note__p">{childrenOf(notes, p.id).length} جوّه</span>
                 </button>
               </SwipeRow>
             ) : (
@@ -196,7 +206,7 @@ export default function NotesScreen() {
                 <span className="fw-note__p">{notePreview(p.html ?? '') || 'ملاحظة فاضية'}</span>
                 {p.tags.length > 0 && (
                   <span className="fw-note__tags">
-                    {p.tags.slice(0, 3).map(t => (
+                    {[...new Set(p.tags)].slice(0, 3).map(t => (
                       <span className="fw-note__tag" key={t}>
                         {t}
                       </span>
@@ -214,6 +224,9 @@ export default function NotesScreen() {
           className="fw-input"
           value={name}
           onChange={e => setName(e.target.value)}
+          onKeyDown={e => {
+            if (e.key === 'Enter') void rename()
+          }}
           placeholder="اسم الفولدر"
           aria-label="اسم الفولدر"
           autoFocus

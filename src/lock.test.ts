@@ -46,3 +46,13 @@ describe('attempt throttling', () => {
     expect(lockoutMs(50)).toBe(60_000)
   })
 })
+
+describe('malformed stored hashes', () => {
+  it('fail closed instead of throwing', async () => {
+    expect(await checkPin('1234', 'pbkdf2$abc$$')).toEqual({ ok: false })
+    expect(await checkPin('1234', 'pbkdf2$999999999$salt$hash')).toEqual({ ok: false })
+    expect(await checkPin('1234', 'pbkdf2$100000$$hash')).toEqual({ ok: false })
+    expect(await checkPin('1234', '')).toEqual({ ok: false })
+    expect(await checkPin('1234', undefined)).toEqual({ ok: false })
+  })
+})

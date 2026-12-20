@@ -3,7 +3,7 @@ import { Icon } from '../../design/icons'
 import { Btn, Card, Chip, Empty, IconBtn, ScreenHead, cn } from '../../design/primitives'
 import { useProjects, useTasks } from '../../data/live'
 import { useToast } from '../../app/toast'
-import { removeMany, restoreTasks, setManyDue, setManyStatus, setTaskStatus } from '../../data/repo'
+import { removeMany, restoreTasks, setManyStatus, setTaskStatus, updateTask } from '../../data/repo'
 import { ymd, type Task } from '../../core'
 import {
   FILTERS,
@@ -13,6 +13,7 @@ import {
   filterTasks,
   groupTasks,
   blockedLabel,
+  shiftReminder,
   subtaskProgress,
   taskCounts,
   type TaskFilter
@@ -30,10 +31,13 @@ export default function TasksScreen() {
   const [picked, setPicked] = useState<string[]>([])
   const push = useToast(s => s.push)
 
-  const now = useMemo(() => new Date(), [])
-  const list = useMemo(() => filterTasks(tasks ?? [], filter, now, query), [tasks, filter, query, now])
-  const groups = useMemo(() => groupTasks(list, now), [list, now])
-  const counts = useMemo(() => taskCounts(tasks ?? [], now), [tasks, now])
+  // fresh on every render, so a screen left open past midnight re-buckets
+  const now = new Date()
+  const list = filterTasks(tasks ?? [], filter, now, query)
+  const groups = groupTasks(list, now)
+  const counts = taskCounts(tasks ?? [], now)
+  // picks only ever act on tasks that still exist
+  const pickedLive = picked.filter(id => (tasks ?? []).some(t => t.id === id))
   const editing = openId ? (tasks ?? []).find(t => t.id === openId) ?? null : null
   const toggle = (id: string) => setPicked(p => (p.includes(id) ? p.filter(x => x !== id) : [...p, id]))
   const endPicking = () => {
@@ -58,7 +62,13 @@ export default function TasksScreen() {
             <IconBtn label={picking ? 'خلّصت التحديد' : 'تحديد'} onClick={() => (picking ? endPicking() : setPicking(true))}>
               {picking ? <Icon.close size={18} /> : <Icon.done size={18} />}
             </IconBtn>
-            <IconBtn label="فلتر" onClick={() => setFilter('all')}>
+            <IconBtn
+              label="صفّي الفلتر والبحث"
+              onClick={() => {
+                setFilter('all')
+                setQuery('')
+              }}
+            >
               <Icon.filter size={18} />
             </IconBtn>
           </div>
@@ -187,12 +197,15 @@ export default function TasksScreen() {
 
       {picking && (
         <div className="fw-bulk" role="toolbar" aria-label="إجراءات على المحدد">
-          <span className="fw-bulk__n fw-num">{picked.length} محددة</span>
+          <span className="fw-bulk__n fw-num">{pickedLive.length} محددة</span>
+          <Btn kind="plain" onClick={() => setPicked(list.map(t => t.id))}>
+            حدد الكل
+          </Btn>
           <Btn
             kind="primary"
-            disabled={picked.length === 0}
+            disabled={pickedLive.length === 0}
             onClick={async () => {
-              await setManyStatus(picked, 'done')
+              await setManyStatus(pickedLive, 'done')
               endPicking()
             }}
           >
@@ -200,9 +213,28 @@ export default function TasksScreen() {
           </Btn>
           <Btn
             kind="plain"
-            disabled={picked.length === 0}
+            disabled={pickedLive.length === 0}
             onClick={async () => {
-              await setManyDue(picked, tomorrow())
+              // the reminder moves with the due date, keeping its distance
+              const day = tomorrow()
+              for (const t of (tasks ?? []).filter(x => pickedLive.includes(x.id))) {
+                const [y, m, d] = day.split('-').map(Number)
+                const prev = t.dueAt ? new Date(t.dueAt) : null
+                const dueAt = new Date(
+                  y,
+                  m - 1,
+                  d,
+                  prev ? prev.getHours() : 23,
+                  prev ? prev.getMinutes() : 59,
+                  0,
+                  0
+                ).toISOString()
+                await updateTask(t.id, {
+                  dueAt,
+                  reminderAt: shiftReminder(t.dueAt, dueAt, t.reminderAt),
+                  postponeCount: (t.postponeCount ?? 0) + 1
+                })
+              }
               endPicking()
             }}
           >
@@ -210,9 +242,9 @@ export default function TasksScreen() {
           </Btn>
           <Btn
             kind="plain"
-            disabled={picked.length === 0}
+            disabled={pickedLive.length === 0}
             onClick={async () => {
-              const removed: Task[] = await removeMany(picked)
+              const removed: Task[] = await removeMany(pickedLive)
               endPicking()
               push(`اتمسح ${removed.length}`, { label: 'تراجع', run: () => void restoreTasks(removed) })
             }}

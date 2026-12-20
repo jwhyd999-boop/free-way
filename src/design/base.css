@@ -1,183 +1,80 @@
-/* ============================================================
-   FREE WAY — base layer
-   Reset, the page surface, and the type ramp. Imported once by
-   the app entry, before anything else.
-   ============================================================ */
-
+/* FREE WAY — base layer: reset, the Waylight page surface, type ramp. */
 @import "./fonts.css";
-
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body,#root{height:100%}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--fw-bg-1);color:var(--fw-txt);font-family:var(--fw-font);
+  font-size:var(--fw-body);font-weight:var(--fw-w-base);line-height:1.6;
+  overflow:hidden;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  -webkit-tap-highlight-color:transparent;overscroll-behavior:none;
 }
-
-html,
-body,
-#root {
-  height: 100%;
-}
-
-html {
-  -webkit-text-size-adjust: 100%;
-}
-
-body {
-  background: var(--fw-bg-1);
-  color: var(--fw-txt);
-  font-family: var(--fw-font);
-  font-size: var(--fw-body);
-  font-weight: var(--fw-w-base);
-  line-height: 1.55;
-  overflow: hidden;
-  -webkit-font-smoothing: antialiased;
-  -webkit-tap-highlight-color: transparent;
-  overscroll-behavior: none;
-}
-
-/* The page is a place, not a panel: one warm light from the top right,
-   one cool light from the top left, a floor glow at the bottom. */
-.fw-app {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  /* an older Android WebView does not know dvh: keep vh as the floor */
-  height: 100vh;
-  height: 100dvh;
-  overflow: hidden;
+::selection{background:var(--fw-gold-a38);color:var(--fw-txt)}
+/* The page is a place: amber dawn from the start corner, teal counter-light
+   from the far corner, a violet depth below — the lit path across night ink. */
+.fw-app{
+  position:relative;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;
   background:
-    radial-gradient(120% 52% at 88% -10%, var(--fw-gold-a22), transparent 62%),
-    radial-gradient(90% 42% at 4% 2%, rgba(96, 124, 255, 0.1), transparent 60%),
-    radial-gradient(120% 46% at 50% 106%, var(--fw-gold-a06), transparent 62%),
-    linear-gradient(180deg, var(--fw-bg-2) 0%, var(--fw-bg-1) 46%, var(--fw-bg-0) 100%);
+    radial-gradient(115% 50% at 92% -12%,var(--fw-gold-a22),transparent 60%),
+    radial-gradient(85% 42% at 2% 0%,var(--fw-teal-a12),transparent 58%),
+    radial-gradient(120% 52% at 50% 112%,rgba(110,90,255,.13),transparent 64%),
+    linear-gradient(180deg,var(--fw-bg-2) 0%,var(--fw-bg-1) 48%,var(--fw-bg-0) 100%);
+  transition:background var(--fw-dur-4) var(--fw-ease);
 }
-
-[data-theme="light"] .fw-app {
+[data-theme="light"] .fw-app{
   background:
-    radial-gradient(120% 52% at 88% -10%, var(--fw-gold-a12), transparent 62%),
-    radial-gradient(120% 46% at 50% 106%, var(--fw-gold-a06), transparent 62%),
-    linear-gradient(180deg, var(--fw-bg-2) 0%, var(--fw-bg-1) 60%, var(--fw-bg-3) 100%);
+    radial-gradient(115% 50% at 92% -12%,var(--fw-gold-a12),transparent 60%),
+    radial-gradient(85% 42% at 2% 0%,var(--fw-teal-a12),transparent 58%),
+    radial-gradient(120% 52% at 50% 112%,rgba(110,90,255,.08),transparent 64%),
+    linear-gradient(180deg,var(--fw-bg-2) 0%,var(--fw-bg-1) 58%,var(--fw-bg-3) 100%);
 }
-
-/* grain: the only texture in the product, at 4% */
-.fw-app::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.04;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+/* signature: one luminous wayline sweeping the backdrop, grain above it */
+.fw-app::before{
+  content:"";position:absolute;inset:-20% -30%;pointer-events:none;opacity:.5;
+  background:linear-gradient(112deg,transparent 46%,var(--fw-gold-a06) 49.4%,var(--fw-gold-a12) 50%,var(--fw-teal-a12) 50.6%,transparent 54%);
+  transform:rotate(-4deg);
 }
-
-/* ---------- the scrolling screen ---------- */
-.fw-screen {
-  position: relative;
-  z-index: 1;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  -webkit-overflow-scrolling: touch;
-  /* the shelf is a flex sibling, not an overlay: only breathing room here */
-  padding: calc(6px + env(safe-area-inset-top)) var(--fw-gutter) var(--fw-s5);
-  scrollbar-width: none;
+.fw-app::after{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.032;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-
-.fw-screen::-webkit-scrollbar {
-  display: none;
+.fw-screen{
+  position:relative;z-index:1;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;scroll-behavior:smooth;
+  padding:calc(8px + env(safe-area-inset-top)) var(--fw-gutter) var(--fw-s4);
+  scrollbar-width:none;overscroll-behavior:contain;
 }
-
-/* ---------- type ramp ---------- */
-.fw-display {
-  font-size: var(--fw-display);
-  font-weight: var(--fw-w-heavy);
-  letter-spacing: var(--fw-track-display);
-  line-height: 1.12;
+.fw-screen::-webkit-scrollbar{display:none}
+/* each screen settles in like a card laid on glass */
+.fw-screen>*{animation:fw-page-in var(--fw-dur-4) var(--fw-ease) both}
+@keyframes fw-page-in{from{opacity:0;transform:translateY(10px) scale(.995)}}
+/* type ramp */
+.fw-display{font-size:var(--fw-display);font-weight:var(--fw-w-heavy);line-height:1.18}
+.fw-title{font-size:var(--fw-title);font-weight:var(--fw-w-heavy);line-height:1.28}
+.fw-lead{font-size:var(--fw-lead);font-weight:var(--fw-w-mid);line-height:1.4}
+.fw-body{font-size:var(--fw-body);font-weight:var(--fw-w-base)}
+.fw-meta{font-size:var(--fw-meta);color:var(--fw-txt-3)}
+.fw-micro{font-size:var(--fw-micro);font-weight:var(--fw-w-mid);color:var(--fw-txt-4)}
+.fw-num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+/* a11y: a clear double focus ring in the signature amber */
+:focus{outline:none}
+:focus-visible{outline:2px solid var(--fw-gold);outline-offset:2px;border-radius:10px;box-shadow:var(--fw-focus-ring)}
+button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:disabled{cursor:default}
+input,select,textarea{font-family:inherit}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+  .fw-screen>*{animation:none}
 }
-
-.fw-title {
-  font-size: var(--fw-title);
-  font-weight: var(--fw-w-heavy);
-  letter-spacing: var(--fw-track-title);
-  line-height: 1.2;
+@media (prefers-reduced-transparency:reduce){
+  .fw-glass,.fw-shelf,.fw-sheet,.fw-toast{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--fw-bg-3)!important}
 }
-
-.fw-lead {
-  font-size: var(--fw-lead);
-  font-weight: var(--fw-w-mid);
-  letter-spacing: var(--fw-track-lead);
-  line-height: 1.3;
+@media (forced-colors:active){
+  :focus-visible{outline:2px solid Highlight;box-shadow:none}
+  .fw-card,.fw-glass,.fw-shelf,.fw-sheet{border:1px solid CanvasText}
 }
-
-.fw-body {
-  font-size: var(--fw-body);
-  font-weight: var(--fw-w-base);
-  letter-spacing: var(--fw-track-flat);
-}
-
-.fw-meta {
-  font-size: var(--fw-meta);
-  font-weight: var(--fw-w-base);
-  color: var(--fw-txt-3);
-}
-
-.fw-micro {
-  font-size: var(--fw-micro);
-  font-weight: var(--fw-w-mid);
-  color: var(--fw-txt-4);
-  letter-spacing: 0.04em;
-}
-
-.fw-num {
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum" 1;
-}
-
-/* ---------- a11y ---------- */
-:focus-visible {
-  outline: 2px solid var(--fw-gold-a38);
-  outline-offset: 2px;
-  border-radius: 6px;
-}
-
-button {
-  font-family: inherit;
-  color: inherit;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-  }
-}
-
-/* ---------- icons ---------- */
-.fw-ico {
-  display: block;
-  flex: 0 0 auto;
-}
-
-/* Phosphor's duotone fill sits at 20%; a touch stronger reads as two tones
-   instead of one thin line with a shadow. */
-.fw-ico path[opacity] {
-  opacity: 0.34;
-}
-
-/* the active shelf tab is the one icon allowed to glow */
-.fw-shelf__tab.on .fw-ico {
-  filter: drop-shadow(0 3px 10px var(--fw-gold-a38));
-}
-
-.fw-shelf__tab.on .fw-ico path[opacity] {
-  opacity: 0.45;
-}
+/* icons */
+.fw-ico{display:block;flex:0 0 auto}
+.fw-ico path[opacity]{opacity:.34}
+.fw-shelf__tab.on .fw-ico{filter:drop-shadow(0 3px 10px var(--fw-gold-a38))}
+.fw-shelf__tab.on .fw-ico path[opacity]{opacity:.45}

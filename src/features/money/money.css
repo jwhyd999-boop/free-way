@@ -421,3 +421,27 @@
   display: block;
   margin-top: var(--fw-s2);
 }
+
+/* used by the money sheets; defined here so the screen does not depend on
+   another screen's stylesheet having loaded first */
+.fw-money .fw-hint,
+.fw-hint {
+  font-size: var(--fw-tiny);
+  color: var(--fw-txt-4);
+  line-height: 1.6;
+}
+.fw-link-danger {
+  width: 100%;
+  padding: 10px 0;
+  font-family: inherit;
+  font-size: var(--fw-tiny);
+  color: var(--fw-red);
+  text-align: center;
+}
+.fw-budget__act {
+  font-family: inherit;
+  font-size: var(--fw-meta);
+  font-weight: var(--fw-w-mid);
+  color: var(--fw-gold);
+  padding-top: var(--fw-s2);
+}

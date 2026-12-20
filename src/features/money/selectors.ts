@@ -13,11 +13,15 @@ export const ACCOUNT_KIND: Record<MoneyAccount['kind'], string> = {
   wallet: 'محفظة'
 }
 
-export const egp = (n: number): string =>
-  `${new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
+export const egp = (n: number): string => {
+  const value = Number.isFinite(n) ? Math.round(n * 100) / 100 : 0
+  const body = new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
     maximumFractionDigits: 2
-  }).format(Math.abs(n))} ج.م`
+  }).format(Math.abs(value))
+  // a negative balance must look negative, not like money in hand
+  return `${value < 0 ? '−' : ''}${body} ج.م`
+}
 
 export interface AccountRow {
   id: string
@@ -54,7 +58,8 @@ export function monthCells(accounts: MoneyAccount[], txns: Txn[], now: Date): Mo
     if (t.kind === 'in') income += t.amount
     if (t.kind === 'out') expense += t.amount
   }
-  return { balance: totalBalance(accounts, txns), income, expense, net: income - expense }
+  const cents = (v: number) => Math.round(v * 100) / 100
+  return { balance: totalBalance(accounts, txns), income: cents(income), expense: cents(expense), net: cents(income - expense) }
 }
 
 /** Daily spending for the last `days` days, oldest first. Transfers are not spending. */
@@ -68,7 +73,8 @@ export function spendSeries(txns: Txn[], now: Date, days = 30): number[] {
   }
   for (const t of txns) {
     if (t.kind !== 'out') continue
-    const i = index.get(t.at.slice(0, 10))
+    // local day, not the UTC slice: a 1am movement in Cairo is still today
+    const i = index.get(ymd(new Date(t.at)))
     if (i === undefined) continue
     buckets[i] += t.amount
   }
@@ -118,15 +124,19 @@ export function budgetState(budgets: { category: string; amount: number }[], txn
   pct: number
 } {
   const planned = budgets.reduce((s, b) => s + b.amount, 0)
+  // only the categories that have a budget count against it: spending in a
+  // category nobody budgeted for must not make the bar look blown
+  const budgeted = new Set(budgets.filter(b => b.amount > 0).map(b => b.category))
   const y = now.getFullYear()
   const m = now.getMonth()
   let spent = 0
   for (const t of txns) {
-    if (t.kind !== 'out') continue
+    if (t.kind !== 'out' || !budgeted.has(t.category)) continue
     const d = new Date(t.at)
     if (d.getFullYear() !== y || d.getMonth() !== m) continue
     spent += t.amount
   }
+  spent = Math.round(spent * 100) / 100
   return { planned, spent, pct: planned > 0 ? Math.min(100, Math.round((spent / planned) * 100)) : 0 }
 }
 

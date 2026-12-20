@@ -6,7 +6,8 @@ import { useSettings } from '../../data/live'
 import { db } from '../../core'
 import { saveSettings } from '../../data/repo'
 import { useAuth } from '../../auth'
-import { hashPin, pinMatches, validPin } from '../../lock'
+import { hashPin, noteSuccess, pinMatches, validPin } from '../../lock'
+import { eraseAllData } from '../../data/wipe'
 import { describeBackup, parseBackup } from '../../data/backup'
 import { buildBackup, restoreBackup } from '../../data/backupRestore'
 import { useToast } from '../../app/toast'
@@ -38,7 +39,12 @@ export default function SettingsScreen() {
   const [pwOpen, setPwOpen] = useState(false)
   const [offerOpen, setOfferOpen] = useState(false)
   const [pw, setPw] = useState('')
+  const [pwCurrent, setPwCurrent] = useState('')
+  const [pwConfirm, setPwConfirm] = useState('')
   const [pwMsg, setPwMsg] = useState('')
+  const [pinNew, setPinNew] = useState('')
+  const [pinNew2, setPinNew2] = useState('')
+  const [eraseStep, setEraseStep] = useState(0)
 
   const exportNow = async () => {
     setBusy(true)
@@ -103,17 +109,60 @@ export default function SettingsScreen() {
     setPinMsg('')
     if (settings?.pin && !(await pinMatches(pin1, settings.pin))) return setPinMsg('الرقم الحالي غلط.')
     await saveSettings({ pin: undefined })
+    noteSuccess()
     setPin1('')
     setPinOpen(false)
     push('اتشال قفل التطبيق')
   }
 
+  const changePin = async () => {
+    setPinMsg('')
+    if (!settings?.pin || !(await pinMatches(pin1, settings.pin))) return setPinMsg('الرقم الحالي غلط.')
+    if (!validPin(pinNew)) return setPinMsg('الرقم الجديد من ٤ لـ٦ أرقام.')
+    if (pinNew !== pinNew2) return setPinMsg('الرقمين الجداد مش زي بعض.')
+    await saveSettings({ pin: await hashPin(pinNew) })
+    const stored = await db.settings.get('app')
+    if (!stored?.pin) return setPinMsg('الرقم ماحصلش، جرّب تاني.')
+    noteSuccess()
+    markUnlocked()
+    setPin1('')
+    setPinNew('')
+    setPinNew2('')
+    setPinOpen(false)
+    push('اتغيّر رقم القفل')
+  }
+
+  const erase = async () => {
+    if (eraseStep === 0) return setEraseStep(1)
+    setBusy(true)
+    try {
+      const r = await eraseAllData()
+      setEraseStep(0)
+      push(r.remote ? 'اتمسحت كل البيانات' : 'اتمسح اللي على الجهاز، والسيرفر ماوصلنالوش')
+      signOut()
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const savePassword = async () => {
     setPwMsg('')
+    if (!pwCurrent) return setPwMsg('اكتب كلمة السر الحالية الأول.')
     if (pw.length < 8) return setPwMsg('كلمة السر لازم ٨ حروف على الأقل.')
-    const r = await changePassword('', pw)
-    if (!r.ok) return setPwMsg('مقدرتش أغيّرها دلوقتي. جرّب تاني.')
+    if (pw !== pwConfirm) return setPwMsg('الجديدة والتأكيد مش زي بعض.')
+    const r = await changePassword(pwCurrent, pw)
+    if (!r.ok) {
+      return setPwMsg(
+        r.error === 'current-wrong'
+          ? 'كلمة السر الحالية مش مظبوطة.'
+          : r.error === 'same-password'
+            ? 'الجديدة زي الحالية بالظبط.'
+            : 'مقدرتش أغيّرها دلوقتي. جرّب تاني.'
+      )
+    }
     setPw('')
+    setPwCurrent('')
+    setPwConfirm('')
     setPwOpen(false)
     push('اتغيرت كلمة السر')
   }
@@ -148,10 +197,31 @@ export default function SettingsScreen() {
             <input
               className="fw-input"
               type="password"
+              value={pwCurrent}
+              onChange={e => setPwCurrent(e.target.value)}
+              placeholder="كلمة السر الحالية"
+              aria-label="كلمة السر الحالية"
+              autoComplete="current-password"
+              dir="ltr"
+            />
+            <input
+              className="fw-input"
+              type="password"
               value={pw}
               onChange={e => setPw(e.target.value)}
               placeholder="كلمة سر جديدة"
               aria-label="كلمة سر جديدة"
+              autoComplete="new-password"
+              dir="ltr"
+            />
+            <input
+              className="fw-input"
+              type="password"
+              value={pwConfirm}
+              onChange={e => setPwConfirm(e.target.value)}
+              placeholder="تأكيد كلمة السر الجديدة"
+              aria-label="تأكيد كلمة السر الجديدة"
+              autoComplete="new-password"
               dir="ltr"
             />
             {pwMsg && <p className="fw-set__err">{pwMsg}</p>}
@@ -220,6 +290,30 @@ export default function SettingsScreen() {
                 />
               </>
             )}
+            {settings?.pin && (
+              <>
+                <input
+                  className="fw-input"
+                  type="password"
+                  inputMode="numeric"
+                  value={pinNew}
+                  onChange={e => setPinNew(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="رقم جديد (٤–٦)"
+                  aria-label="رقم جديد"
+                  dir="ltr"
+                />
+                <input
+                  className="fw-input"
+                  type="password"
+                  inputMode="numeric"
+                  value={pinNew2}
+                  onChange={e => setPinNew2(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="تأكيد الرقم الجديد"
+                  aria-label="تأكيد الرقم الجديد"
+                  dir="ltr"
+                />
+              </>
+            )}
             {pinMsg && <p className="fw-set__err">{pinMsg}</p>}
             <div className="fw-inline">
               {!settings?.pin && (
@@ -228,9 +322,14 @@ export default function SettingsScreen() {
                 </Btn>
               )}
               {settings?.pin && (
-                <Btn kind="primary" onClick={() => void clearPin()}>
-                  شيل القفل
-                </Btn>
+                <>
+                  <Btn kind="primary" onClick={() => void changePin()}>
+                    غيّر الرقم
+                  </Btn>
+                  <Btn kind="plain" onClick={() => void clearPin()}>
+                    شيل القفل
+                  </Btn>
+                </>
               )}
               <Btn kind="plain" onClick={() => setPinOpen(false)}>
                 إلغاء
@@ -334,6 +433,25 @@ export default function SettingsScreen() {
             ))}
           </div>
         )}
+      </Card>
+
+      <SectionHead title="البيانات" />
+      <Card className="fw-card fw-set">
+        <p className="fw-set__hint">
+          مسح كل البيانات بيشيل المهام والملاحظات والفلوس وكل حاجة من الجهاز ومن السيرفر، ومفيش تراجع بعده. نزّل نسخة
+          احتياطية الأول لو عايز ترجع لها.
+        </p>
+        {eraseStep === 1 && <p className="fw-set__err">متأكد؟ ده مسح نهائي من الجهاز والسيرفر.</p>}
+        <div className="fw-inline">
+          <Btn kind="primary" onClick={() => void erase()} disabled={busy}>
+            {eraseStep === 1 ? 'أيوه، امسح كل حاجة' : 'امسح كل البيانات'}
+          </Btn>
+          {eraseStep === 1 && (
+            <Btn kind="plain" onClick={() => setEraseStep(0)} disabled={busy}>
+              إلغاء
+            </Btn>
+          )}
+        </div>
       </Card>
 
       <SectionHead title="عن التطبيق" />

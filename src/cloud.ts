@@ -23,7 +23,12 @@ export const cloud = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
    there dies on every device. This page asks for the new password and saves it. */
 export const RESET_URL = 'https://jwhyd999-boop.github.io/free-way/reset.html'
 
-export const normaliseCode = (raw: string) => raw.trim().toUpperCase().replace(/\s+/g, '')
+/** "fw ab12 cd34", "FWAB12CD34" and "FW-AB12-CD34" are the same code typed three ways. */
+export const normaliseCode = (raw: string): string => {
+  const compact = raw.toUpperCase().replace(/[^A-Z0-9]/g, '')
+  const m = /^FW([A-Z0-9]{4})([A-Z0-9]{4})$/.exec(compact)
+  return m ? `FW-${m[1]}-${m[2]}` : raw.trim().toUpperCase().replace(/\s+/g, '')
+}
 export const isValidCode = (raw: string) => /^FW-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(normaliseCode(raw))
 
 export interface InviteCheck { valid: boolean; status: string; message?: string; spot?: number; left?: number }
@@ -50,25 +55,35 @@ export async function claimStatus(): Promise<ClaimState> {
 
 /** Redeem a code for the signed-in account. The server decides, never the client. */
 export async function redeemInvite(code: string): Promise<InviteCheck> {
+  if (!isValidCode(code)) return { valid: false, status: 'invalid' }
   const { data, error } = await cloud.rpc(RPC_REDEEM, { p_code: normaliseCode(code) })
   if (error) return { valid: false, status: /not found|does not exist/i.test(error.message) ? 'no-rpc' : 'error', message: error.message }
-  const d = data as { ok?: boolean; error?: string; spot?: number; left?: number; code?: string }
-  if (d && d.ok === false) return { valid: false, status: d.error || 'invalid' }
-  return { valid: true, status: 'ok', spot: d?.spot, left: d?.left }
+  const d = data as { ok?: boolean; error?: string; spot?: number; left?: number; code?: string } | null
+  if (!d || d.ok === false) return { valid: false, status: d?.error || 'invalid' }
+  return { valid: true, status: 'ok', spot: d.spot, left: d.left }
 }
 
 /** Is this code real and unused? The server answers; the client never decides. */
 export async function checkInvite(code: string): Promise<InviteCheck> {
+  if (!isValidCode(code)) return { valid: false, status: 'invalid' }
   const { data, error } = await cloud.rpc('check_invite_code', { p_code: normaliseCode(code) })
   if (error) return { valid: false, status: 'offline', message: 'مفيش اتصال بالسيرفر' }
-  return data as InviteCheck
+  const d = (data ?? {}) as Partial<InviteCheck>
+  return { valid: d.valid === true, status: typeof d.status === 'string' ? d.status : d.valid ? 'ok' : 'invalid', spot: d.spot, left: d.left }
 }
 
 /** Remaining spots, straight from the server. */
 export async function inviteSummary(): Promise<InviteSummary | null> {
   const { data, error } = await cloud.rpc('invite_codes_summary')
-  if (error || !data) return null
-  return data as InviteSummary
+  if (error || !data || typeof data !== 'object') return null
+  const d = data as Record<string, unknown>
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : null)
+  const left = num(d.left)
+  const used = num(d.used)
+  const total = num(d.total)
+  if (left === null || used === null || !total) return null
+  // never report more left or used than there are places
+  return { left: Math.min(left, total), used: Math.min(used, total), total }
 }
 
 export interface CloudResult { ok: boolean; error?: string; email?: string; needsConfirm?: boolean }
@@ -113,10 +128,11 @@ export async function signInCloud(email: string, password: string): Promise<Clou
   const { data, error } = await cloud.auth.signInWithPassword({ email: email.trim(), password })
   if (error) {
     const m = error.message || ''
-    const msg = /invalid login/i.test(m) ? 'الإيميل أو الباسورد غلط'
-      : /email not confirmed/i.test(m) ? 'لازم تأكد الإيميل الأول'
-        : /network|fetch/i.test(m) ? 'مفيش اتصال بالسيرفر'
-          : m
+    const msg = /invalid login|invalid credentials/i.test(m) ? 'invalid-credentials'
+      : /email not confirmed/i.test(m) ? 'email-not-confirmed'
+        : /rate|too many|limit/i.test(m) ? 'mail-limit'
+          : /network|fetch/i.test(m) ? 'offline'
+            : m
     return { ok: false, error: msg }
   }
   return { ok: true, email: data.user?.email }

@@ -4,7 +4,7 @@
    writes a class that is not produced here or in a feature's
    own module stylesheet.
    ============================================================ */
-import { useEffect, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
 export const cn = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ')
@@ -242,20 +242,39 @@ export function Sheet({
   title?: string
   children: ReactNode
 }) {
+  const sheetRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
+    const previouslyFocused = document.activeElement as HTMLElement | null
+    // move focus into the sheet (first field, else the sheet itself) and
+    // hand it back on close, so keyboard and screen-reader users never
+    // get stranded behind the scrim
+    const sheet = sheetRef.current
+    const first = sheet?.querySelector<HTMLElement>('input, select, textarea, button:not([disabled])')
+    ;(first ?? sheet)?.focus()
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
+      if (e.key === 'Tab' && sheet) {
+        const focusables = [...sheet.querySelectorAll<HTMLElement>('button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+        if (focusables.length === 0) return
+        const firstEl = focusables[0]
+        const lastEl = focusables[focusables.length - 1]
+        if (e.shiftKey && document.activeElement === firstEl) { e.preventDefault(); lastEl.focus() }
+        else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); firstEl.focus() }
+      }
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      previouslyFocused?.focus?.()
+    }
   }, [open, onClose])
 
   if (!open) return null
   return createPortal(
     <>
       <div className="fw-sheet-scrim" onClick={onClose} />
-      <div className="fw-sheet" role="dialog" aria-modal="true" aria-label={title}>
+      <div ref={sheetRef} className="fw-sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
         <div className="fw-sheet__grip" />
         {title && <div className="fw-sheet__title">{title}</div>}
         {children}

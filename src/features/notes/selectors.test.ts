@@ -127,3 +127,42 @@ describe('folders', () => {
     expect(folderPath(loop, 'a').length).toBeLessThan(25)
   })
 })
+
+import { isBlank, noteText } from './selectors'
+
+describe('note text hygiene', () => {
+  it('drops script and style bodies, and decodes entities exactly once', () => {
+    expect(noteText('<style>.x{color:red}</style><p>أهلا</p><script>alert(1)</script>')).toBe('أهلا')
+    expect(notePreview('<p>&amp;lt;وسم&amp;gt;</p>')).toBe('&lt;وسم&gt;')
+    expect(notePreview('<p>It&#39;s &#x627;</p>')).toBe("It's ا")
+  })
+
+  it('searches the whole body, hamza-free, word by word', () => {
+    const long = page({ id: 'long', html: `<p>${'كلام '.repeat(120)}الكنز في الآخر</p>` })
+    expect(filterNotes([long], 'الكنز').map(p => p.id)).toEqual(['long'])
+    expect(filterNotes([page({ id: 'a', title: 'أفكار الشغل' })], 'افكار شغل')).toHaveLength(1)
+  })
+
+  it('a picture-only note is not blank', () => {
+    expect(isBlank(page({ html: '<p><img src="x.png"></p>' }))).toBe(false)
+    expect(isBlank(page({ html: '<p></p>' }))).toBe(true)
+  })
+
+  it('parses tags without hashes or hamza duplicates', () => {
+    expect(parseTags('#شغل، أفكار, افكار')).toEqual(['شغل', 'أفكار'])
+  })
+
+  it('an orphaned note surfaces at the top level instead of vanishing', () => {
+    const orphan = page({ id: 'o', title: 'يتيمة', parentId: 'gone-folder' })
+    expect(childrenOf([orphan]).map(p => p.id)).toEqual(['o'])
+    expect(childrenOf([orphan], 'gone-folder')).toEqual([])
+  })
+
+  it('a folder loop gives each folder once', () => {
+    const loop = [
+      page({ id: 'a', icon: 'folder', parentId: 'b' }),
+      page({ id: 'b', icon: 'folder', parentId: 'a' })
+    ]
+    expect(folderPath(loop, 'a').map(p => p.id)).toEqual(['b', 'a'])
+  })
+})

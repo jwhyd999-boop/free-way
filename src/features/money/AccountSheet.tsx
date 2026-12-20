@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Btn, Chip, Sheet } from '../../design/primitives'
-import { parseAmount, type AccountKind, type MoneyAccount } from '../../money'
+import { parseSignedAmount, type AccountKind, type MoneyAccount } from '../../money'
 
 const KINDS: { key: AccountKind; label: string }[] = [
   { key: 'cash', label: 'كاش' },
@@ -35,7 +35,7 @@ export function AccountSheet({
   }, [open, account])
 
   const save = () => {
-    const value = parseAmount(start) || 0
+    const value = parseSignedAmount(start)
     onSave({ name: name.trim() || KINDS.find(k => k.key === kind)!.label, kind, start: value })
   }
 

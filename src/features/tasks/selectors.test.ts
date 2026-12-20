@@ -136,3 +136,74 @@ describe('nextDue', () => {
     expect(nextDue('2026-12-16T10:00:00', { freq: 'daily', interval: 1, until: '2026-12-16' }, now)).toBeNull()
   })
 })
+
+import { localDay, shiftReminder } from './selectors'
+
+describe('search and local days', () => {
+  it('matches Arabic however the hamza was typed, across words', () => {
+    const list = [task({ id: 'a', title: 'مراجعة أفكار الشهر', tags: ['شغل'] })]
+    expect(filterTasks(list, 'all', NOW, 'افكار شغل').map(t => t.id)).toEqual(['a'])
+    expect(filterTasks(list, 'all', NOW, 'افكار فلوس')).toEqual([])
+  })
+
+  it('reads a task due just after midnight as that local day', () => {
+    const due = new Date(2026, 11, 15, 0, 30).toISOString()
+    expect(localDay(due)).toBe('2026-12-15')
+    expect(localDay('2026-12-15')).toBe('2026-12-15')
+    expect(localDay('junk')).toBeUndefined()
+    expect(filterTasks([task({ id: 'x', dueAt: due })], 'today', NOW)).toHaveLength(1)
+  })
+
+  it('puts pinned tasks first', () => {
+    const sorted = sortTasks([
+      task({ id: 'high', priority: 'critical' }),
+      task({ id: 'pin', priority: 'low', pinned: true })
+    ])
+    expect(sorted.map(t => t.id)).toEqual(['pin', 'high'])
+  })
+
+  it('shows the year when the due date is not this year', () => {
+    expect(dueLabel(task({ dueAt: '2027-01-05T10:00:00' }), NOW)).toBe('5 يناير 2027')
+  })
+})
+
+describe('nextDue over long delays', () => {
+  it('jumps a daily task left for over a year straight to today', () => {
+    const next = nextDue('2025-01-01T10:00:00', { freq: 'daily', interval: 1 }, new Date('2026-12-16T09:00:00'))
+    expect(localDay(next ?? undefined)).toBe('2026-12-16')
+  })
+
+  it('keeps a monthly series anchored on its day of month', () => {
+    const next = nextDue('2026-01-31T10:00:00', { freq: 'monthly', interval: 1 }, new Date('2026-06-15T09:00:00'))
+    const d = new Date(next!)
+    expect([d.getMonth(), d.getDate()]).toEqual([5, 30])
+  })
+
+  it('refuses a broken due date', () => {
+    expect(nextDue('junk', { freq: 'daily', interval: 1 }, NOW)).toBeNull()
+  })
+})
+
+describe('dependencies and reminders', () => {
+  it('a task never blocks itself, and duplicates count once', () => {
+    const a = task({ id: 'a', blockedBy: ['a', 'b', 'b'] })
+    const b = task({ id: 'b', title: 'الأولى' })
+    expect(blockersOf(a, [a, b]).map(t => t.id)).toEqual(['b'])
+    expect(isBlocked(a, [a, b])).toBe(true)
+    expect(blockedLabel(a, [a, b])).toBe('متوقف على الأولى')
+    expect(makesLoop(a, 'a', [a, b])).toBe(true)
+  })
+
+  it('moving the due date moves the reminder by the same distance', () => {
+    const moved = shiftReminder('2026-12-15T20:00:00', '2026-12-16T20:00:00', '2026-12-15T19:00:00')
+    expect(new Date(moved!).getDate()).toBe(16)
+    expect(new Date(moved!).getHours()).toBe(19)
+    expect(shiftReminder('2026-12-15T20:00:00', undefined, '2026-12-15T19:00:00')).toBeUndefined()
+  })
+
+  it('reminder leads round-trip', () => {
+    const due = '2026-12-15T20:00:00.000Z'
+    expect(reminderLead({ dueAt: due, reminderAt: reminderFor(due, 'h1') })).toBe('h1')
+    expect(REMINDER_LABEL.m10).toContain('١٠')
+  })
+})

@@ -15,6 +15,7 @@ import {
 import AddTxnSheet from './AddTxnSheet'
 import { AccountSheet } from './AccountSheet'
 import ExportSheet from './ExportSheet'
+import BudgetSheet from './BudgetSheet'
 import PlansSection from './PlansSection'
 import { SwipeRow } from '../../design/swipe'
 import { useToast } from '../../app/toast'
@@ -42,6 +43,7 @@ export default function MoneyScreen() {
   const push = useToast(s => s.push)
   const [sheet, setSheet] = useState<{ open: boolean; account?: MoneyAccount }>({ open: false })
   const [exporting, setExporting] = useState(false)
+  const [budgeting, setBudgeting] = useState(false)
 
   const now = useMemo(() => new Date(), [])
   const accounts = money?.accounts ?? []
@@ -56,10 +58,13 @@ export default function MoneyScreen() {
   const budget = useMemo(() => budgetState(budgets, txns, now), [budgets, txns, now])
 
   const drop = async (account: MoneyAccount) => {
-    // keep the movements that belong to it: undoing the delete has to bring them back
-    const mine = txns.filter(t => t.accountId === account.id || t.toAccountId === account.id)
-    await deleteAccount(account.id)
-    push('اتمسح الحساب', { label: 'تراجع', run: () => void restoreAccount(account, mine) })
+    // deleteAccount returns everything it removed (movements, recurring
+    // rules, goals) so undo brings the account back whole
+    const removed = await deleteAccount(account.id)
+    push('اتمسح الحساب', {
+      label: 'تراجع',
+      run: () => void restoreAccount(account, removed.txns, removed)
+    })
   }
 
   return (
@@ -144,14 +149,14 @@ export default function MoneyScreen() {
 
       <PlansSection accounts={accounts} txns={txns} recurring={money?.recurring ?? []} goals={money?.goals ?? []} />
 
-      {budget.planned > 0 && (
-        <Card className="fw-budget">
-          <div className="fw-budget__top">
-            <span className="fw-budget__k">الميزانية الشهرية</span>
-            <span className="fw-budget__v fw-num">
-              {egp(budget.spent)} من {egp(budget.planned)}
-            </span>
-          </div>
+      <Card className="fw-budget">
+        <div className="fw-budget__top">
+          <span className="fw-budget__k">الميزانية الشهرية</span>
+          <span className="fw-budget__v fw-num">
+            {budget.planned > 0 ? `${egp(budget.spent)} من ${egp(budget.planned)}` : 'لسه ما اتحددتش'}
+          </span>
+        </div>
+        {budget.planned > 0 && (
           <div className="fw-budget__track">
             <span
               className="fw-budget__fill"
@@ -159,8 +164,11 @@ export default function MoneyScreen() {
               data-over={budget.spent > budget.planned ? 'true' : undefined}
             />
           </div>
-        </Card>
-      )}
+        )}
+        <button type="button" className="fw-budget__act" onClick={() => setBudgeting(true)}>
+          {budget.planned > 0 ? 'عدّل الميزانية' : 'حدد ميزانية شهرية'}
+        </button>
+      </Card>
 
       <SectionHead title="آخر الحركات" action={<span className="fw-sec__l">{movements.length}</span>} />
       {movements.length === 0 ? (
@@ -237,6 +245,7 @@ export default function MoneyScreen() {
         }}
       />
       <ExportSheet open={exporting} onClose={() => setExporting(false)} txns={txns} accounts={accounts} />
+      <BudgetSheet open={budgeting} onClose={() => setBudgeting(false)} budgets={budgets} />
     </div>
   )
 }

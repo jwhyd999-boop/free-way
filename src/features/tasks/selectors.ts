@@ -4,6 +4,7 @@
    meta a row shows. `now` is always passed in.
    ============================================================ */
 import { ymd, type Recurrence, type Task } from '../../core'
+import { normalize, queryTokens } from '../search/selectors'
 
 export type TaskFilter = 'all' | 'today' | 'overdue' | 'high' | 'done'
 
@@ -24,7 +25,16 @@ export const PRIORITY_LABEL: Record<Task['priority'], string> = {
 
 const RANK: Record<Task['priority'], number> = { critical: 0, high: 1, medium: 2, low: 3 }
 
-const dueDay = (t: Task) => t.dueAt?.slice(0, 10)
+/** The local calendar day an instant falls on; a bare date stays itself. */
+export const localDay = (iso?: string): string | undefined => {
+  if (!iso) return undefined
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime()) ? undefined : ymd(d)
+}
+
+const dueDay = (t: Task) => localDay(t.dueAt)
+const startDay = (t: Task) => localDay(t.startAt)
 const isOpen = (t: Task) => t.status !== 'done' && t.status !== 'archived'
 
 const dayDiff = (day: string, now: Date): number => {
@@ -36,13 +46,18 @@ const dayDiff = (day: string, now: Date): number => {
 
 export function filterTasks(tasks: Task[], filter: TaskFilter, now: Date, query = ''): Task[] {
   const day = ymd(now)
-  const q = query.trim()
+  const tokens = queryTokens(query)
   return tasks.filter(t => {
     if (t.status === 'archived') return false
-    if (q && !`${t.title} ${t.description} ${t.tags.join(' ')}`.includes(q)) return false
+    if (tokens.length) {
+      const hay = normalize(
+        `${t.title} ${t.description} ${t.tags.join(' ')} ${t.subtasks.map(x => x.title).join(' ')}`
+      )
+      if (!tokens.every(token => hay.includes(token))) return false
+    }
     switch (filter) {
       case 'today':
-        return isOpen(t) && (dueDay(t) === day || t.startAt?.slice(0, 10) === day)
+        return isOpen(t) && (dueDay(t) === day || startDay(t) === day)
       case 'overdue':
         return isOpen(t) && !!dueDay(t) && dueDay(t)! < day
       case 'high':
@@ -57,12 +72,14 @@ export function filterTasks(tasks: Task[], filter: TaskFilter, now: Date, query 
 
 export function sortTasks(tasks: Task[]): Task[] {
   return [...tasks].sort((a, b) => {
+    if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1
     const byPriority = RANK[a.priority] - RANK[b.priority]
     if (byPriority !== 0) return byPriority
     const ad = a.dueAt ?? a.startAt ?? '9999'
     const bd = b.dueAt ?? b.startAt ?? '9999'
     if (ad !== bd) return ad.localeCompare(bd)
-    return a.order - b.order
+    if (a.order !== b.order) return a.order - b.order
+    return a.createdAt.localeCompare(b.createdAt) || a.title.localeCompare(b.title, 'ar')
   })
 }
 
@@ -85,7 +102,7 @@ export function groupTasks(tasks: Task[], now: Date): TaskGroup[] {
   const buckets = new Map<string, Task[]>(BUCKETS.map(b => [b.key, []]))
 
   for (const t of tasks) {
-    const day = dueDay(t) ?? t.startAt?.slice(0, 10)
+    const day = dueDay(t) ?? startDay(t)
     if (!day) {
       buckets.get('none')!.push(t)
       continue
@@ -112,7 +129,7 @@ export function taskCounts(tasks: Task[], now: Date): { total: number; open: num
 
 /** "النهاردة 4:30 م", "بكرة", "18 ديسمبر", or '' when a task has no date. */
 export function dueLabel(t: Task, now: Date): string {
-  const day = dueDay(t) ?? t.startAt?.slice(0, 10)
+  const day = dueDay(t) ?? startDay(t)
   if (!day) return ''
   const diff = dayDiff(day, now)
   if (diff === 0) return 'النهاردة'
@@ -123,8 +140,8 @@ export function dueLabel(t: Task, now: Date): string {
     'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
     'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
   ]
-  const [, m, d] = day.split('-').map(Number)
-  return `${d} ${months[m - 1]}`
+  const [y, m, d] = day.split('-').map(Number)
+  return y === now.getFullYear() ? `${d} ${months[m - 1]}` : `${d} ${months[m - 1]} ${y}`
 }
 
 export function subtaskProgress(t: Task): string {
@@ -144,30 +161,47 @@ const addDays = (d: Date, n: number) => {
   return c
 }
 
-/** Same day of the month, clamped: 31 January plus one month is 28 February. */
-const addMonths = (d: Date, n: number) => {
-  const c = new Date(d)
-  const day = c.getDate()
-  c.setDate(1)
-  c.setMonth(c.getMonth() + n)
-  const last = new Date(c.getFullYear(), c.getMonth() + 1, 0).getDate()
-  c.setDate(Math.min(day, last))
-  return c
+/** The same day-of-month `months` later, clamped, always anchored on `base`:
+    31 January plus one month is 28 February, plus two is 31 March again. */
+const addMonthsAnchored = (base: Date, months: number) => {
+  const first = new Date(base.getFullYear(), base.getMonth() + months, 1, base.getHours(), base.getMinutes(), base.getSeconds(), base.getMilliseconds())
+  const last = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
+  first.setDate(Math.min(base.getDate(), last))
+  return first
 }
 
 /**
  * The next due date after finishing a recurring task, or null when the series
  * is over. It always lands today or later, so finishing a week-old daily task
- * does not hand back a week of overdue copies.
+ * does not hand back a week of overdue copies — however old the task is, the
+ * jump is computed, not walked day by day.
  */
 export function nextDue(dueAt: string, rec: Recurrence, now: Date): string | null {
   if (rec.freq !== 'daily' && rec.freq !== 'weekly' && rec.freq !== 'monthly') return null
-  const step = Math.max(1, rec.interval || 1)
-  const advance = (d: Date) =>
-    rec.freq === 'daily' ? addDays(d, step) : rec.freq === 'weekly' ? addDays(d, 7 * step) : addMonths(d, step)
-  let next = advance(new Date(dueAt))
+  const base = new Date(dueAt)
+  if (Number.isNaN(base.getTime())) return null
+  const step = Math.max(1, Math.floor(rec.interval) || 1)
   const today = ymd(now)
-  for (let i = 0; i < 400 && ymd(next) < today; i++) next = advance(next)
+
+  let next: Date
+  if (rec.freq === 'monthly') {
+    // whole months between the due month and this one, then settle by day
+    let k = Math.max(
+      1,
+      Math.ceil(((now.getFullYear() - base.getFullYear()) * 12 + (now.getMonth() - base.getMonth())) / step)
+    )
+    next = addMonthsAnchored(base, k * step)
+    while (ymd(next) < today) next = addMonthsAnchored(base, ++k * step)
+    while (k > 1 && ymd(addMonthsAnchored(base, (k - 1) * step)) >= today) next = addMonthsAnchored(base, --k * step)
+  } else {
+    const stepDays = rec.freq === 'daily' ? step : 7 * step
+    const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+    const gapDays = Math.round((startOf(now) - startOf(base)) / 86_400_000)
+    const k = Math.max(1, Math.ceil(gapDays / stepDays))
+    next = addDays(base, k * stepDays)
+    // a daylight-saving shift can move the local day by one; settle exactly
+    while (ymd(next) < today) next = addDays(next, stepDays)
+  }
   if (rec.until && ymd(next) > rec.until.slice(0, 10)) return null
   return next.toISOString()
 }
@@ -175,7 +209,11 @@ export function nextDue(dueAt: string, rec: Recurrence, now: Date): string | nul
 /* ---------- dependencies ---------- */
 /** The tasks this one waits on, in the order they were picked. */
 export function blockersOf(task: Task, tasks: Task[]): Task[] {
-  return (task.blockedBy ?? []).map(id => tasks.find(t => t.id === id)).filter((t): t is Task => Boolean(t))
+  const seen = new Set<string>()
+  return (task.blockedBy ?? [])
+    .filter(id => id !== task.id && !seen.has(id) && (seen.add(id), true))
+    .map(id => tasks.find(t => t.id === id))
+    .filter((t): t is Task => Boolean(t))
 }
 
 /** Still waiting while any task it depends on is not finished. */
@@ -232,4 +270,21 @@ export function reminderFor(dueAt: string | undefined, lead: ReminderLead): stri
   const due = new Date(dueAt).getTime()
   const before = lead === 'due' ? 0 : lead === 'h1' ? 60 : lead === 'm10' ? 10 : 0
   return new Date(due - before * 60000).toISOString()
+}
+
+/**
+ * The reminder after the due date moves: it keeps the same distance from the
+ * due time, so pushing a task to tomorrow pushes its nudge with it instead of
+ * leaving it ringing in the past.
+ */
+export function shiftReminder(
+  oldDueAt: string | undefined,
+  newDueAt: string | undefined,
+  reminderAt: string | undefined
+): string | undefined {
+  if (!reminderAt || !newDueAt) return undefined
+  if (!oldDueAt) return reminderAt
+  const shift = new Date(newDueAt).getTime() - new Date(oldDueAt).getTime()
+  if (!Number.isFinite(shift)) return reminderAt
+  return new Date(new Date(reminderAt).getTime() + shift).toISOString()
 }
