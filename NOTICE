@@ -70,3 +70,12 @@ licence with their source available here.
 24. Tailwind CSS (tailwindcss, @tailwindcss/vite)
     — https://github.com/tailwindlabs/tailwindcss — MIT
 25. Cairo typeface — https://github.com/googlefonts/cairo — SIL Open Font License 1.1
+26. Fuse.js 7.5.0 — https://github.com/krisk/Fuse — Apache-2.0
+    (typo-tolerant second pass in the search palette)
+27. canvas-confetti 1.9.4 — https://github.com/catdad/canvas-confetti — ISC
+    (loaded on demand when an invite code is redeemed)
+28. @phosphor-icons/react 2.1.10 — https://github.com/phosphor-icons/homepage — MIT
+29. lucide-react 1.92.0 — https://github.com/lucide-icons/lucide — ISC
+30. react-router 8.5.4 — https://github.com/remix-run/react-router — MIT
+31. zod 4.6.7 — https://github.com/colinhacks/zod — MIT
+32. IBM Plex Sans Arabic — https://github.com/IBM/plex — SIL Open Font License 1.1

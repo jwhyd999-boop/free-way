@@ -6,9 +6,7 @@ import { useEffect, useState } from 'react'
 import { inviteSummary, isValidCode, normaliseCode } from './cloud'
 
 export const TOTAL_SPOTS = 10
-export const WHATSAPP_NUMBER = '201282676848'
-export const WHATSAPP_TEXT = 'مساء الخير كنت حابب اشترك ف الابليكيشن..'
-export const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_TEXT)}`
+export { WHATSAPP_NUMBER, WHATSAPP_URL } from './invite'
 
 export { isValidCode, normaliseCode }
 

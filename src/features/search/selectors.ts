@@ -5,6 +5,7 @@
    and forget the hamza, so the index and the query both lose the
    diacritics before they are compared.
    ============================================================ */
+import Fuse from 'fuse.js'
 import { ymd, type CalEvent, type Habit, type Page, type Project, type Task } from '../../core'
 import type { MoneyAccount, Txn } from '../../money'
 
@@ -226,12 +227,26 @@ export function searchDocs(query: string, docs: Doc[], limit = 14): Doc[] {
   const unique = docs.filter(d => (seen.has(d.id) ? false : (seen.add(d.id), true)))
   const q = query.trim()
   if (!q) return unique.slice(0, cap)
-  return unique
+  const exact = unique
     .map(d => ({ d, s: score(d.title, d.sub, q) }))
     .filter(x => x.s > 0)
     .sort((a, b) => b.s - a.s || a.d.title.localeCompare(b.d.title, 'ar'))
-    .slice(0, cap)
     .map(x => x.d)
+  if (exact.length >= Math.min(cap, 5)) return exact.slice(0, cap)
+  // Typo tolerance as a second pass only (Fuse.js, Apache-2.0): exact Arabic
+  // matches always outrank fuzzy ones, and the palette chunk is lazy anyway.
+  const seenIds = new Set(exact.map(d => d.id))
+  const fuse = new Fuse(unique, {
+    keys: [
+      { name: 'title', weight: 2, getFn: (d: Doc) => normalize(d.title) },
+      { name: 'sub', weight: 1, getFn: (d: Doc) => normalize(d.sub) }
+    ],
+    threshold: 0.38,
+    ignoreLocation: true,
+    minMatchCharLength: 2
+  })
+  const fuzzy = fuse.search(normalize(q)).map(r => r.item).filter(d => !seenIds.has(d.id))
+  return [...exact, ...fuzzy].slice(0, cap)
 }
 
 export const RECENT_KEY = 'freeway.search.recent'

@@ -4,6 +4,9 @@
    it still works offline. Nothing else in the code base creates a client or knows
    a table name. */
 import { createClient } from '@supabase/supabase-js'
+import { isValidCode, normaliseCode } from './invite'
+
+export { isValidCode, normaliseCode }
 
 export const SUPABASE_URL = 'https://cmebnrzqdfkqvolnpyvu.supabase.co'
 export const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNtZWJucnpxZGZrcXZvbG5weXZ1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3NTM1OTQsImV4cCI6MjExMjMyOTU5NH0.qvcqFRSuMkdTWOt_S2s7pNHvhpF26anxbaa9l2sxpXI'
@@ -22,14 +25,6 @@ export const cloud = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
    app's own origin: a Capacitor app serves itself from localhost, and a link pointing
    there dies on every device. This page asks for the new password and saves it. */
 export const RESET_URL = 'https://jwhyd999-boop.github.io/free-way/reset.html'
-
-/** "fw ab12 cd34", "FWAB12CD34" and "FW-AB12-CD34" are the same code typed three ways. */
-export const normaliseCode = (raw: string): string => {
-  const compact = raw.toUpperCase().replace(/[^A-Z0-9]/g, '')
-  const m = /^FW([A-Z0-9]{4})([A-Z0-9]{4})$/.exec(compact)
-  return m ? `FW-${m[1]}-${m[2]}` : raw.trim().toUpperCase().replace(/\s+/g, '')
-}
-export const isValidCode = (raw: string) => /^FW-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(normaliseCode(raw))
 
 export interface InviteCheck { valid: boolean; status: string; message?: string; spot?: number; left?: number }
 export interface InviteSummary { left: number; used: number; total: number }
@@ -67,7 +62,12 @@ export async function redeemInvite(code: string): Promise<InviteCheck> {
 export async function checkInvite(code: string): Promise<InviteCheck> {
   if (!isValidCode(code)) return { valid: false, status: 'invalid' }
   const { data, error } = await cloud.rpc('check_invite_code', { p_code: normaliseCode(code) })
-  if (error) return { valid: false, status: 'offline', message: 'مفيش اتصال بالسيرفر' }
+  if (error) {
+    // A missing RPC is not "offline": treating it as offline let signup walk
+    // blind into the trigger and die with a bare database error.
+    const missing = /not found|does not exist|schema cache/i.test(error.message) || error.code === 'PGRST202'
+    return { valid: false, status: missing ? 'no-rpc' : 'offline', message: error.message }
+  }
   const d = (data ?? {}) as Partial<InviteCheck>
   return { valid: d.valid === true, status: typeof d.status === 'string' ? d.status : d.valid ? 'ok' : 'invalid', spot: d.spot, left: d.left }
 }
@@ -96,7 +96,10 @@ export async function signUpWithInvite(opts: { email: string; password: string; 
   // user metadata and nothing here reserves it first. This first call only makes a bad code
   // fail with a plain message instead of a round trip.
   const pre = await checkInvite(code)
-  if (pre.status !== 'offline' && !pre.valid) return { ok: false, error: inviteError(pre.status) }
+  if (!pre.valid) {
+    if (pre.status === 'offline' || pre.status === 'no-rpc') return { ok: false, error: 'invite-check-unavailable' }
+    return { ok: false, error: inviteError(pre.status) }
+  }
   const { data, error } = await cloud.auth.signUp({
     email: opts.email.trim(),
     password: opts.password,
@@ -111,18 +114,33 @@ export async function signUpWithInvite(opts: { email: string; password: string; 
     // for again; a code that is still valid means the signup itself failed.
     if (/database error|invite/i.test(raw)) {
       const post = await checkInvite(code)
-      if (post.status !== 'offline' && !post.valid) return { ok: false, error: inviteError(post.status) }
-      return { ok: false, error: 'signup-failed' }
+      if (!post.valid && post.status !== 'offline' && post.status !== 'no-rpc') {
+        return { ok: false, error: inviteError(post.status) }
+      }
+      return { ok: false, error: 'invite-check-unavailable' }
     }
     if (/already|registered|exists/i.test(raw)) return { ok: false, error: 'email-taken' }
     if (/network|fetch/i.test(raw)) return { ok: false, error: 'offline' }
     return { ok: false, error: raw }
+  }
+  // With email confirmation on, Supabase answers an already-registered
+  // address with an obfuscated user and no identities. That is not a new
+  // account, no code was burned, and the person should sign in instead.
+  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+    return { ok: false, error: 'email-taken' }
   }
   const needsConfirm = !data.session
   return { ok: true, email: opts.email.trim(), needsConfirm }
 }
 
 const inviteError = (status: string) => (/used/i.test(status) ? 'invite-used' : 'invite-bad')
+
+/** Re-send the confirmation mail for an account that has not confirmed yet. */
+export async function resendConfirmation(email: string): Promise<CloudResult> {
+  const { error } = await cloud.auth.resend({ type: 'signup', email: email.trim() })
+  if (error) return { ok: false, error: /rate|limit|too many/i.test(error.message) ? 'mail-limit' : 'mail-failed' }
+  return { ok: true }
+}
 
 export async function signInCloud(email: string, password: string): Promise<CloudResult> {
   const { data, error } = await cloud.auth.signInWithPassword({ email: email.trim(), password })

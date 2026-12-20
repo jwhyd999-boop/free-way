@@ -282,7 +282,7 @@ export default function App() {
   }
 
   if (!user) return <AuthScreen />
-  if (claimGate === 'needed') return <InviteGate />
+  if (claimGate !== 'ok') return <InviteGate />
   if (!user.profile.onboarded) return <ProfileStep />
 
   // the lock sits in front of everything except sign-in and onboarding

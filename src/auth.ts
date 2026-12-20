@@ -6,7 +6,9 @@ import { pullAll } from './sync'
 import { clearSession, persistSession } from './sessionVault'
 import { wipeLocalData } from './data/wipe'
 
-export type ClaimGate = 'unknown' | 'needed' | 'ok'
+import { decideClaimGate, type ClaimGate } from './invite'
+
+export type { ClaimGate }
 
 /**
  * What the auth store needs from the shell it runs in.
@@ -74,6 +76,10 @@ const SESSION_KEY = 'freeway.auth.session'
 const MAIL_KEY = 'freeway.mail.config'
 /** whose rows the device copy holds, so another account never inherits them */
 const OWNER_KEY = 'fw.data.owner'
+/** email the server already verified as an invite member on this device */
+const VERIFIED_KEY = 'fw.invite.verified'
+/** one-time: a session that predates the mandatory gate keeps its access */
+const GATE_SEEN_KEY = 'fw.invite.gate.v2'
 
 /**
  * Before an account takes over this device: if the rows here belong to a
@@ -118,21 +124,6 @@ export const arabicNameFor = (full?: string) => {
 export const emptyProfile: Profile = { name: '', age: null, job: '', hobbies: [], onboarded: false }
 
 const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4)
-
-async function hash(text: string): Promise<string> {
-  try {
-    if (crypto?.subtle) {
-      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
-      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('')
-    }
-  } catch { /* insecure context */ }
-  let h1 = 0x811c9dc5, h2 = 0x1000193
-  for (let i = 0; i < text.length; i++) {
-    h1 = Math.imul(h1 ^ text.charCodeAt(i), 16777619) >>> 0
-    h2 = (h2 + text.charCodeAt(i) * (i + 7)) >>> 0
-  }
-  return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0')
-}
 
 /** Google OAuth client id; sign-in with Google switches on once this is set. */
 export const GOOGLE_CLIENT_ID = '64423646122-03h2ak9ea5dhe0617qjm2ps23bitjm6k.apps.googleusercontent.com'
@@ -291,8 +282,15 @@ export const useAuth = create<AuthState>((set, get) => ({
 
   init: async () => {
     const id = localStorage.getItem(SESSION_KEY)
-    if (!id) { set({ ready: true, user: null, claimGate: 'unknown' }); return }
+    if (!id) { localStorage.setItem(GATE_SEEN_KEY, '1'); set({ ready: true, user: null, claimGate: 'unknown' }); return }
     const u = await authDb.users.get(id).catch(() => undefined)
+    if (u && !localStorage.getItem(GATE_SEEN_KEY)) {
+      // already signed in before the mandatory gate shipped: keep access.
+      // A fresh install has no such session, so this cannot be used to skip
+      // a code; the server still re-verifies whenever it can be reached.
+      localStorage.setItem(VERIFIED_KEY, u.email)
+    }
+    localStorage.setItem(GATE_SEEN_KEY, '1')
     set({ ready: true, user: u ?? null, claimGate: 'unknown' })
     if (!u) localStorage.removeItem(SESSION_KEY)
   },
@@ -305,6 +303,12 @@ export const useAuth = create<AuthState>((set, get) => ({
     // the server decides whether the code is real and unused, then burns it
     const r = await signUpWithInvite({ email: mail, password, code, name: mail.split('@')[0] })
     if (!r.ok) return { ok: false, error: r.error }
+    if (r.needsConfirm) {
+      // The code is burned and membership is recorded server-side, but there
+      // is no session until the email is confirmed. Creating a local session
+      // here is what made people "signed in" yet rejected everywhere else.
+      return { ok: true, needsConfirm: true }
+    }
     await claimDeviceFor(mail)
     const exists = await authDb.users.where('email').equals(mail).first()
     const user: User = exists ?? {
@@ -314,9 +318,10 @@ export const useAuth = create<AuthState>((set, get) => ({
     }
     await authDb.users.put(user)
     localStorage.setItem(SESSION_KEY, user.id)
-    set({ user, claimGate: 'unknown' })
+    localStorage.setItem(VERIFIED_KEY, mail)
+    set({ user, claimGate: 'ok' })
     persistSession()
-    return { ok: true, needsConfirm: r.needsConfirm }
+    return { ok: true, needsConfirm: false }
   },
 
   signIn: async (email, password) => {
@@ -333,11 +338,14 @@ export const useAuth = create<AuthState>((set, get) => ({
     }
     if (!existing) await authDb.users.put(u)
     localStorage.setItem(SESSION_KEY, u.id)
-    set({ user: u, claimGate: 'unknown' })
+    set({ user: u, claimGate: 'checking' })
     persistSession()
-    // pull what this account holds so a fresh install is not empty
-    const pulled = await pullAll()
-    if (pulled.ok) await host.reload()
+    await get().checkClaim()
+    // only a verified member pulls data; a gated account sees the gate only
+    if (get().claimGate === 'ok') {
+      const pulled = await pullAll()
+      if (pulled.ok) await host.reload()
+    }
     return { ok: true }
   },
 
@@ -346,17 +354,29 @@ export const useAuth = create<AuthState>((set, get) => ({
       cannot answer (offline, or the RPC is not deployed yet) the gate stays
       open: a broken call must never lock a real user out of their app. */
   checkClaim: async () => {
+    const u = get().user
+    if (!u) { set({ claimGate: 'unknown' }); return }
+    if (get().claimGate !== 'ok') set({ claimGate: 'checking' })
     const s = await claimStatus()
-    // could not ask: stay 'unknown' (the app stays open) and ask again when
-    // the network returns, instead of waving the account through for good
-    if (!s.ok) { set({ claimGate: 'unknown' }); return }
-    set({ claimGate: s.claimed ? 'ok' : 'needed' })
+    const gate = decideClaimGate({
+      serverOk: s.ok,
+      claimed: s.claimed,
+      cachedEmail: localStorage.getItem(VERIFIED_KEY),
+      email: u.email
+    })
+    if (s.ok && s.claimed) localStorage.setItem(VERIFIED_KEY, u.email)
+    if (s.ok && !s.claimed && localStorage.getItem(VERIFIED_KEY) === u.email) {
+      localStorage.removeItem(VERIFIED_KEY)
+    }
+    set({ claimGate: gate })
   },
   redeemClaim: async (code: string) => {
     const r = await redeemInvite(code)
     if (!r.valid) return { ok: false, error: r.status === 'used' ? 'invite-used' : r.status === 'no-rpc' ? 'no-rpc' : 'invite-bad' }
     // a redeemed code is exactly the "offer claimed" state the offer screen reports
     await host.saveSettings({ offerClaimed: true })
+    const u = get().user
+    if (u) localStorage.setItem(VERIFIED_KEY, u.email)
     set({ claimGate: 'ok' })
     return { ok: true }
   },
@@ -389,17 +409,10 @@ export const useAuth = create<AuthState>((set, get) => ({
       persistSession()
       return { ok: true }
     }
-    const salt = rid()
-    const user: User = {
-      id: 'usr-' + rid(), email: mail, salt, hash: await hash(salt + rid()),
-      profile: { ...emptyProfile, name: gName || mail.split('@')[0], googleName: gName },
-      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
-    }
-    await authDb.users.put(user)
-    localStorage.setItem(SESSION_KEY, user.id)
-    set({ user, claimGate: 'unknown' })
-    persistSession()
-    return { ok: true }
+    // Google here is a local identity with no server session, so it cannot
+    // redeem a code. A brand-new Google account must not become a side door
+    // around the invite gate; existing local accounts keep their access.
+    return { ok: false, error: 'invite-required' }
   },
 
   signOut: () => {

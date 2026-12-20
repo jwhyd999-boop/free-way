@@ -4,6 +4,8 @@ import { Btn } from '../../design/primitives'
 import { useAuth, isGmail, looksLikeEmail, passwordStrength } from '../../auth'
 import { installSessionRestore } from '../../sessionVault'
 import { flush, pullAll } from '../../sync'
+import { WHATSAPP_DISPLAY, WHATSAPP_URL } from '../../invite'
+import { inviteSummary, resendConfirmation } from '../../cloud'
 import './auth.css'
 
 /** The Arabic the user actually sees for each error the auth store returns. */
@@ -12,7 +14,9 @@ const ERR: Record<string, string> = {
   'short-password': 'كلمة السر لازم ٨ حروف على الأقل.',
   'invite-bad': 'كود الدعوة مش صح.',
   'invite-used': 'الكود ده اتستخدم قبل كده.',
-  'no-rpc': 'السيرفر مش جاهز للتحقق من الكود دلوقتي. جرّب بعد شوية.',
+  'no-rpc': 'التحقق من الكود مش متاح دلوقتي. جرّب بعد شوية، أو كلّم مينا على واتساب.',
+  'invite-check-unavailable': 'مش قادرين نتحقق من الكود دلوقتي. جرّب بعد شوية، أو كلّم مينا على واتساب.',
+  'invite-required': 'التسجيل بكود دعوة بس. اعمل حساب جديد بالكود اللي معاك.',
   'bad-email': 'اكتب بريد صح.',
   'mail-limit': 'بعتنالك رسايل كتير. استنى شوية وجرّب تاني.',
   'mail-failed': 'الرسالة مبعتتش. جرّب تاني.',
@@ -79,7 +83,10 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     )
   }
   if (!user) return <AuthScreen />
+  // mandatory: nothing of the app renders until the server (or a previous
+  // server verification for this exact account) says this is a member
   if (claimGate === 'needed') return <ClaimScreen />
+  if (claimGate !== 'ok') return <GateWait unavailable={claimGate === 'unavailable'} />
   return <>{children}</>
 }
 
@@ -95,6 +102,7 @@ export function AuthScreen() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState('')
+  const [needsConfirm, setNeedsConfirm] = useState(false)
 
   const score = passwordStrength(password)
   const strength = { score, label: ['ضعيفة', 'ضعيفة', 'مقبولة', 'قوية', 'قوية جدًا'][score] ?? 'ضعيفة' }
@@ -124,7 +132,8 @@ export function AuthScreen() {
     setBusy(false)
     if (!r.ok) return setError(say('error' in r ? r.error : undefined))
     if (mode === 'up' && 'needsConfirm' in r && r.needsConfirm) {
-      return setDone('اتعمل الحساب. بص على بريدك وأكّد الرسالة، وبعدها سجّل دخول.')
+      setNeedsConfirm(true)
+      return setDone('اتعمل الحساب وكودك اتفعّل. بص على بريدك وأكّد الرسالة، وبعدها سجّل دخول بنفس الإيميل والباسورد.')
     }
   }
 
@@ -210,6 +219,23 @@ export function AuthScreen() {
             {done}
           </p>
         )}
+        {needsConfirm && (
+          <button
+            type="button"
+            className="fw-auth__page"
+            onClick={async () => {
+              const r = await resendConfirmation(email.trim().toLowerCase())
+              setDone(r.ok ? 'بعتنالك رسالة التأكيد تاني. بص على بريدك والـSpam.' : say(r.error))
+            }}
+          >
+            ابعت رسالة التأكيد تاني
+          </button>
+        )}
+        {error && /كود|واتساب/.test(error) && (
+          <a className="fw-auth__page" href={WHATSAPP_URL} target="_blank" rel="noreferrer">
+            اطلب كود جديد من مينا على واتساب {WHATSAPP_DISPLAY}
+          </a>
+        )}
 
         <Btn kind="primary" className="fw-btn--block" onClick={() => void submit()} disabled={busy}>
           {busy ? 'لحظة…' : cta}
@@ -250,6 +276,13 @@ function ClaimScreen() {
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [left, setLeft] = useState<number | null>(null)
+
+  useEffect(() => {
+    let alive = true
+    inviteSummary().then(s => { if (alive && s) setLeft(s.left) }).catch(() => {})
+    return () => { alive = false }
+  }, [])
 
   const go = async () => {
     if (busy || !code.trim()) return
@@ -257,14 +290,23 @@ function ClaimScreen() {
     setError('')
     const r = await redeem(code.trim())
     setBusy(false)
-    if (!r.ok) setError(say(r.error))
+    if (!r.ok) return setError(say(r.error))
+    // a small celebration, loaded only at this moment (canvas-confetti, ISC)
+    if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      import('canvas-confetti')
+        .then(m => m.default({ particleCount: 90, spread: 75, origin: { y: 0.65 }, colors: ['#E0A44B', '#2DD4BF', '#F5EFE6'] }))
+        .catch(() => {})
+    }
   }
 
   return (
     <div className="fw-auth">
       <span className="fw-auth__kicker">FREE WAY</span>
       <h1 className="fw-auth__title">كود الدعوة</h1>
-      <p className="fw-auth__hint">حسابك لسه محتاج كود دعوة يتفعّل بيه. الكود بيتستخدم مرة واحدة.</p>
+      <p className="fw-auth__hint">
+        حسابك لسه محتاج كود دعوة يتفعّل بيه. الكود بيتستخدم مرة واحدة بس، ومن غيره التطبيق مش هيفتح.
+        {left !== null && (left > 0 ? ` فاضل ${left} من 10 أماكن.` : ' الأماكن العشرة خلصت.')}
+      </p>
       <div className="fw-auth__form">
         <input
           className="fw-input"
@@ -280,9 +322,46 @@ function ClaimScreen() {
           </p>
         )}
         <Btn kind="primary" className="fw-btn--block" onClick={() => void go()} disabled={busy || !code.trim()}>
-          {busy ? 'بيتحقق…' : 'فعّل الكود'}
+          {busy ? 'بيتحقق…' : 'فعّل الكود وافتح التطبيق'}
         </Btn>
+        <a className="fw-auth__page" href={WHATSAPP_URL} target="_blank" rel="noreferrer">
+          معنديش كود / الكود مش شغال — كلّم مينا على واتساب {WHATSAPP_DISPLAY}
+        </a>
       </div>
+      <div className="fw-auth__links">
+        <button type="button" onClick={signOut}>
+          حساب تاني
+        </button>
+      </div>
+    </div>
+  )
+}
+
+
+/** Checking, or the server could not be asked and this account was never
+    verified here: the app stays closed, with a way to retry or ask Mina. */
+function GateWait({ unavailable }: { unavailable: boolean }) {
+  const checkClaim = useAuth(s => s.checkClaim)
+  const signOut = useAuth(s => s.signOut)
+  return (
+    <div className="fw-auth">
+      <span className="fw-auth__kicker">FREE WAY</span>
+      <h1 className="fw-auth__title">{unavailable ? 'مش قادرين نتحقق من حسابك' : 'بنتحقق من حسابك…'}</h1>
+      <p className="fw-auth__hint">
+        {unavailable
+          ? 'التطبيق بيفتح بكود دعوة بس، والتحقق محتاج اتصال بالسيرفر. اتأكد من النت وجرّب تاني، أو كلّم مينا.'
+          : 'لحظة واحدة.'}
+      </p>
+      {unavailable && (
+        <div className="fw-auth__form">
+          <Btn kind="primary" className="fw-btn--block" onClick={() => void checkClaim()}>
+            جرّب تاني
+          </Btn>
+          <a className="fw-auth__page" href={WHATSAPP_URL} target="_blank" rel="noreferrer">
+            كلّم مينا على واتساب {WHATSAPP_DISPLAY}
+          </a>
+        </div>
+      )}
       <div className="fw-auth__links">
         <button type="button" onClick={signOut}>
           حساب تاني

@@ -173,6 +173,15 @@ describe('search depth', () => {
     expect(loadRecent(JSON.stringify(['أفكار', 'افكار', 'فلوس']))).toEqual(['أفكار', 'فلوس'])
   })
 
+  it('finds a title through a typo, exact matches first', () => {
+    const docs = [
+      { id: 'a', kind: 'task' as const, title: 'اجتماع الشغل', sub: 'مهمة' },
+      { id: 'b', kind: 'task' as const, title: 'اشتري لبن', sub: 'مهمة' }
+    ]
+    expect(searchDocs('اجتمااع', docs).map(d => d.id)).toContain('a')
+    expect(searchDocs('اجتماع', docs)[0]?.id).toBe('a')
+  })
+
   it('offers the calendar as a command', () => {
     expect(searchDocs('تقويم', COMMANDS).some(d => d.to === '/calendar')).toBe(true)
   })

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth, isGmail, passwordStrength, looksLikeEmail } from '../auth'
-import { checkInvite, isValidCode } from '../cloud'
+import { checkInvite, isValidCode, resendConfirmation } from '../cloud'
+import { WHATSAPP_DISPLAY, WHATSAPP_URL } from '../invite'
 import { useSpots } from '../entitlement'
 import { useApp } from '../store'
 
@@ -29,6 +30,7 @@ export function AuthScreen() {
   const [err, setErr] = useState('')
   const [forgot, setForgot] = useState(false)
   const [resetSent, setResetSent] = useState(false)
+  const [confirmNote, setConfirmNote] = useState('')
   const [codeNote, setCodeNote] = useState<{ ok: boolean; text: string } | null>(null)
 
   // the server owns the answer; this only says it out loud before the person commits
@@ -61,7 +63,10 @@ export function AuthScreen() {
       'bad-password': ['الباسورد غلط', 'Wrong password'],
       mismatch: ['الباسوردين مش زي بعض', 'Passwords do not match'],
       'mail-failed': ['مش قادرين نبعت الإيميل دلوقتي — جرب تاني بعد شوية', 'We could not send the email right now — try again shortly'],
-      'mail-limit': ['بعتنالك إيميلات كتير في وقت قصير، استنى شوية وجرب تاني', 'Too many reset emails in a short time, wait a bit and try again']
+      'mail-limit': ['بعتنالك إيميلات كتير في وقت قصير، استنى شوية وجرب تاني', 'Too many reset emails in a short time, wait a bit and try again'],
+      'invalid-credentials': ['الإيميل أو الباسورد مش مظبوطين. لو لسه عامل حساب، أكّد إيميلك الأول وبعدين سجّل دخول', 'Email or password is wrong. If you just signed up, confirm your email first, then sign in'],
+      'email-not-confirmed': ['لازم تأكد إيميلك الأول من الرسالة اللي بعتناها، وبعدها سجّل دخول', 'Confirm your email from the message we sent, then sign in'],
+      'invite-check-unavailable': ['مش قادرين نتحقق من الكود دلوقتي، جرّب بعد شوية أو كلّم مينا على واتساب', 'Could not verify the code right now; try shortly or message Mina on WhatsApp']
     }
     const hit = code ? map[code] : undefined
     return hit ? hit[lang === 'ar' ? 0 : 1] : L('حصل خطأ، جرب تاني', 'Something went wrong, try again')
@@ -84,6 +89,11 @@ export function AuthScreen() {
         if (!code.trim()) return setErr(L('محتاج كود دعوة', 'You need an invite code'))
         const r = await signUp(email, pw, code)
         if (!r.ok) setErr(errText(r.error))
+        else if (r.needsConfirm) {
+          setMode('in')
+          setConfirmNote(L('اتعمل الحساب وكودك اتفعّل. أكّد إيميلك من الرسالة اللي وصلتك، وبعدها سجّل دخول هنا.',
+            'Account created and your code is active. Confirm your email, then sign in here.'))
+        }
       } else {
         if (!looksLikeEmail(email)) return setErr(errText('bad-email'))
         const r = await signIn(email, pw)
@@ -185,7 +195,23 @@ export function AuthScreen() {
               </button>
             )}
 
+            {confirmNote && (
+              <div className="authw-reset">
+                <p className="authw-hint">{confirmNote}</p>
+                <button type="button" onClick={async () => {
+                  const r = await resendConfirmation(email.trim().toLowerCase())
+                  setConfirmNote(r.ok ? L('بعتنالك رسالة التأكيد تاني، بص على الـSpam كمان.', 'Confirmation re-sent; check spam too.') : errText(r.error))
+                }}>{L('ابعت رسالة التأكيد تاني', 'Re-send confirmation')}</button>
+              </div>
+            )}
             {err && <p className="authw-err">{err}</p>}
+            {err && /كود|واتساب|code|WhatsApp/i.test(err) && (
+              <p className="authw-hint">
+                <a href={WHATSAPP_URL} target="_blank" rel="noreferrer">
+                  {L(`اطلب كود جديد من مينا على واتساب ${WHATSAPP_DISPLAY}`, `Ask Mina for a new code on WhatsApp ${WHATSAPP_DISPLAY}`)}
+                </a>
+              </p>
+            )}
 
             <div className="authw-links">
               {mode === 'in' && !forgot && <button onClick={() => { setForgot(true); setErr('') }}>{L('نسيت الباسورد؟', 'Forgot password?')}</button>}
